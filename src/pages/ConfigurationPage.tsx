@@ -12,7 +12,7 @@ import {
   type FieldSpec,
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
-import type { GatewaySettings } from "../types";
+import type { GatewaySettings, SystemPromptSettings } from "../types";
 
 interface MailSettings {
   configured: boolean;
@@ -100,11 +100,16 @@ export function ConfigurationPage() {
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const mail = useAsync(() => api<MailSettings>("/admin/mail-settings"), [], "admin:mail-settings");
+  const prompt = useAsync(
+    () => api<SystemPromptSettings>("/admin/system-prompt"), [], "admin:system-prompt",
+  );
   const form = useForm({});
+  const promptForm = useForm({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
+  const [promptOpen, setPromptOpen] = useState(false);
 
   const currentMail = mail.data;
   const gw = settings.data;
@@ -210,6 +215,99 @@ export function ConfigurationPage() {
       setBusy(false);
     }
   }
+
+  function openPrompt() {
+    promptForm.reset({
+      text: currentPrompt?.text ?? "",
+      enabled: currentPrompt?.enabled === false ? "false" : "true",
+    });
+    setPromptOpen(true);
+  }
+
+  async function savePrompt(): Promise<void> {
+    const text = promptForm.values.text ?? "";
+    const enabled = promptForm.values.enabled !== "false";
+    const valid = promptForm.validate([], (): Errors => {
+      const errors: Errors = {};
+      if (text.length > promptMax) {
+        errors.text = `Use at most ${promptMax} characters.`;
+      } else if (enabled && !text.trim()) {
+        errors.text = "Write a prompt, or switch the default off.";
+      }
+      return errors;
+    });
+    if (!valid) {
+      focusFirstError();
+      return;
+    }
+
+    promptForm.setBusy(true);
+    promptForm.setError(null);
+    setNote(null);
+    try {
+      const saved = await send<SystemPromptSettings>("PUT", "/admin/system-prompt",
+        { enabled, text });
+      setNote(
+        saved.enabled
+          ? `Saved. Path now prepends ${text.length} characters to every chat request.`
+          : "Saved, but the default prompt is off. The text is kept.",
+      );
+      await prompt.reload();
+      setPromptOpen(false);
+    } catch (e) {
+      promptForm.setError(e);
+    } finally {
+      promptForm.setBusy(false);
+    }
+  }
+
+  async function disablePrompt() {
+    promptForm.setBusy(true);
+    setNote(null);
+    try {
+      await send("PUT", "/admin/system-prompt", { enabled: false });
+      setNote("Default system prompt disabled. The text is kept.");
+      await prompt.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    } finally {
+      promptForm.setBusy(false);
+    }
+  }
+
+  const currentPrompt = prompt.data;
+  const promptMax = currentPrompt?.max_chars ?? 16000;
+  const promptDraft = promptForm.values.text ?? "";
+  const promptEnabled = promptForm.values.enabled !== "false";
+  const promptFields: FieldSpec[] = [
+    {
+      name: "text",
+      label: "Default system prompt",
+      type: "textarea",
+      wide: true,
+      placeholder: "Always answer in British English. Keep answers to two sentences.",
+      hint: `${promptDraft.length}/${promptMax} characters`,
+    },
+    {
+      name: "enabled",
+      label: "Apply to every chat request",
+      type: "checkbox",
+      hint: "Off keeps the text without sending it.",
+    },
+  ];
+  const promptSummary = (
+    <>
+      <span className={`dlg-flag${promptEnabled ? "" : " quiet"}`}>
+        {promptEnabled ? "on" : "off"}
+      </span>
+      {`${promptDraft.length}/${promptMax} characters`}
+    </>
+  );
+  const promptPreview = currentPrompt?.text
+    ? currentPrompt.text.length > 240
+      ? `${currentPrompt.text.slice(0, 240)}…`
+      : currentPrompt.text
+    : "No prompt stored yet.";
 
   const { server: mailServer, delivery: mailDelivery } = mailSections(currentMail);
 
@@ -330,6 +428,62 @@ export function ConfigurationPage() {
               <dd>{gw?.guardrails?.moderation ? "on" : "off"}</dd>
             </div>
           </dl>
+        )}
+      </Panel>
+
+      <Panel
+        title="Default system prompt"
+        hint={currentPrompt?.enabled ? "prepended to every chat request" : "off"}
+        actions={prompt.loading && prompt.data ? <Updating label="Refreshing…" /> : undefined}
+      >
+        {prompt.loading && !prompt.data ? (
+          <SkeletonFacts rows={3} />
+        ) : prompt.error ? (
+          <ErrorNote error={prompt.error} />
+        ) : (
+          <div className="settings-body">
+            <p className="muted">
+              {currentPrompt?.enabled ? (
+                <>
+                  <Badge tone="good">on</Badge> {currentPrompt.text.length} characters
+                </>
+              ) : (
+                <>
+                  <Badge tone="neutral">off</Badge> callers still send their own prompts
+                </>
+              )}
+              {currentPrompt?.updated_at ? (
+                <span className="muted"> · updated {currentPrompt.updated_at}</span>
+              ) : null}
+            </p>
+            <pre className="digest">{promptPreview}</pre>
+            <div className="modal-actions">
+              {currentPrompt?.enabled ? (
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={disablePrompt}
+                  disabled={promptForm.busy || !canWrite}
+                  title={readOnlyHint}
+                >
+                  Disable
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="primary"
+                onClick={openPrompt}
+                disabled={!canWrite}
+                title={readOnlyHint}
+              >
+                Edit prompt
+              </button>
+            </div>
+            <p className="muted small">
+              Path sends this prompt first, then the caller's messages. A caller's own
+              system prompt is kept, not replaced.
+            </p>
+          </div>
         )}
       </Panel>
 
@@ -471,6 +625,42 @@ export function ConfigurationPage() {
           </DialogSection>
           <DialogSection label="Delivery" note="where budget and circuit alerts land">
             <Fields spec={mailDelivery} form={form} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+
+      {promptOpen ? (
+        <Dialog
+          title="Default system prompt"
+          lede="Path prepends this text as a system message ahead of every chat request. Caller system messages stay in place after it."
+          onClose={() => setPromptOpen(false)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void savePrompt();
+          }}
+          summary={promptSummary}
+          summaryDim={promptEnabled && !promptDraft.trim()}
+          error={promptForm.error}
+          actions={
+            <>
+              <button
+                type="button"
+                className="dlg-secondary"
+                onClick={() => setPromptOpen(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="dlg-primary" disabled={promptForm.busy}>
+                {promptForm.busy ? "Saving…" : "Save"}
+              </button>
+            </>
+          }
+        >
+          <DialogSection
+            label="Prompt"
+            note={currentPrompt?.enabled ? "currently applied" : "currently off"}
+          >
+            <Fields spec={promptFields} form={promptForm} />
           </DialogSection>
         </Dialog>
       ) : null}

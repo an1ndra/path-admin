@@ -32,6 +32,13 @@ export interface GatewaySettings {
   demo_key_bootstrap: boolean;
 }
 
+export interface SystemPromptSettings {
+  enabled: boolean;
+  text: string;
+  updated_at?: string | null;
+  max_chars: number;
+}
+
 export interface ProviderRow {
   id: number;
   slug: string;

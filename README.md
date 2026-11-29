@@ -14,15 +14,18 @@ gateway.
 | Routes | `GET /admin/routes` |
 | Keys | `GET /admin/keys` |
 | Providers | `GET/POST/PATCH/DELETE /admin/providers`, `POST /admin/providers/{id}/probe` |
-| Settings | `GET/PUT /admin/mail-settings`, `POST /admin/alerts/test` |
+| Configuration | `GET/PUT /admin/system-prompt`, `GET/PUT /admin/mail-settings`, `POST /admin/alerts/test`, `POST /admin/digest/test` |
+| Settings | `GET /admin/settings`, `POST /admin/tokens`, `POST /admin/tokens/{id}/revoke` |
 
 Dashboard: range selector (24h / 48h / 3d / 7d / 30d, remembered per browser), requests
 over time, spend and requests by model, provider circuits, recent failures with the error
 message and the gateway request id.
 
 Providers, routes and client keys can be created, edited and deleted from the UI; each one
-is the audited admin endpoint, so `/admin/audit` stays complete. Errors show the message,
-HTTP status, error code and request id, with a copy button for a bug report.
+is the audited admin endpoint, so `/admin/audit` stays complete. Configuration also edits
+the gateway-wide default system prompt, which Path prepends ahead of the caller's own
+system messages. Errors show the message, HTTP status, error code and request id, with a
+copy button for a bug report.
 
 ## Auth
 
@@ -71,8 +74,6 @@ table otherwise. See the gateway's `docs/ADMIN-UI.md`.
 
 ## What this deliberately is not
 
-- No write actions yet — route/keys edits are audited admin calls and deserve their own
-  design.
 - No charting library: the numbers that matter are small integers and currency, not
   sparklines.
 - No state manager, no component library, ~100 KB gzipped total.

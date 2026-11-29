@@ -519,9 +519,16 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
   background: var(--d-input); border: 1px solid var(--control-line); border-radius: 6px;
   color: var(--d-text);
 }
-.dialog .field input::placeholder { color: var(--d-faint); opacity: 1; }
+.dialog .field textarea {
+  width: 100%; min-height: 132px; padding: 9px 11px; font-size: 12px;
+  line-height: 1.5; resize: vertical;
+  background: var(--d-input); border: 1px solid var(--control-line); border-radius: 6px;
+  color: var(--d-text); font-family: inherit;
+}
+.dialog .field textarea::placeholder { color: var(--d-faint); opacity: 1; }
 .dialog .field input:focus-visible,
-.dialog .field select:focus-visible {
+.dialog .field select:focus-visible,
+.dialog .field textarea:focus-visible {
   outline: none; border-color: var(--d-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .dialog .field small { font-size: 10.5px; color: var(--d-faint); min-height: 14px; }

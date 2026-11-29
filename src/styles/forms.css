@@ -38,11 +38,13 @@
 
 /* Invalid styling also covers the `.field` controls, not just `.dlg-input`. */
 .dialog .field input[aria-invalid="true"],
-.dialog .field select[aria-invalid="true"] {
+.dialog .field select[aria-invalid="true"],
+.dialog .field textarea[aria-invalid="true"] {
   border-color: var(--d-required);
 }
 .dialog .field input[aria-invalid="true"]:focus-visible,
-.dialog .field select[aria-invalid="true"]:focus-visible {
+.dialog .field select[aria-invalid="true"]:focus-visible,
+.dialog .field textarea[aria-invalid="true"]:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 20%, transparent);
 }
 

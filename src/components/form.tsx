@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 export type FieldSpec = {
   name: string;
   label: string;
-  type?: "text" | "email" | "url" | "number" | "password" | "select" | "checkbox";
+  type?: "text" | "email" | "url" | "number" | "password" | "select" | "checkbox" | "textarea";
   options?: { value: string; label: string }[];
   placeholder?: string;
   hint?: string;
@@ -177,7 +177,17 @@ export function Fields({
               {field.required ? <em aria-hidden="true">*</em> : null}
             </label>
 
-            {field.type === "select" ? (
+            {field.type === "textarea" ? (
+              <textarea
+                id={id}
+                rows={6}
+                value={form.values[field.name] ?? ""}
+                aria-invalid={form.errors[field.name] ? true : undefined}
+                aria-describedby={messageId}
+                onChange={(e) => change(field, e.target.value)}
+                spellCheck={false}
+              />
+            ) : field.type === "select" ? (
               <select
                 id={id}
                 value={form.values[field.name] ?? ""}
