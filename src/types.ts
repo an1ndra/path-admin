@@ -84,9 +84,32 @@ export interface KeyRow {
   last_used_at?: string | null;
 }
 
+export interface UsagePage {
+  object: "list";
+  window: string;
+  project_id?: number | null;
+  end_user?: string | null;
+  page: number;
+  limit: number;
+  count: number;
+  total: number;
+  has_more: boolean;
+  data: UsageRow[];
+}
+
+export interface AuditRow {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  target: string;
+  details?: string | null;
+}
+
 export interface UsageRow {
   id: number;
   at: string;
+  key_id?: number | null;
   key_name: string;
   model: string;
   provider: string;

@@ -11,6 +11,8 @@ gateway.
 | Screen | Calls |
 |---|---|
 | Dashboard | `GET /admin/stats?window=<range>`, `GET /admin/providers`, `GET /admin/usage?window=<range>` |
+| Usage | `GET /admin/usage?window=&keyId=&endUser=&page=`, `GET /admin/usage/export` |
+| Audit | `GET /admin/audit?action=&page=` |
 | Routes | `GET /admin/routes` |
 | Keys | `GET /admin/keys` |
 | Providers | `GET/POST/PATCH/DELETE /admin/providers`, `POST /admin/providers/{id}/probe` |
@@ -19,7 +21,9 @@ gateway.
 
 Dashboard: range selector (24h / 48h / 3d / 7d / 30d, remembered per browser), requests
 over time, spend and requests by model, provider circuits, recent failures with the error
-message and the gateway request id.
+message and the gateway request id. Usage is a full browser over stored rows with
+key/end-user/window filters, paging and a CSV export of the filtered set; Audit lists
+every admin write with its actor and expandable details.
 
 Providers, routes and client keys can be created, edited and deleted from the UI; each one
 is the audited admin endpoint, so `/admin/audit` stays complete. Configuration also edits

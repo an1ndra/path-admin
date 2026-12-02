@@ -151,6 +151,34 @@ export async function send<T>(
   return (text ? JSON.parse(text) : {}) as T;
 }
 
+/** Fetch a file with the admin token and hand it to the browser as a download. */
+export async function download(path: string, fallbackName = "export.csv"): Promise<void> {
+  const token = getToken();
+  const url = `${BASE}${path}`;
+  let response: Response;
+  try {
+    response = await fetch(url, { headers: token ? { "X-Admin-Token": token } : {} });
+  } catch (e) {
+    throw new ApiError(networkHint(e, url), { status: 0, url });
+  }
+  if (response.status === 401 || response.status === 403) {
+    clearToken();
+    throw new Unauthorized((await failure(response, url)).message);
+  }
+  if (!response.ok) {
+    throw await failure(response, url);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  const name = match?.[1] ?? fallbackName;
+  const objectUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(objectUrl);
+}
+
 /** A thrown fetch is usually not a code bug; say which one it is. */
 function networkHint(e: unknown, url: string): string {
   const detail = e instanceof Error ? e.message : String(e);
