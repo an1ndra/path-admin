@@ -114,9 +114,11 @@ export function AccessPage() {
             <thead>
               <tr>
                 <th scope="col">Name</th>
+                <th scope="col">Role</th>
                 <th scope="col">Scopes</th>
                 <th scope="col">Masked token</th>
                 <th scope="col">State</th>
+                <th scope="col">Expires</th>
                 <th scope="col">Created</th>
                 <th scope="col" />
               </tr>
@@ -125,6 +127,7 @@ export function AccessPage() {
               {rows.map((token) => (
                 <tr key={token.id}>
                   <td>{token.name}</td>
+                  <td><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
                   <td>
                     <Badge tone={token.scopes.includes("write") ? "info" : "neutral"}>
                       {token.scopes}
@@ -132,10 +135,11 @@ export function AccessPage() {
                   </td>
                   <td className="muted mono">{token.masked_token}</td>
                   <td>
-                    <Badge tone={token.enabled ? "good" : "neutral"}>
-                      {token.enabled ? "active" : "revoked"}
+                    <Badge tone={token.expired ? "neutral" : token.enabled ? "good" : "neutral"}>
+                      {token.expired ? "expired" : token.enabled ? "active" : "revoked"}
                     </Badge>
                   </td>
+                  <td className="muted">{token.expires_at ? when(token.expires_at) : "never"}</td>
                   <td className="muted">{when(token.created_at)}</td>
                   <td className="actions">
                     <button
@@ -177,7 +181,8 @@ function CreateTokenDialog({
   onCreated: (created: CreatedAdminToken) => void;
 }) {
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState("read");
+  const [role, setRole] = useState("admin");
+  const [expires, setExpires] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -194,7 +199,9 @@ function CreateTokenDialog({
     try {
       const created = await send<CreatedAdminToken>("POST", "/admin/tokens", {
         name: name.trim(),
-        scopes,
+        scopes: role === "viewer" ? "read" : "read,write",
+        role,
+        expires_at: expires.trim() || null,
       });
       onCreated(created);
     } catch (e) {
@@ -212,7 +219,7 @@ function CreateTokenDialog({
       onSubmit={submit}
       summary={
         ready
-          ? `${name.trim()} · ${scopes === "read" ? "read-only" : "read and write"}`
+          ? `${name.trim()} · ${role} · ${expires.trim() ? `expires ${expires.trim()}` : "no expiry"}`
           : "Enter a name to create this token."
       }
       summaryDim={!ready}
@@ -249,17 +256,30 @@ function CreateTokenDialog({
             <small>Use the person's name so the audit trail is readable.</small>
           </div>
           <div className="dlg-field">
-            <label htmlFor="token-scopes">Scopes</label>
+            <label htmlFor="token-role">Role</label>
             <select
-              id="token-scopes"
+              id="token-role"
               className="dlg-input"
-              value={scopes}
-              onChange={(e) => setScopes(e.target.value)}
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
             >
-              <option value="read">read — view only</option>
-              <option value="read,write">read,write — full admin</option>
+              <option value="viewer">viewer — read only</option>
+              <option value="admin">admin — read and write</option>
+              <option value="owner">owner — full access</option>
             </select>
-            <small>Read-only can see configuration and usage, never change it.</small>
+            <small>Viewer can see configuration and usage, never change it.</small>
+          </div>
+          <div className="dlg-field">
+            <label htmlFor="token-expires">Expires</label>
+            <input
+              id="token-expires"
+              className="dlg-input"
+              value={expires}
+              placeholder="2026-12-31T18:00:00Z (optional)"
+              onChange={(e) => setExpires(e.target.value)}
+              spellCheck={false}
+            />
+            <small>Blank means no expiry. Expired tokens stop authenticating.</small>
           </div>
         </div>
       </DialogSection>

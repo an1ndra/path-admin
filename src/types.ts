@@ -160,8 +160,20 @@ export interface AdminTokenRow {
   name: string;
   masked_token: string;
   scopes: string;
+  role?: "owner" | "admin" | "viewer" | null;
   enabled: boolean;
+  expires_at?: string | null;
+  expired?: boolean;
   created_at: string;
+}
+
+export interface EndUserRow {
+  end_user: string;
+  requests: number;
+  total_tokens: number;
+  cost_usd: number | string;
+  last_seen?: string | null;
+  blocked: boolean;
 }
 
 export interface CreatedAdminToken {

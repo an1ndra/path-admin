@@ -14,6 +14,7 @@ gateway.
 | Usage | `GET /admin/usage?window=&keyId=&endUser=&page=`, `GET /admin/usage/export` |
 | Audit | `GET /admin/audit?action=&page=` |
 | IP access | `GET/POST/PATCH/DELETE /admin/ip-rules`, `GET /admin/ip-observations` |
+| End users | `GET /admin/end-users`, `POST/DELETE /admin/end-users/block` |
 | Routes | `GET /admin/routes` |
 | Keys | `GET /admin/keys` |
 | Providers | `GET/POST/PATCH/DELETE /admin/providers`, `POST /admin/providers/{id}/probe` |
