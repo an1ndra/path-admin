@@ -1,0 +1,339 @@
+import { useState } from "react";
+import { api, send } from "../api";
+import { useAsync } from "../useAsync";
+import { capabilities } from "../capabilities";
+import { num, when } from "../format";
+import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
+import { ErrorNote } from "../components/ErrorNote";
+import {
+  Fields,
+  focusFirstError,
+  useForm,
+  type Errors,
+  type FieldSpec,
+} from "../components/form";
+import { Dialog, DialogSection } from "../components/Dialog";
+import type { IpObservationRow, IpRuleRow } from "../types";
+
+const RULE_FIELDS: FieldSpec[] = [
+  {
+    name: "cidr",
+    label: "IP or CIDR",
+    wide: true,
+    required: true,
+    placeholder: "203.0.113.0/24 or 203.0.113.9",
+    hint: "IPv4 or IPv6; /32 (or /128) for one address",
+  },
+  {
+    name: "scope",
+    label: "Applies to",
+    type: "select",
+    options: [
+      { value: "admin", label: "Console (/admin)" },
+      { value: "api", label: "Public API (/v1)" },
+      { value: "all", label: "Both" },
+    ],
+  },
+  {
+    name: "action",
+    label: "Action",
+    type: "select",
+    options: [
+      { value: "deny", label: "Deny" },
+      { value: "allow", label: "Allow" },
+    ],
+  },
+  {
+    name: "note",
+    label: "Note",
+    wide: true,
+    placeholder: "office VPN, abuse report, temporary block",
+    hint: "shown in the rule list; optional",
+  },
+  {
+    name: "expires_at",
+    label: "Expires",
+    wide: true,
+    placeholder: "2026-12-31T18:00:00Z (optional)",
+    hint: "ISO-8601 instant; blank means no expiry",
+  },
+];
+
+/** IP allow/deny rules and the addresses that have reached the gateway. */
+export function IpAccessPage() {
+  const rules = useAsync(() => api<IpRuleRow[]>("/admin/ip-rules"), [], "admin:ip-rules");
+  const observed = useAsync(
+    () => api<IpObservationRow[]>("/admin/ip-observations?limit=200"),
+    [],
+    "admin:ip-observations",
+  );
+  const caps = useAsync(capabilities, [], "admin:capabilities");
+  const canWrite = caps.data?.can_write !== false;
+  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const form = useForm({ scope: "all", action: "deny" });
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  function openNew(cidr = "", scope = "all", ruleNote = "") {
+    form.reset({ cidr, scope, action: "deny", note: ruleNote, expires_at: "" });
+    setOpen(true);
+  }
+
+  async function save(): Promise<void> {
+    const valid = form.validate(RULE_FIELDS, (values): Errors => {
+      const errors: Errors = {};
+      if (!values.cidr?.trim()) {
+        errors.cidr = "An IP address or CIDR is required.";
+      }
+      if (values.expires_at?.trim()) {
+        const parsed = Date.parse(values.expires_at.trim());
+        if (Number.isNaN(parsed)) {
+          errors.expires_at = "Use an ISO-8601 instant, e.g. 2026-12-31T18:00:00Z.";
+        }
+      }
+      return errors;
+    });
+    if (!valid) {
+      focusFirstError();
+      return;
+    }
+    form.setBusy(true);
+    form.setError(null);
+    try {
+      const saved = await send<IpRuleRow>("POST", "/admin/ip-rules", {
+        cidr: form.values.cidr?.trim(),
+        scope: form.values.scope,
+        action: form.values.action,
+        note: form.values.note?.trim() || null,
+        expires_at: form.values.expires_at?.trim() || null,
+      });
+      setNote(
+        `${saved.action === "deny" ? "Blocked" : "Allowed"} ${saved.cidr} for ${
+          saved.scope === "all" ? "the console and API" : saved.scope === "admin" ? "the console" : "the API"
+        }.`,
+      );
+      await rules.reload();
+      await observed.reload();
+      setOpen(false);
+    } catch (e) {
+      form.setError(e);
+    } finally {
+      form.setBusy(false);
+    }
+  }
+
+  async function toggle(row: IpRuleRow) {
+    try {
+      await send("PATCH", `/admin/ip-rules/${row.id}`, { enabled: !row.enabled });
+      setNote(`${row.cidr} ${row.enabled ? "disabled" : "enabled"}.`);
+      await rules.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  async function remove(row: IpRuleRow) {
+    if (!window.confirm(`Delete the rule for ${row.cidr}?`)) return;
+    try {
+      await send("DELETE", `/admin/ip-rules/${row.id}`);
+      setNote(`${row.cidr} deleted.`);
+      await rules.reload();
+      await observed.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  const ruleRows = rules.data ?? [];
+  const observedRows = observed.data ?? [];
+
+  return (
+    <>
+      <header className="page-head page-head-titled">
+        <div className="page-head-titles">
+          <h1>IP access</h1>
+          <p className="page-sub">
+            Deny wins. An allow rule turns its scope into an allowlist, so add one only when
+            you are ready to block every other address. Rules are checked before a key or
+            admin token.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => openNew()}
+          disabled={!canWrite}
+          title={readOnlyHint}
+        >
+          Add rule
+        </button>
+      </header>
+      {!canWrite ? (
+        <p className="note" role="note">This token is read-only. Adding, enabling and deleting rules are disabled.</p>
+      ) : null}
+      {note ? <p className="note">{note}</p> : null}
+
+      <Panel
+        title="Rules"
+        hint={`${ruleRows.length} rule${ruleRows.length === 1 ? "" : "s"}`}
+        actions={rules.loading && rules.data ? <Updating label="Refreshing rules…" /> : undefined}
+      >
+        {rules.loading && !rules.data ? (
+          <SkeletonTable rows={4} columns={7} />
+        ) : rules.error ? (
+          <ErrorNote error={rules.error} />
+        ) : ruleRows.length === 0 ? (
+          <Empty title="No IP rules">
+            The gateway currently accepts every address that can reach it, subject to the
+            usual auth and rate limits.
+          </Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>CIDR</th>
+                <th>Scope</th>
+                <th>Action</th>
+                <th>Note</th>
+                <th>State</th>
+                <th>Expires</th>
+                <th>Created by</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {ruleRows.map((row) => (
+                <tr key={row.id}>
+                  <td className="mono">{row.cidr}</td>
+                  <td><Badge tone="neutral">{row.scope}</Badge></td>
+                  <td><Badge tone={row.action === "deny" ? "bad" : "good"}>{row.action}</Badge></td>
+                  <td className="muted">{row.note ?? "—"}</td>
+                  <td>
+                    <Badge tone={row.expired ? "neutral" : row.enabled ? "good" : "neutral"} dot>
+                      {row.expired ? "expired" : row.enabled ? "active" : "disabled"}
+                    </Badge>
+                  </td>
+                  <td className="muted">{row.expires_at ? when(row.expires_at) : "never"}</td>
+                  <td className="muted">{row.created_by ?? "—"}</td>
+                  <td className="actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => toggle(row)}
+                      disabled={!canWrite || row.expired}
+                      title={readOnlyHint}
+                    >
+                      {row.enabled ? "Disable" : "Enable"}
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => remove(row)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      <Panel
+        title="Observed addresses"
+        hint="last 200, newest first"
+        actions={observed.loading && observed.data ? <Updating label="Refreshing addresses…" /> : undefined}
+      >
+        {observed.loading && !observed.data ? (
+          <SkeletonTable rows={6} columns={7} />
+        ) : observed.error ? (
+          <ErrorNote error={observed.error} />
+        ) : observedRows.length === 0 ? (
+          <Empty title="No addresses seen yet">
+            The gateway records an address at most once a minute, when it reaches /admin or /v1.
+          </Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>IP</th>
+                <th>Scope</th>
+                <th>Country</th>
+                <th>User agent</th>
+                <th>First seen</th>
+                <th>Last seen</th>
+                <th className="right">Requests</th>
+                <th>State</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {observedRows.map((row) => (
+                <tr key={row.ip}>
+                  <td className="mono">{row.ip}</td>
+                  <td><Badge tone="neutral">{row.scope}</Badge></td>
+                  <td>{row.country ?? "—"}</td>
+                  <td className="muted page-trunc" title={row.user_agent ?? ""}>
+                    {row.user_agent ?? "—"}
+                  </td>
+                  <td className="muted">{when(row.first_seen)}</td>
+                  <td className="muted">{when(row.last_seen)}</td>
+                  <td className="right">{num(row.requests)}</td>
+                  <td>
+                    <Badge tone={row.blocked ? "bad" : "good"} title={row.block_reason ?? undefined}>
+                      {row.blocked ? "blocked" : "allowed"}
+                    </Badge>
+                  </td>
+                  <td className="actions">
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => openNew(row.ip, row.scope, "Blocked from observations")}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Block IP
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      {open ? (
+        <Dialog
+          title="IP rule"
+          lede="Deny rules block matching addresses. Allow rules make the scope an allowlist; keep at least one address that can reach the console."
+          onClose={() => setOpen(false)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+          summary={
+            form.values.action === "deny"
+              ? `Block ${form.values.cidr || "an address"} on ${form.values.scope}`
+              : `Allow only ${form.values.cidr || "an address"} on ${form.values.scope}`
+          }
+          error={form.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setOpen(false)}>Cancel</button>
+              <button type="submit" className="dlg-primary" disabled={form.busy}>
+                {form.busy ? "Saving…" : "Save rule"}
+              </button>
+            </>
+          }
+        >
+          <DialogSection label="Rule" note="applies before authentication">
+            <Fields spec={RULE_FIELDS} form={form} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}

@@ -14,6 +14,7 @@ import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { AccessPage } from "./pages/AccessPage";
 import { UsagePage } from "./pages/UsagePage";
 import { AuditPage } from "./pages/AuditPage";
+import { IpAccessPage } from "./pages/IpAccessPage";
 import "./styles.css";
 
 const rootRoute = createRootRoute({
@@ -30,6 +31,7 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: Dashboard }),
   createRoute({ getParentRoute: () => rootRoute, path: "/usage", component: UsagePage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/ip-access", component: IpAccessPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/routes", component: RoutesPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/keys", component: KeysPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/providers", component: ProvidersPage }),

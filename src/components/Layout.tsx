@@ -20,6 +20,7 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
     label: "Configure",
     items: [
       { to: "/providers", label: "Providers" },
+      { to: "/ip-access", label: "IP access" },
       { to: "/configuration", label: "Configuration" },
       { to: "/access", label: "Access" },
       { to: "/settings", label: "Settings" },

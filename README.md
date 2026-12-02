@@ -13,6 +13,7 @@ gateway.
 | Dashboard | `GET /admin/stats?window=<range>`, `GET /admin/providers`, `GET /admin/usage?window=<range>` |
 | Usage | `GET /admin/usage?window=&keyId=&endUser=&page=`, `GET /admin/usage/export` |
 | Audit | `GET /admin/audit?action=&page=` |
+| IP access | `GET/POST/PATCH/DELETE /admin/ip-rules`, `GET /admin/ip-observations` |
 | Routes | `GET /admin/routes` |
 | Keys | `GET /admin/keys` |
 | Providers | `GET/POST/PATCH/DELETE /admin/providers`, `POST /admin/providers/{id}/probe` |

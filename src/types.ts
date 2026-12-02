@@ -97,6 +97,31 @@ export interface UsagePage {
   data: UsageRow[];
 }
 
+export interface IpRuleRow {
+  id: number;
+  cidr: string;
+  scope: "admin" | "api" | "all";
+  action: "allow" | "deny";
+  note?: string | null;
+  enabled: boolean;
+  expires_at?: string | null;
+  expired: boolean;
+  created_by?: string | null;
+  created_at?: string | null;
+}
+
+export interface IpObservationRow {
+  ip: string;
+  scope: "admin" | "api";
+  country?: string | null;
+  user_agent?: string | null;
+  first_seen?: string | null;
+  last_seen?: string | null;
+  requests: number;
+  blocked: boolean;
+  block_reason?: string | null;
+}
+
 export interface AuditRow {
   id: number;
   at: string;
