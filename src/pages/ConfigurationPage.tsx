@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -110,6 +110,7 @@ export function ConfigurationPage() {
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const promptFile = useRef<HTMLInputElement>(null);
 
   const currentMail = mail.data;
   const gw = settings.data;
@@ -275,18 +276,53 @@ export function ConfigurationPage() {
     }
   }
 
+  async function loadPromptFile(file: File | undefined) {
+    if (!file) return;
+    promptForm.setError(null);
+    if (file.size > 2_000_000) {
+      promptForm.setErrors({ text: "That file is larger than 2 MB." });
+      focusFirstError();
+      return;
+    }
+    const text = await file.text();
+    if (text.length > promptMax) {
+      promptForm.setErrors({
+        text: `That file has ${text.length.toLocaleString()} characters; the limit is ${promptMax.toLocaleString()}.`,
+      });
+      focusFirstError();
+      return;
+    }
+    promptForm.setErrors({});
+    promptForm.set("text", text);
+  }
+
+  function downloadPrompt() {
+    if (!promptDraft) return;
+    const url = URL.createObjectURL(new Blob([promptDraft], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "path-system-prompt.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const currentPrompt = prompt.data;
-  const promptMax = currentPrompt?.max_chars ?? 16000;
+  const promptMax = currentPrompt?.max_chars ?? 100000;
   const promptDraft = promptForm.values.text ?? "";
   const promptEnabled = promptForm.values.enabled !== "false";
+  const promptRatio = promptMax > 0 ? promptDraft.length / promptMax : 0;
+  const promptCountTone = promptRatio >= 1 ? "over" : promptRatio >= 0.9 ? "warn" : "";
+  const promptTokens = Math.ceil(promptDraft.length / 4);
   const promptFields: FieldSpec[] = [
     {
       name: "text",
       label: "Default system prompt",
       type: "textarea",
       wide: true,
-      placeholder: "Always answer in British English. Keep answers to two sentences.",
-      hint: `${promptDraft.length}/${promptMax} characters`,
+      rows: 18,
+      mono: true,
+      placeholder: "Paste a prompt, or use Load from file… below.",
+      hint: "Plain text or Markdown. Prepended before the caller's messages.",
     },
     {
       name: "enabled",
@@ -445,7 +481,9 @@ export function ConfigurationPage() {
             <p className="muted">
               {currentPrompt?.enabled ? (
                 <>
-                  <Badge tone="good">on</Badge> {currentPrompt.text.length} characters
+                  <Badge tone="good">on</Badge>{" "}
+                  {currentPrompt.text.length.toLocaleString()} characters · ~
+                  {Math.ceil(currentPrompt.text.length / 4).toLocaleString()} tokens
                 </>
               ) : (
                 <>
@@ -633,6 +671,7 @@ export function ConfigurationPage() {
         <Dialog
           title="Default system prompt"
           lede="Path prepends this text as a system message ahead of every chat request. Caller system messages stay in place after it."
+          wide
           onClose={() => setPromptOpen(false)}
           onSubmit={(event) => {
             event.preventDefault();
@@ -660,7 +699,43 @@ export function ConfigurationPage() {
             label="Prompt"
             note={currentPrompt?.enabled ? "currently applied" : "currently off"}
           >
+            <div className="prompt-tools">
+              <button
+                type="button"
+                className="ghost small"
+                onClick={() => promptFile.current?.click()}
+              >
+                Load from file…
+              </button>
+              <button
+                type="button"
+                className="ghost small"
+                onClick={downloadPrompt}
+                disabled={!promptDraft}
+              >
+                Download
+              </button>
+              <span className={`prompt-count ${promptCountTone}`}>
+                {promptDraft.length.toLocaleString()} / {promptMax.toLocaleString()} chars · ~
+                {promptTokens.toLocaleString()} tokens
+              </span>
+              <input
+                ref={promptFile}
+                type="file"
+                hidden
+                accept=".txt,.md,.markdown,.json,text/plain,text/markdown,application/json"
+                onChange={(event) => {
+                  void loadPromptFile(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </div>
             <Fields spec={promptFields} form={promptForm} />
+            <p className="dlg-inline-note">
+              The text is sent with every chat request, so a large prompt adds those tokens
+              to every call. The token count is a rough estimate (about four characters per
+              token).
+            </p>
           </DialogSection>
         </Dialog>
       ) : null}

@@ -16,6 +16,10 @@ export type FieldSpec = {
   autoComplete?: string;
   /** Overrides "X is required." when the default wording is not specific enough. */
   requiredMessage?: string;
+  /** Textarea height in rows; defaults to 6. */
+  rows?: number;
+  /** Monospace textarea, for prompts and other structured text. */
+  mono?: boolean;
 };
 
 export type Values = Record<string, string>;
@@ -180,7 +184,8 @@ export function Fields({
             {field.type === "textarea" ? (
               <textarea
                 id={id}
-                rows={6}
+                rows={field.rows ?? 6}
+                className={field.mono ? "prompt-text" : undefined}
                 value={form.values[field.name] ?? ""}
                 aria-invalid={form.errors[field.name] ? true : undefined}
                 aria-describedby={messageId}

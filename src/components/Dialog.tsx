@@ -21,6 +21,7 @@ export function Dialog({
   error,
   actions,
   children,
+  wide = false,
 }: {
   title: string;
   lede?: string;
@@ -34,6 +35,8 @@ export function Dialog({
   error?: unknown;
   actions: ReactNode;
   children: ReactNode;
+  /** Wider shell for long-form editors such as the system prompt. */
+  wide?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -98,7 +101,7 @@ export function Dialog({
       onMouseDown={(event) => event.target === event.currentTarget && closeRef.current()}
     >
       <div
-        className="dialog"
+        className={wide ? "dialog dialog-wide" : "dialog"}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"

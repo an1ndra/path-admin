@@ -24,8 +24,10 @@ message and the gateway request id.
 Providers, routes and client keys can be created, edited and deleted from the UI; each one
 is the audited admin endpoint, so `/admin/audit` stays complete. Configuration also edits
 the gateway-wide default system prompt, which Path prepends ahead of the caller's own
-system messages. Errors show the message, HTTP status, error code and request id, with a
-copy button for a bug report.
+system messages; it can be pasted, loaded from a `.txt`/`.md` file, or downloaded, and
+the editor shows the character and approximate token cost against the gateway's live
+limit. Errors show the message, HTTP status, error code and request id, with a copy
+button for a bug report.
 
 ## Auth
 
