@@ -21,9 +21,9 @@ gateway.
 | Configuration | `GET/PUT /admin/system-prompt`, `GET/PUT /admin/mail-settings`, `POST /admin/alerts/test`, `POST /admin/digest/test` |
 | Settings | `GET /admin/settings`, `POST /admin/tokens`, `POST /admin/tokens/{id}/revoke` |
 
-The sidebar language selector switches between English, Hindi and Bengali and is
-remembered per browser. Configuration stores Hindi/Bengali prompt variants selected by
-the caller's `Accept-Language`.
+The sidebar language selector switches between English, Hindi, Bengali, Chinese, Korean
+and Japanese and is remembered per browser. Configuration stores translated prompt
+variants selected by the caller's `Accept-Language`.
 
 Dashboard: range selector (24h / 48h / 3d / 7d / 30d, remembered per browser), requests
 over time, spend and requests by model, provider circuits, recent failures with the error

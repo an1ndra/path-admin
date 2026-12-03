@@ -222,6 +222,9 @@ export function ConfigurationPage() {
       text: currentPrompt?.text ?? "",
       hi: currentPrompt?.translations?.hi ?? "",
       bn: currentPrompt?.translations?.bn ?? "",
+      zh: currentPrompt?.translations?.zh ?? "",
+      ko: currentPrompt?.translations?.ko ?? "",
+      ja: currentPrompt?.translations?.ja ?? "",
       enabled: currentPrompt?.enabled === false ? "false" : "true",
     });
     setPromptOpen(true);
@@ -231,6 +234,9 @@ export function ConfigurationPage() {
     const text = promptForm.values.text ?? "";
     const hi = promptForm.values.hi ?? "";
     const bn = promptForm.values.bn ?? "";
+    const zh = promptForm.values.zh ?? "";
+    const ko = promptForm.values.ko ?? "";
+    const ja = promptForm.values.ja ?? "";
     const enabled = promptForm.values.enabled !== "false";
     const valid = promptForm.validate([], (): Errors => {
       const errors: Errors = {};
@@ -245,6 +251,15 @@ export function ConfigurationPage() {
       if (bn.length > promptMax) {
         errors.bn = `Use at most ${promptMax} characters.`;
       }
+      if (zh.length > promptMax) {
+        errors.zh = `Use at most ${promptMax} characters.`;
+      }
+      if (ko.length > promptMax) {
+        errors.ko = `Use at most ${promptMax} characters.`;
+      }
+      if (ja.length > promptMax) {
+        errors.ja = `Use at most ${promptMax} characters.`;
+      }
       return errors;
     });
     if (!valid) {
@@ -257,7 +272,7 @@ export function ConfigurationPage() {
     setNote(null);
     try {
       const saved = await send<SystemPromptSettings>("PUT", "/admin/system-prompt",
-        { enabled, text, translations: { hi, bn } });
+        { enabled, text, translations: { hi, bn, zh, ko, ja } });
       setNote(
         saved.enabled
           ? `Saved. Path now prepends ${text.length} characters to every chat request.`
@@ -342,6 +357,36 @@ export function ConfigurationPage() {
       rows: 8,
       mono: true,
       placeholder: "Accept-Language: bn requests receive this text; blank falls back to the default.",
+      hint: "Selected by Accept-Language; blank means use the default prompt",
+    },
+    {
+      name: "zh",
+      label: "Chinese (zh)",
+      type: "textarea",
+      wide: true,
+      rows: 8,
+      mono: true,
+      placeholder: "Accept-Language: zh requests receive this text; blank falls back to the default.",
+      hint: "Selected by Accept-Language; blank means use the default prompt",
+    },
+    {
+      name: "ko",
+      label: "Korean (ko)",
+      type: "textarea",
+      wide: true,
+      rows: 8,
+      mono: true,
+      placeholder: "Accept-Language: ko requests receive this text; blank falls back to the default.",
+      hint: "Selected by Accept-Language; blank means use the default prompt",
+    },
+    {
+      name: "ja",
+      label: "Japanese (ja)",
+      type: "textarea",
+      wide: true,
+      rows: 8,
+      mono: true,
+      placeholder: "Accept-Language: ja requests receive this text; blank falls back to the default.",
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
   ];

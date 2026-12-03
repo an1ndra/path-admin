@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type Lang = "en" | "hi" | "bn";
+export type Lang = "en" | "hi" | "bn" | "zh" | "ko" | "ja";
 
 const KEY = "path.admin.lang";
 
@@ -8,6 +8,9 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: "en", label: "English" },
   { id: "hi", label: "हिन्दी" },
   { id: "bn", label: "বাংলা" },
+  { id: "zh", label: "中文" },
+  { id: "ko", label: "한국어" },
+  { id: "ja", label: "日本語" },
 ];
 
 /** Shell, navigation and the shared pages. Unknown keys fall back to the English key. */
@@ -70,6 +73,93 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Requests: "অনুরোধ",
     "Admin audit": "অ্যাডমিন অডিট",
   },
+  zh: {
+    Operate: "运维",
+    Configure: "配置",
+    Dashboard: "仪表盘",
+    Usage: "用量",
+    "End users": "最终用户",
+    Audit: "审计",
+    Routes: "路由",
+    "Client keys": "客户端密钥",
+    Providers: "提供商",
+    "IP access": "IP 访问",
+    Configuration: "配置",
+    Access: "访问",
+    Settings: "设置",
+    "Sign out": "退出登录",
+    Gateway: "网关",
+    Auth: "认证",
+    Build: "构建",
+    Language: "语言",
+    "Skip to content": "跳到内容",
+    "Checking how this console is authenticated…": "正在检查此控制台的认证方式…",
+    "Observed addresses": "已观察到的地址",
+    Rules: "规则",
+    "Add rule": "添加规则",
+    "Block IP": "屏蔽 IP",
+    "Attributed end users": "已归属的最终用户",
+    Requests: "请求",
+    "Admin audit": "管理员审计",
+  },
+  ko: {
+    Operate: "운영",
+    Configure: "구성",
+    Dashboard: "대시보드",
+    Usage: "사용량",
+    "End users": "최종 사용자",
+    Audit: "감사",
+    Routes: "라우트",
+    "Client keys": "클라이언트 키",
+    Providers: "공급자",
+    "IP access": "IP 액세스",
+    Configuration: "구성",
+    Access: "액세스",
+    Settings: "설정",
+    "Sign out": "로그아웃",
+    Gateway: "게이트웨이",
+    Auth: "인증",
+    Build: "빌드",
+    Language: "언어",
+    "Skip to content": "콘텐츠로 건너뛰기",
+    "Checking how this console is authenticated…": "이 콘솔의 인증 방식을 확인하는 중…",
+    "Observed addresses": "관찰된 주소",
+    Rules: "규칙",
+    "Add rule": "규칙 추가",
+    "Block IP": "IP 차단",
+    "Attributed end users": "귀속된 최종 사용자",
+    Requests: "요청",
+    "Admin audit": "관리자 감사",
+  },
+  ja: {
+    Operate: "運用",
+    Configure: "設定",
+    Dashboard: "ダッシュボード",
+    Usage: "使用量",
+    "End users": "エンドユーザー",
+    Audit: "監査",
+    Routes: "ルート",
+    "Client keys": "クライアントキー",
+    Providers: "プロバイダー",
+    "IP access": "IP アクセス",
+    Configuration: "設定",
+    Access: "アクセス",
+    Settings: "設定",
+    "Sign out": "サインアウト",
+    Gateway: "ゲートウェイ",
+    Auth: "認証",
+    Build: "ビルド",
+    Language: "言語",
+    "Skip to content": "コンテンツへスキップ",
+    "Checking how this console is authenticated…": "このコンソールの認証方法を確認中…",
+    "Observed addresses": "観測されたアドレス",
+    Rules: "ルール",
+    "Add rule": "ルールを追加",
+    "Block IP": "IP をブロック",
+    "Attributed end users": "属性付けされたエンドユーザー",
+    Requests: "リクエスト",
+    "Admin audit": "管理者監査",
+  },
 };
 
 interface I18nState {
@@ -83,10 +173,13 @@ const I18nContext = createContext<I18nState>(null as unknown as I18nState);
 
 function initialLang(): Lang {
   const stored = localStorage.getItem(KEY) as Lang | null;
-  if (stored === "en" || stored === "hi" || stored === "bn") return stored;
-  const browser = navigator.language.toLowerCase();
+  if (stored === "en" || stored === "hi" || stored === "bn"
+      || stored === "zh" || stored === "ko" || stored === "ja") return stored;  const browser = navigator.language.toLowerCase();
   if (browser.startsWith("hi")) return "hi";
   if (browser.startsWith("bn")) return "bn";
+  if (browser.startsWith("zh")) return "zh";
+  if (browser.startsWith("ko")) return "ko";
+  if (browser.startsWith("ja")) return "ja";
   return "en";
 }
 
