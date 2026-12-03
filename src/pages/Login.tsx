@@ -156,11 +156,11 @@ export function Login() {
           </button>
         </form>
 
-        {!setup && githubEnabled ? (
+        {githubEnabled ? (
           <>
             <p className="login-or">or</p>
             <button type="button" className="login-github" onClick={github} disabled={busy}>
-              Sign in with GitHub
+              {setup ? "Create the owner with GitHub" : "Sign in with GitHub"}
             </button>
           </>
         ) : null}
