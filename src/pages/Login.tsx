@@ -1,37 +1,79 @@
-import { useState } from "react";
-import { api, clearToken, gatewayOrigin, getToken, setToken } from "../api";
+import { useEffect, useState } from "react";
+import { gatewayOrigin, githubStart, send } from "../api";
 import { useAuth } from "../auth";
 
-/**
- * The token is verified against a cheap admin call before the session accepts it, so a typo
- * fails here rather than as a wall of 401s on every screen. A failed attempt also clears the
- * stored token, otherwise the console would render as if signed in.
- */
+interface SessionResponse {
+  session: string;
+}
+
+/** Username/password or GitHub. The first boot shows a setup form instead. */
 export function Login() {
-  const { signIn } = useAuth();
-  const [token, setValue] = useState(getToken() ?? "");
-  const [show, setShow] = useState(false);
+  const { mode, setupRequired, githubEnabled, signIn } = useAuth();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // GitHub redirects back with the session in the URL fragment, which is never sent
+  // to a server. Consume it and clear it from the address bar.
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "");
+    if (!hash) return;
+    const params = new URLSearchParams(hash);
+    const session = params.get("session");
+    const failure = params.get("error");
+    if (session) {
+      signIn(session);
+      window.location.assign("/");
+      return;
+    }
+    if (failure) {
+      setError(failure);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [signIn]);
+
+  const setup = setupRequired || mode === "setup";
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const value = token.trim();
-    if (!value || busy) return;
+    if (busy) return;
+    if (!username.trim() || !password) {
+      setError("Enter your username and password.");
+      return;
+    }
+    if (setup && password !== confirm) {
+      setError("The passwords do not match.");
+      return;
+    }
+    if (setup && password.length < 10) {
+      setError("Use at least 10 characters for the password.");
+      return;
+    }
     setBusy(true);
     setError(null);
-    setToken(value);
     try {
-      await api("/admin/settings");
-      signIn(value);
+      const result = await send<SessionResponse>(
+        "POST",
+        setup ? "/admin/auth/setup" : "/admin/auth/login",
+        { username: username.trim(), password },
+      );
+      signIn(result.session);
       window.location.assign("/");
     } catch (e) {
-      clearToken();
-      setError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Could not verify the token against this gateway.",
-      );
+      setError(e instanceof Error ? e.message : "Could not sign in.");
+      setBusy(false);
+    }
+  }
+
+  async function github() {
+    setBusy(true);
+    setError(null);
+    try {
+      window.location.assign(await githubStart());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "GitHub login is not available.");
       setBusy(false);
     }
   }
@@ -51,40 +93,57 @@ export function Login() {
           <span className="login-tag">admin</span>
         </div>
 
-        <h1>Sign in to the gateway console</h1>
+        <h1>{setup ? "Create the first administrator" : "Sign in to the gateway console"}</h1>
         <p className="login-lede">
-          Read and write configuration for <code>{origin}</code>. The token stays in this tab's
-          session storage — no cookie, no account.
+          {setup ? (
+            <>Set the owner account for <code>{origin}</code>. You can add more users later.</>
+          ) : (
+            <>Sign in with your console account or GitHub. The session stays in this tab.</>
+          )}
         </p>
 
         <form onSubmit={submit} className="login-form">
-          <label htmlFor="token">Admin token</label>
+          <label htmlFor="username">Username</label>
           <div className="login-field">
             <input
-              id="token"
-              type={show ? "text" : "password"}
-              autoComplete="off"
+              id="username"
+              type="text"
+              autoComplete="username"
               spellCheck={false}
-              value={token}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="paste the token"
-              aria-describedby="token-hint"
-              aria-invalid={error ? true : undefined}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="alice"
               autoFocus
             />
-            <button
-              type="button"
-              className="login-reveal"
-              onClick={() => setShow((value) => !value)}
-              aria-label={show ? "Hide token" : "Show token"}
-            >
-              {show ? "Hide" : "Show"}
-            </button>
           </div>
-          <p className="login-hint" id="token-hint">
-            Set by <code>GATEWAY_ADMIN_TOKEN</code> on the gateway. Per-person tokens come from{" "}
-            <code>POST /admin/tokens</code>, with <code>read</code> or <code>read,write</code>.
-          </p>
+
+          <label htmlFor="password">Password</label>
+          <div className="login-field">
+            <input
+              id="password"
+              type="password"
+              autoComplete={setup ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={setup ? "at least 10 characters" : "your password"}
+            />
+          </div>
+
+          {setup ? (
+            <>
+              <label htmlFor="confirm">Confirm password</label>
+              <div className="login-field">
+                <input
+                  id="confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="repeat the password"
+                />
+              </div>
+            </>
+          ) : null}
 
           {error ? (
             <p className="login-error" role="alert">
@@ -92,14 +151,24 @@ export function Login() {
             </p>
           ) : null}
 
-          <button type="submit" className="login-submit" disabled={busy || !token.trim()}>
-            {busy ? "Checking token…" : "Open dashboard"}
+          <button type="submit" className="login-submit" disabled={busy}>
+            {busy ? "Signing in…" : setup ? "Create owner and sign in" : "Sign in"}
           </button>
         </form>
 
+        {!setup && githubEnabled ? (
+          <>
+            <p className="login-or">or</p>
+            <button type="button" className="login-github" onClick={github} disabled={busy}>
+              Sign in with GitHub
+            </button>
+          </>
+        ) : null}
+
         <p className="login-foot">
-          Behind an authenticating proxy the console skips this screen. Forgot the token? Read it
-          from the gateway's environment, or mint one with the bootstrap token.
+          {setup
+            ? "The owner can create admin and viewer accounts from Access after signing in."
+            : "GitHub login is available when GATEWAY_GITHUB_CLIENT_ID and its secret are set on the gateway."}
         </p>
       </div>
     </div>

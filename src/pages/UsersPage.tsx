@@ -1,0 +1,241 @@
+import { useState } from "react";
+import { api, send } from "../api";
+import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
+import { capabilities } from "../capabilities";
+import { when } from "../format";
+import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
+import { ErrorNote } from "../components/ErrorNote";
+import { Fields, focusFirstError, useForm, type Errors, type FieldSpec } from "../components/form";
+import { Dialog, DialogSection } from "../components/Dialog";
+import type { AdminUserRow } from "../types";
+
+const CREATE_FIELDS: FieldSpec[] = [
+  { name: "username", label: "Username", required: true, placeholder: "alice" },
+  { name: "password", label: "Password", type: "password", required: true, autoComplete: "new-password", hint: "at least 10 characters" },
+  {
+    name: "role",
+    label: "Role",
+    type: "select",
+    options: [
+      { value: "viewer", label: "viewer — read only" },
+      { value: "admin", label: "admin — read and write" },
+      { value: "owner", label: "owner — full access" },
+    ],
+  },
+  { name: "email", label: "Email", type: "email", placeholder: "alice@example.com" },
+];
+
+const EDIT_FIELDS: FieldSpec[] = [
+  {
+    name: "role",
+    label: "Role",
+    type: "select",
+    options: [
+      { value: "viewer", label: "viewer — read only" },
+      { value: "admin", label: "admin — read and write" },
+      { value: "owner", label: "owner — full access" },
+    ],
+  },
+  { name: "password", label: "New password", type: "password", autoComplete: "new-password", hint: "blank keeps the current password" },
+  { name: "email", label: "Email", type: "email" },
+  { name: "enabled", label: "Account enabled", type: "checkbox", hint: "disabled users cannot sign in" },
+];
+
+/** Console accounts: password or GitHub, with owner/admin/viewer roles. */
+export function UsersPage() {
+  const { t } = useI18n();
+  const users = useAsync(() => api<AdminUserRow[]>("/admin/users"), [], "admin:users");
+  const caps = useAsync(capabilities, [], "admin:capabilities");
+  const canWrite = caps.data?.can_write !== false;
+  const createForm = useForm({ role: "viewer" });
+  const editForm = useForm({});
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AdminUserRow | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function create(): Promise<void> {
+    const valid = createForm.validate(CREATE_FIELDS, (values): Errors => {
+      const errors: Errors = {};
+      if ((values.password ?? "").length < 10) errors.password = "Use at least 10 characters.";
+      return errors;
+    });
+    if (!valid) {
+      focusFirstError();
+      return;
+    }
+    createForm.setBusy(true);
+    createForm.setError(null);
+    try {
+      await send("POST", "/admin/users", {
+        username: createForm.values.username?.trim(),
+        password: createForm.values.password,
+        role: createForm.values.role,
+        email: createForm.values.email?.trim() || null,
+      });
+      setNote(`Created ${createForm.values.username}.`);
+      await users.reload();
+      setCreating(false);
+    } catch (e) {
+      createForm.setError(e);
+    } finally {
+      createForm.setBusy(false);
+    }
+  }
+
+  function openEdit(user: AdminUserRow) {
+    editForm.reset({
+      role: user.role,
+      email: user.email ?? "",
+      password: "",
+      enabled: user.enabled ? "true" : "false",
+    });
+    setEditing(user);
+  }
+
+  async function saveEdit(): Promise<void> {
+    if (!editing) return;
+    editForm.setBusy(true);
+    editForm.setError(null);
+    try {
+      await send("PATCH", `/admin/users/${editing.id}`, {
+        role: editForm.values.role,
+        email: editForm.values.email?.trim() || null,
+        password: editForm.values.password?.trim() || null,
+        enabled: editForm.values.enabled !== "false",
+      });
+      setNote(`Updated ${editing.username}.`);
+      await users.reload();
+      setEditing(null);
+    } catch (e) {
+      editForm.setError(e);
+    } finally {
+      editForm.setBusy(false);
+    }
+  }
+
+  async function remove(user: AdminUserRow) {
+    if (!window.confirm(`Delete user "${user.username}"? Their sessions end immediately.`)) return;
+    try {
+      await send("DELETE", `/admin/users/${user.id}`);
+      setNote(`Deleted ${user.username}.`);
+      await users.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Could not delete the user.");
+    }
+  }
+
+  const rows = users.data ?? [];
+
+  return (
+    <>
+      <header className="page-head page-head-titled">
+        <div className="page-head-titles">
+          <h1>{t("Users")}</h1>
+          <p className="page-sub">
+            Console accounts. Password and GitHub logins both produce a session; roles decide
+            whether the account can change configuration.
+          </p>
+        </div>
+        <button type="button" className="primary" onClick={() => setCreating(true)} disabled={!canWrite}>
+          {t("Create user")}
+        </button>
+      </header>
+      {!canWrite ? <p className="note">This token is read-only. Creating and editing users is disabled.</p> : null}
+      {note ? <p className="note">{note}</p> : null}
+
+      <Panel
+        title={t("Console users")}
+        hint={`${rows.length} account${rows.length === 1 ? "" : "s"}`}
+        actions={users.loading && users.data ? <Updating label="Refreshing users…" /> : undefined}
+      >
+        {users.loading && !users.data ? (
+          <SkeletonTable rows={5} columns={7} />
+        ) : users.error ? (
+          <ErrorNote error={users.error} />
+        ) : rows.length === 0 ? (
+          <Empty title="No users yet">Reload after the first-run setup creates the owner.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>GitHub</th>
+                <th>Email</th>
+                <th>State</th>
+                <th>Last login</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((user) => (
+                <tr key={user.id}>
+                  <td>{user.username}</td>
+                  <td><Badge tone="neutral">{user.role}</Badge></td>
+                  <td className="muted">{user.github_login ?? "—"}</td>
+                  <td className="muted">{user.email ?? "—"}</td>
+                  <td><Badge tone={user.enabled ? "good" : "neutral"}>{user.enabled ? "active" : "disabled"}</Badge></td>
+                  <td className="muted">{when(user.last_login_at)}</td>
+                  <td className="actions">
+                    <button type="button" className="ghost" onClick={() => openEdit(user)} disabled={!canWrite}>
+                      Edit
+                    </button>
+                    <button type="button" className="danger" onClick={() => remove(user)} disabled={!canWrite}>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      {creating ? (
+        <Dialog
+          title="Create user"
+          lede="A password account. GitHub accounts are created automatically for allowlisted logins."
+          onClose={() => setCreating(false)}
+          onSubmit={(event) => { event.preventDefault(); void create(); }}
+          summary={createForm.values.username ? `${createForm.values.username} · ${createForm.values.role}` : "Enter a username"}
+          error={createForm.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setCreating(false)}>Cancel</button>
+              <button type="submit" className="dlg-primary" disabled={createForm.busy}>
+                {createForm.busy ? "Creating…" : "Create user"}
+              </button>
+            </>
+          }
+        >
+          <DialogSection label="Account">
+            <Fields spec={CREATE_FIELDS} form={createForm} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+
+      {editing ? (
+        <Dialog
+          title={`Edit ${editing.username}`}
+          onClose={() => setEditing(null)}
+          onSubmit={(event) => { event.preventDefault(); void saveEdit(); }}
+          summary={`${editing.username} · ${editForm.values.role ?? editing.role}`}
+          error={editForm.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>Cancel</button>
+              <button type="submit" className="dlg-primary" disabled={editForm.busy}>
+                {editForm.busy ? "Saving…" : "Save"}
+              </button>
+            </>
+          }
+        >
+          <DialogSection label="Account">
+            <Fields spec={EDIT_FIELDS} form={editForm} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}

@@ -39,17 +39,18 @@ the editor shows the character and approximate token cost against the gateway's 
 limit. Errors show the message, HTTP status, error code and request id, with a copy
 button for a bug report.
 
-## Auth
+## Console auth
 
-Two modes, detected at load from `GET /admin/settings`:
+The console signs in with a username/password account or GitHub OAuth and keeps the
+resulting session token in `sessionStorage` (sent as `X-Admin-Session`). The first visit
+shows a setup form that creates the owner; later accounts are managed on the Users page
+with `owner`, `admin` or `viewer` roles. `X-Admin-Token` remains supported for automation
+and bootstrap, but the console no longer asks for it.
 
-- **`proxy`** — the gateway is behind an authenticating proxy (Authentik, Keycloak,
-  oauth2-proxy, Cloudflare Access). The browser is already signed in, so the token screen
-  is skipped and the sidebar says "signed in via SSO". Google/GitHub/enterprise SSO, 2FA
-  and passkeys come from that IdP; see the gateway's `docs/SSO.md`.
-- **`token`** — the admin token is pasted on the login screen and kept in `sessionStorage` **only** — never
-a cookie, never a URL, and gone when the tab closes. Every request sends it as
-`X-Admin-Token`. A 401 or 403 clears it and returns to the login screen.
+GitHub login needs an OAuth app with the callback
+`https://<gateway>/admin/auth/github/callback`, plus `GATEWAY_GITHUB_CLIENT_ID`,
+`GATEWAY_GITHUB_CLIENT_SECRET`, `GATEWAY_GITHUB_REDIRECT_URI` and
+`GATEWAY_GITHUB_CONSOLE_URL` on the gateway.
 
 The gateway is a different origin, so **`allowCredentials` stays off** on its side and
 `GATEWAY_CORS_ORIGINS` must list this site's origin:

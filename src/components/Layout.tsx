@@ -23,6 +23,7 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
     items: [
       { to: "/providers", label: "Providers" },
       { to: "/ip-access", label: "IP access" },
+      { to: "/users", label: "Users" },
       { to: "/configuration", label: "Configuration" },
       { to: "/access", label: "Access" },
       { to: "/settings", label: "Settings" },
@@ -31,7 +32,7 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
 ];
 
 export function Layout() {
-  const { token, mode, signOut } = useAuth();
+  const { mode, signOut } = useAuth();
   const { t, lang, setLang, languages } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,11 +102,12 @@ export function Layout() {
     };
   }, [menuOpen]);
 
-  if (mode === "unknown") {
-    return <p className="empty">{t("Checking how this console is authenticated…")}</p>;
-  }
-  if (mode === "token" && !token) {
+  if (mode === "token" || mode === "session" || mode === "proxy") {
+    // authenticated (or SSO); render the shell
+  } else if (mode === "login" || mode === "setup") {
     return <Login />;
+  } else {
+    return <p className="empty">{t("Checking how this console is authenticated…")}</p>;
   }
 
   return (

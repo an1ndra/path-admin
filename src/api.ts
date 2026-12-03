@@ -50,10 +50,65 @@ const BASE: string =
   import.meta.env.VITE_GATEWAY_URL ||
   "";
 const TOKEN_KEY = "path.admin.token";
+const SESSION_KEY = "path.admin.session";
 
 /** The token lives in sessionStorage only: never a cookie, never a URL, gone on tab close. */
 export function getToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function getSession(): string | null {
+  return sessionStorage.getItem(SESSION_KEY);
+}
+
+export function setSession(session: string): void {
+  sessionStorage.setItem(SESSION_KEY, session);
+  import("./capabilities").then((m) => m.resetCapabilities()).catch(() => {});
+}
+
+export function clearSession(): void {
+  sessionStorage.removeItem(SESSION_KEY);
+  import("./capabilities").then((m) => m.resetCapabilities()).catch(() => {});
+}
+
+/** Session first, legacy token second. */
+function authHeaders(): Record<string, string> {
+  const session = getSession();
+  if (session) return { "X-Admin-Session": session };
+  const token = getToken();
+  return token ? { "X-Admin-Token": token } : {};
+}
+
+export interface AuthStatus {
+  setup_required: boolean;
+  github_enabled: boolean;
+  password_enabled: boolean;
+}
+
+/** Public: tells the login screen whether to show setup, password or GitHub. */
+export async function authStatus(): Promise<AuthStatus> {
+  const response = await fetch(`${BASE}/admin/auth/status`);
+  if (!response.ok) {
+    return { setup_required: false, github_enabled: false, password_enabled: true };
+  }
+  return (await response.json()) as AuthStatus;
+}
+
+export async function githubStart(): Promise<string> {
+  const response = await fetch(`${BASE}/admin/auth/github/start`);
+  if (!response.ok) {
+    throw await failure(response, `${BASE}/admin/auth/github/start`);
+  }
+  const body = (await response.json()) as { authorize_url?: string };
+  if (!body.authorize_url) throw new Error("GitHub login is not configured.");
+  return body.authorize_url;
+}
+
+export async function logoutSession(session: string): Promise<void> {
+  await fetch(`${BASE}/admin/auth/logout`, {
+    method: "POST",
+    headers: { "X-Admin-Session": session },
+  }).catch(() => {});
 }
 
 export function setToken(token: string): void {
@@ -67,16 +122,16 @@ export function clearToken(): void {
 }
 
 export async function api<T>(path: string): Promise<T> {
-  const token = getToken();
   const url = `${BASE}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, { headers: token ? { "X-Admin-Token": token } : {} });
+    response = await fetch(url, { headers: authHeaders() });
   } catch (e) {
     throw new ApiError(networkHint(e, url), { status: 0, url });
   }
   if (response.status === 401 || response.status === 403) {
     clearToken();
+    clearSession();
     throw new Unauthorized((await failure(response, url)).message);
   }
   if (!response.ok) {
@@ -122,10 +177,9 @@ export async function send<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const token = getToken();
   const url = `${BASE}${path}`;
   const headers: Record<string, string> = {
-    ...(token ? { "X-Admin-Token": token } : {}),
+    ...authHeaders(),
     ...(body === undefined ? {} : { "Content-Type": "application/json" }),
   };
 
@@ -142,6 +196,7 @@ export async function send<T>(
 
   if (response.status === 401 || response.status === 403) {
     clearToken();
+    clearSession();
     throw new Unauthorized((await failure(response, url)).message);
   }
   if (!response.ok) {
@@ -153,16 +208,16 @@ export async function send<T>(
 
 /** Fetch a file with the admin token and hand it to the browser as a download. */
 export async function download(path: string, fallbackName = "export.csv"): Promise<void> {
-  const token = getToken();
   const url = `${BASE}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, { headers: token ? { "X-Admin-Token": token } : {} });
+    response = await fetch(url, { headers: authHeaders() });
   } catch (e) {
     throw new ApiError(networkHint(e, url), { status: 0, url });
   }
   if (response.status === 401 || response.status === 403) {
     clearToken();
+    clearSession();
     throw new Unauthorized((await failure(response, url)).message);
   }
   if (!response.ok) {

@@ -168,6 +168,18 @@ export interface AdminTokenRow {
   created_at: string;
 }
 
+export interface AdminUserRow {
+  id: number;
+  username: string;
+  role: "owner" | "admin" | "viewer";
+  email?: string | null;
+  github_login?: string | null;
+  enabled: boolean;
+  has_password: boolean;
+  created_at?: string | null;
+  last_login_at?: string | null;
+}
+
 export interface EndUserRow {
   end_user: string;
   requests: number;
