@@ -32,6 +32,13 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
   },
 ];
 
+/** How this tab authenticated: the footer used to say "Admin token" even for a session. */
+function authLabel(mode: string): string {
+  if (mode === "proxy") return "SSO proxy";
+  if (mode === "session") return "Console session";
+  return "Admin token";
+}
+
 export function Layout() {
   const { mode, signOut } = useAuth();
   const { t, lang, setLang, languages } = useI18n();
@@ -188,9 +195,7 @@ export function Layout() {
             </code>
           </FootRow>
           <FootRow label={t("Auth")} className="shell-foot-auth">
-            <span className="shell-foot-value">
-              {mode === "proxy" ? "SSO proxy" : "Admin token"}
-            </span>
+            <span className="shell-foot-value">{authLabel(mode)}</span>
           </FootRow>
           <FootRow label={t("Build")} className="shell-foot-build">
             <code className="shell-foot-hash" title={`build ${__BUILD_ID__}`}>
@@ -290,7 +295,7 @@ export function Layout() {
           </div>
           <div>
             <span>{t("Auth")}</span>
-            <code>{mode === "proxy" ? "SSO proxy" : "Admin token"}</code>
+            <code>{authLabel(mode)}</code>
           </div>
           <div>
             <span>{t("Build")}</span>
