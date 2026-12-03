@@ -196,7 +196,7 @@ export function Layout() {
               {__BUILD_ID__}
             </code>
           </FootRow>
-          {mode === "token" ? (
+          {mode === "token" || mode === "session" ? (
             <button type="button" className="link shell-signout" onClick={signOut}>
               {t("Sign out")}
             </button>
@@ -295,7 +295,7 @@ export function Layout() {
             <span>{t("Build")}</span>
             <code>{__BUILD_ID__}</code>
           </div>
-          {mode === "token" ? (
+          {mode === "token" || mode === "session" ? (
             <button type="button" className="shell-mobile-signout" onClick={signOut}>
               {t("Sign out")}
             </button>
