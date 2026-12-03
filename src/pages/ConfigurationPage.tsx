@@ -220,6 +220,8 @@ export function ConfigurationPage() {
   function openPrompt() {
     promptForm.reset({
       text: currentPrompt?.text ?? "",
+      hi: currentPrompt?.translations?.hi ?? "",
+      bn: currentPrompt?.translations?.bn ?? "",
       enabled: currentPrompt?.enabled === false ? "false" : "true",
     });
     setPromptOpen(true);
@@ -227,6 +229,8 @@ export function ConfigurationPage() {
 
   async function savePrompt(): Promise<void> {
     const text = promptForm.values.text ?? "";
+    const hi = promptForm.values.hi ?? "";
+    const bn = promptForm.values.bn ?? "";
     const enabled = promptForm.values.enabled !== "false";
     const valid = promptForm.validate([], (): Errors => {
       const errors: Errors = {};
@@ -234,6 +238,12 @@ export function ConfigurationPage() {
         errors.text = `Use at most ${promptMax} characters.`;
       } else if (enabled && !text.trim()) {
         errors.text = "Write a prompt, or switch the default off.";
+      }
+      if (hi.length > promptMax) {
+        errors.hi = `Use at most ${promptMax} characters.`;
+      }
+      if (bn.length > promptMax) {
+        errors.bn = `Use at most ${promptMax} characters.`;
       }
       return errors;
     });
@@ -247,7 +257,7 @@ export function ConfigurationPage() {
     setNote(null);
     try {
       const saved = await send<SystemPromptSettings>("PUT", "/admin/system-prompt",
-        { enabled, text });
+        { enabled, text, translations: { hi, bn } });
       setNote(
         saved.enabled
           ? `Saved. Path now prepends ${text.length} characters to every chat request.`
@@ -313,6 +323,29 @@ export function ConfigurationPage() {
   const promptRatio = promptMax > 0 ? promptDraft.length / promptMax : 0;
   const promptCountTone = promptRatio >= 1 ? "over" : promptRatio >= 0.9 ? "warn" : "";
   const promptTokens = Math.ceil(promptDraft.length / 4);
+  const translationFields: FieldSpec[] = [
+    {
+      name: "hi",
+      label: "Hindi (hi)",
+      type: "textarea",
+      wide: true,
+      rows: 8,
+      mono: true,
+      placeholder: "Accept-Language: hi requests receive this text; blank falls back to the default.",
+      hint: "Selected by Accept-Language; blank means use the default prompt",
+    },
+    {
+      name: "bn",
+      label: "Bengali (bn)",
+      type: "textarea",
+      wide: true,
+      rows: 8,
+      mono: true,
+      placeholder: "Accept-Language: bn requests receive this text; blank falls back to the default.",
+      hint: "Selected by Accept-Language; blank means use the default prompt",
+    },
+  ];
+
   const promptFields: FieldSpec[] = [
     {
       name: "text",
@@ -736,6 +769,12 @@ export function ConfigurationPage() {
               to every call. The token count is a rough estimate (about four characters per
               token).
             </p>
+          </DialogSection>
+          <DialogSection
+            label="Translations"
+            note="selected by the caller's Accept-Language"
+          >
+            <Fields spec={translationFields} form={promptForm} />
           </DialogSection>
         </Dialog>
       ) : null}

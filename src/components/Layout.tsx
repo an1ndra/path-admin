@@ -1,5 +1,6 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "../auth";
+import { useI18n } from "../i18n";
 import { Login } from "../pages/Login";
 import { gatewayOrigin } from "../api";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -31,6 +32,7 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
 
 export function Layout() {
   const { token, mode, signOut } = useAuth();
+  const { t, lang, setLang, languages } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -100,7 +102,7 @@ export function Layout() {
   }, [menuOpen]);
 
   if (mode === "unknown") {
-    return <p className="empty">Checking how this console is authenticated…</p>;
+    return <p className="empty">{t("Checking how this console is authenticated…")}</p>;
   }
   if (mode === "token" && !token) {
     return <Login />;
@@ -109,7 +111,7 @@ export function Layout() {
   return (
     <div className="shell">
       <a className="shell-skip" href="#main-content">
-        Skip to content
+        {t("Skip to content")}
       </a>
 
       <aside className="sidebar shell-sidebar">
@@ -124,7 +126,7 @@ export function Layout() {
         <nav className="shell-nav" aria-label="Primary">
           {NAV.map((group) => (
             <div className="shell-nav-group" key={group.label}>
-              <p className="shell-nav-label">{group.label}</p>
+              <p className="shell-nav-label">{t(group.label)}</p>
               {group.items.map((item) => {
                 const active = path === item.to;
                 return (
@@ -134,7 +136,7 @@ export function Layout() {
                     className={active ? "nav shell-nav-link active" : "nav shell-nav-link"}
                     aria-current={active ? "page" : undefined}
                   >
-                    {item.label}
+                    {t(item.label)}
                   </Link>
                 );
               })}
@@ -163,24 +165,38 @@ export function Layout() {
         </button>
 
         <div className="sidebar-foot shell-foot">
-          <FootRow label="Gateway" className="shell-foot-gateway">
+          <FootRow label={t("Language")} className="shell-foot-lang">
+            <select
+              className="shell-lang"
+              value={lang}
+              aria-label={t("Language")}
+              onChange={(e) => setLang(e.target.value as typeof lang)}
+            >
+              {languages.map((language) => (
+                <option key={language.id} value={language.id}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
+          </FootRow>
+          <FootRow label={t("Gateway")} className="shell-foot-gateway">
             <code className="shell-foot-origin" title={gatewayOrigin || "same origin"}>
               {trimOrigin(gatewayOrigin) || "same origin"}
             </code>
           </FootRow>
-          <FootRow label="Auth" className="shell-foot-auth">
+          <FootRow label={t("Auth")} className="shell-foot-auth">
             <span className="shell-foot-value">
               {mode === "proxy" ? "SSO proxy" : "Admin token"}
             </span>
           </FootRow>
-          <FootRow label="Build" className="shell-foot-build">
+          <FootRow label={t("Build")} className="shell-foot-build">
             <code className="shell-foot-hash" title={`build ${__BUILD_ID__}`}>
               {__BUILD_ID__}
             </code>
           </FootRow>
           {mode === "token" ? (
             <button type="button" className="link shell-signout" onClick={signOut}>
-              Sign out
+              {t("Sign out")}
             </button>
           ) : null}
         </div>
@@ -231,7 +247,7 @@ export function Layout() {
         <nav className="shell-mobile-nav" aria-label="Primary">
           {NAV.map((group) => (
             <div className="shell-mobile-group" key={group.label}>
-              <p className="shell-nav-label">{group.label}</p>
+              <p className="shell-nav-label">{t(group.label)}</p>
               {group.items.map((item) => {
                 const active = path === item.to;
                 return (
@@ -241,7 +257,7 @@ export function Layout() {
                     className={active ? "shell-mobile-link active" : "shell-mobile-link"}
                     aria-current={active ? "page" : undefined}
                   >
-                    {item.label}
+                    {t(item.label)}
                   </Link>
                 );
               })}
@@ -251,20 +267,35 @@ export function Layout() {
 
         <div className="shell-mobile-foot">
           <div>
-            <span>Gateway</span>
+            <span>{t("Language")}</span>
+            <select
+              className="shell-lang"
+              value={lang}
+              aria-label={t("Language")}
+              onChange={(e) => setLang(e.target.value as typeof lang)}
+            >
+              {languages.map((language) => (
+                <option key={language.id} value={language.id}>
+                  {language.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <span>{t("Gateway")}</span>
             <code>{trimOrigin(gatewayOrigin) || "same origin"}</code>
           </div>
           <div>
-            <span>Auth</span>
+            <span>{t("Auth")}</span>
             <code>{mode === "proxy" ? "SSO proxy" : "Admin token"}</code>
           </div>
           <div>
-            <span>Build</span>
+            <span>{t("Build")}</span>
             <code>{__BUILD_ID__}</code>
           </div>
           {mode === "token" ? (
             <button type="button" className="shell-mobile-signout" onClick={signOut}>
-              Sign out
+              {t("Sign out")}
             </button>
           ) : null}
         </div>

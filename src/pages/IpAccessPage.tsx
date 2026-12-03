@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { capabilities } from "../capabilities";
 import { num, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -61,6 +62,7 @@ const RULE_FIELDS: FieldSpec[] = [
 
 /** IP allow/deny rules and the addresses that have reached the gateway. */
 export function IpAccessPage() {
+  const { t } = useI18n();
   const rules = useAsync(() => api<IpRuleRow[]>("/admin/ip-rules"), [], "admin:ip-rules");
   const observed = useAsync(
     () => api<IpObservationRow[]>("/admin/ip-observations?limit=200"),
@@ -151,7 +153,7 @@ export function IpAccessPage() {
     <>
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>IP access</h1>
+          <h1>{t("IP access")}</h1>
           <p className="page-sub">
             Deny wins. An allow rule turns its scope into an allowlist, so add one only when
             you are ready to block every other address. Rules are checked before a key or
@@ -165,7 +167,7 @@ export function IpAccessPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-          Add rule
+          {t("Add rule")}
         </button>
       </header>
       {!canWrite ? (
@@ -174,7 +176,7 @@ export function IpAccessPage() {
       {note ? <p className="note">{note}</p> : null}
 
       <Panel
-        title="Rules"
+        title={t("Rules")}
         hint={`${ruleRows.length} rule${ruleRows.length === 1 ? "" : "s"}`}
         actions={rules.loading && rules.data ? <Updating label="Refreshing rules…" /> : undefined}
       >
@@ -243,7 +245,7 @@ export function IpAccessPage() {
       </Panel>
 
       <Panel
-        title="Observed addresses"
+        title={t("Observed addresses")}
         hint="last 200, newest first"
         actions={observed.loading && observed.data ? <Updating label="Refreshing addresses…" /> : undefined}
       >
@@ -295,7 +297,7 @@ export function IpAccessPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      Block IP
+                      {t("Block IP")}
                     </button>
                   </td>
                 </tr>

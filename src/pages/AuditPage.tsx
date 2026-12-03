@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { when } from "../format";
 import { Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
@@ -24,6 +25,7 @@ function preview(details: string | null | undefined): string {
 
 /** Every mutating admin action, with the actor behind it. Append-only and read-only. */
 export function AuditPage() {
+  const { t } = useI18n();
   const [draft, setDraft] = useState("");
   const [action, setAction] = useState("");
   const [page, setPage] = useState(0);
@@ -49,7 +51,7 @@ export function AuditPage() {
     <>
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Audit</h1>
+          <h1>{t("Audit")}</h1>
           <p className="page-sub">
             Every write against the admin API: who did it, what changed and when. The log is
             append-only; credentials in the details are redacted before storage.
@@ -84,7 +86,7 @@ export function AuditPage() {
       </form>
 
       <Panel
-        title="Admin audit"
+        title={t("Admin audit")}
         hint={action ? `action: ${action}` : "all actions"}
         actions={audit.loading && audit.data ? <Updating label="Refreshing audit…" /> : undefined}
       >

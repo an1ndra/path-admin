@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { capabilities } from "../capabilities";
 import { num, usd, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -10,6 +11,7 @@ import type { EndUserRow } from "../types";
 
 /** End users are the caller's own customer ids, attributed through the end_user field. */
 export function EndUsersPage() {
+  const { t } = useI18n();
   const endUsers = useAsync(
     () => api<EndUserRow[]>("/admin/end-users?limit=200"),
     [],
@@ -60,7 +62,7 @@ export function EndUsersPage() {
     <>
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>End users</h1>
+          <h1>{t("End users")}</h1>
           <p className="page-sub">
             The caller's own customer ids, aggregated from usage. Blocking one refuses every
             request carrying that <code>end_user</code>, whichever key sends it.
@@ -73,7 +75,7 @@ export function EndUsersPage() {
       {note ? <p className="note">{note}</p> : null}
 
       <Panel
-        title="Attributed end users"
+        title={t("Attributed end users")}
         hint={`${rows.length} shown · newest spend first`}
         actions={endUsers.loading && endUsers.data ? <Updating label="Refreshing end users…" /> : undefined}
       >

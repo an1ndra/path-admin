@@ -35,6 +35,7 @@ export interface GatewaySettings {
 export interface SystemPromptSettings {
   enabled: boolean;
   text: string;
+  translations?: Record<string, string>;
   updated_at?: string | null;
   max_chars: number;
 }

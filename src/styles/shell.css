@@ -179,6 +179,16 @@
 .shell .shell-foot-hash {
   opacity: .75;
 }
+.shell .shell-lang {
+  height: 26px; max-width: 112px;
+  background: var(--input); color: var(--text);
+  border: 1px solid var(--control-line); border-radius: 5px;
+  font: inherit; font-size: 11px; padding: 0 6px;
+}
+.shell .shell-lang:focus-visible {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
 .shell .shell-signout {
   margin-top: 4px;
   min-height: 44px;

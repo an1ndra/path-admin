@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, download } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { ms, num, usd, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
@@ -13,6 +14,7 @@ const RANGES = ["1h", "24h", "48h", "3d", "7d", "30d"];
  * stored rows and exports exactly the filtered set as CSV.
  */
 export function UsagePage() {
+  const { t } = useI18n();
   const [range, setRange] = useState("24h");
   const [keyId, setKeyId] = useState("");
   const [endUser, setEndUser] = useState("");
@@ -62,7 +64,7 @@ export function UsagePage() {
     <>
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Usage</h1>
+          <h1>{t("Usage")}</h1>
           <p className="page-sub">
             Every stored request, newest first. Filter by key, end user or window, then page
             through the result or export exactly that set.
@@ -101,7 +103,7 @@ export function UsagePage() {
       </div>
 
       <Panel
-        title="Requests"
+        title={t("Requests")}
         hint={data ? `${num(total)} matching` : undefined}
         actions={
           <>

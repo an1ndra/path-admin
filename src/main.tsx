@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { RouterProvider, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AuthProvider } from "./auth";
 import { ThemeProvider } from "./theme";
+import { I18nProvider } from "./i18n";
 import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
@@ -20,11 +21,13 @@ import "./styles.css";
 
 const rootRoute = createRootRoute({
   component: () => (
-    <ThemeProvider>
-      <AuthProvider>
-        <Layout />
-      </AuthProvider>
-    </ThemeProvider>
+    <I18nProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <Layout />
+        </AuthProvider>
+      </ThemeProvider>
+    </I18nProvider>
   ),
 });
 
