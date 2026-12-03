@@ -83,7 +83,7 @@ export function IpAccessPage() {
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const form = useForm({ scope: "all", action: "deny" });
   const [open, setOpen] = useState(false);
-  const [publicOnly, setPublicOnly] = useState(true);
+  const [publicOnly, setPublicOnly] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   function openNew(cidr = "", scope = "all", ruleNote = "") {
