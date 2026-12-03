@@ -82,6 +82,8 @@ export interface KeyRow {
   monthly_limit_usd?: number | string | null;
   end_user_daily_limit_usd?: number | string | null;
   rpm_limit?: number;
+  allowed_models?: string | null;
+  allowed_ips?: string | null;
   last_used_at?: string | null;
 }
 
@@ -152,6 +154,8 @@ export interface UsageRow {
   error_message?: string | null;
   upstream_request_id?: string | null;
   request_id?: string | null;
+  client_ip?: string | null;
+  user_agent?: string | null;
   attempts?: number;
   fallback_from?: string | null;
 }

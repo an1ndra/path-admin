@@ -31,6 +31,13 @@ const IDENTITY: FieldSpec[] = [
     placeholder: "gpt-4o-mini, claude-*, cheap",
     hint: "comma separated ids, aliases or globs — blank allows every model",
   },
+  {
+    name: "allowed_ips",
+    label: "Allowed IPs",
+    wide: true,
+    placeholder: "203.0.113.0/24, 198.51.100.7",
+    hint: "comma separated IPs or CIDRs — blank allows any address",
+  },
 ];
 
 /** Money caps. Two tracks, four fields: two full rows, no orphan cell. */

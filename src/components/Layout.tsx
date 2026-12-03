@@ -13,6 +13,7 @@ const NAV: { label: string; items: { to: string; label: string }[] }[] = [
       { to: "/", label: "Dashboard" },
       { to: "/usage", label: "Usage" },
       { to: "/end-users", label: "End users" },
+      { to: "/security", label: "Security" },
       { to: "/audit", label: "Audit" },
       { to: "/routes", label: "Routes" },
       { to: "/keys", label: "Client keys" },
