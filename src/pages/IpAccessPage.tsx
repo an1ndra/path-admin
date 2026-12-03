@@ -16,8 +16,7 @@ import {
 import { Dialog, DialogSection } from "../components/Dialog";
 import type { IpObservationRow, IpRuleRow } from "../types";
 
-const RULE_FIELDS: FieldSpec[] = [
-  {
+const RULE_FIELDS: FieldSpec[] = [  {
     name: "cidr",
     label: "IP or CIDR",
     wide: true,
@@ -60,6 +59,16 @@ const RULE_FIELDS: FieldSpec[] = [
   },
 ];
 
+/** Loopback, RFC1918, link-local and IPv6 ULA addresses are not public client IPs. */
+function isInternal(ip: string): boolean {
+  const value = ip.trim().toLowerCase();
+  if (value === "::1" || value === "0:0:0:0:0:0:0:1" || value === "::") return true;
+  if (value.startsWith("127.") || value.startsWith("10.")
+      || value.startsWith("192.168.") || value.startsWith("169.254.")) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(value)) return true;
+  return /^f[cd][0-9a-f]{2}:/.test(value);
+}
+
 /** IP allow/deny rules and the addresses that have reached the gateway. */
 export function IpAccessPage() {
   const { t } = useI18n();
@@ -74,6 +83,7 @@ export function IpAccessPage() {
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const form = useForm({ scope: "all", action: "deny" });
   const [open, setOpen] = useState(false);
+  const [publicOnly, setPublicOnly] = useState(true);
   const [note, setNote] = useState<string | null>(null);
 
   function openNew(cidr = "", scope = "all", ruleNote = "") {
@@ -147,7 +157,8 @@ export function IpAccessPage() {
   }
 
   const ruleRows = rules.data ?? [];
-  const observedRows = observed.data ?? [];
+  const allObserved = observed.data ?? [];
+  const observedRows = publicOnly ? allObserved.filter((row) => !isInternal(row.ip)) : allObserved;
 
   return (
     <>
@@ -244,9 +255,23 @@ export function IpAccessPage() {
         )}
       </Panel>
 
+      <div className="page-toolbar">
+        <label className="toolbar-check">
+          <input
+            type="checkbox"
+            checked={publicOnly}
+            onChange={(e) => setPublicOnly(e.target.checked)}
+          />
+          Public addresses only
+        </label>
+        <span className="muted">
+          Loopback, private (10/8, 172.16/12, 192.168/16) and container addresses are hidden.
+        </span>
+      </div>
+
       <Panel
         title={t("Observed addresses")}
-        hint="last 200, newest first"
+        hint={`${observedRows.length} shown`}
         actions={observed.loading && observed.data ? <Updating label="Refreshing addresses…" /> : undefined}
       >
         {observed.loading && !observed.data ? (
@@ -254,8 +279,10 @@ export function IpAccessPage() {
         ) : observed.error ? (
           <ErrorNote error={observed.error} />
         ) : observedRows.length === 0 ? (
-          <Empty title="No addresses seen yet">
-            The gateway records an address at most once a minute, when it reaches /admin or /v1.
+          <Empty title="No public addresses">
+            {publicOnly
+              ? "Only loopback/private addresses have been seen. Uncheck Public addresses only to inspect them."
+              : "No addresses seen yet."}
           </Empty>
         ) : (
           <table>
@@ -275,7 +302,10 @@ export function IpAccessPage() {
             <tbody>
               {observedRows.map((row) => (
                 <tr key={row.ip}>
-                  <td className="mono">{row.ip}</td>
+                  <td className="mono">
+                    {row.ip}
+                    {isInternal(row.ip) ? <Badge tone="neutral">internal</Badge> : null}
+                  </td>
                   <td><Badge tone="neutral">{row.scope}</Badge></td>
                   <td>{row.country ?? "—"}</td>
                   <td className="muted page-trunc" title={row.user_agent ?? ""}>
