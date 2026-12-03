@@ -113,6 +113,10 @@ export function KeysPage() {
   const [topUpError, setTopUpError] = useState<unknown>(null);
   const [note, setNote] = useState<string | null>(null);
   const [issued, setIssued] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "active" | "revoked">(() => {
+    const stored = localStorage.getItem("path.admin.keys.filter");
+    return stored === "active" || stored === "revoked" ? stored : "all";
+  });
 
   async function create() {
     if (!form.validate(SPEC)) {
@@ -175,8 +179,12 @@ export function KeysPage() {
     }
   }
 
-  const keyName = form.values.name?.trim() ?? "";
-  const credit = form.values.credit_limit_usd?.trim() ?? "";
+  const allRows = keys.data ?? [];
+  const rows = filter === "all"
+    ? allRows
+    : allRows.filter((key) => (filter === "active" ? key.enabled : !key.enabled));
+
+  const keyName = form.values.name?.trim() ?? "";  const credit = form.values.credit_limit_usd?.trim() ?? "";
   const rpm = form.values.rpm_limit?.trim() ?? "";
   const keySummary = keyName
     ? `${keyName} · ${credit ? `${usd(Number(credit))} credit cap` : "no credit cap"}${
@@ -232,17 +240,40 @@ export function KeysPage() {
           </button>
         </p>
       ) : null}
+      <div className="page-toolbar">
+        <label>
+          Show keys
+          <select
+            value={filter}
+            onChange={(e) => {
+              const next = e.target.value as "all" | "active" | "revoked";
+              localStorage.setItem("path.admin.keys.filter", next);
+              setFilter(next);
+            }}
+          >
+            <option value="all">All ({allRows.length})</option>
+            <option value="active">Active ({allRows.filter((k) => k.enabled).length})</option>
+            <option value="revoked">Revoked ({allRows.filter((k) => !k.enabled).length})</option>
+          </select>
+        </label>
+      </div>
       <Panel
         title="Client keys"
-        hint="what your applications authenticate with"
+        hint={`${rows.length} of ${allRows.length} keys`}
         actions={keys.loading && keys.data ? <Updating label="Refreshing keys…" /> : undefined}
       >
         {keys.loading && !keys.data ? (
           <SkeletonTable rows={5} columns={8} />
         ) : keys.error ? (
           <ErrorNote error={keys.error} />
-        ) : (keys.data ?? []).length === 0 ? (
+        ) : allRows.length === 0 ? (
           <Empty>No keys yet.</Empty>
+        ) : rows.length === 0 ? (
+          <Empty title={`No ${filter} keys`}>
+            <button type="button" className="ghost" onClick={() => setFilter("all")}>
+              Show all keys
+            </button>
+          </Empty>
         ) : (
           <table>
             <thead>
@@ -260,7 +291,7 @@ export function KeysPage() {
               </tr>
             </thead>
             <tbody>
-              {(keys.data ?? []).map((k) => (
+              {rows.map((k) => (
                 <tr key={k.id}>
                   <td>{k.name}</td>
                   <td className="muted mono">{k.prefix ?? "—"}</td>
