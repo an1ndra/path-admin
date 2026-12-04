@@ -1,11 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { RouterProvider, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
-import { AuthProvider } from "./auth";
+import { Navigate, RouterProvider, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { AuthProvider, useAuth } from "./auth";
 import { ThemeProvider } from "./theme";
 import { I18nProvider } from "./i18n";
 import { Layout } from "./components/Layout";
-import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { RoutesPage } from "./pages/RoutesPage";
 import { KeysPage } from "./pages/KeysPage";
@@ -25,6 +24,18 @@ import "./styles.css";
 // The GitHub callback lands here with #session=…; take it before the router snapshots
 // window.location, which would otherwise put the fragment back in the address bar.
 consumeSessionFragment();
+
+/**
+ * The GitHub callback's console URL points at /login, so a signed-in operator can land
+ * here with a live session. Send them to the dashboard instead of drawing the form on
+ * top of the shell. Unknown means the auth bootstrap is still running: render nothing,
+ * because Layout already shows the sign-in screen when the tab really is signed out.
+ */
+function LoginRoute() {
+  const { mode } = useAuth();
+  if (mode === "unknown") return null;
+  return <Navigate to="/" replace />;
+}
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -52,7 +63,7 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: "/configuration", component: ConfigurationPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/access", component: AccessPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginRoute }),
 ];
 
 const router = createRouter({ routeTree: rootRoute.addChildren(routes) });
