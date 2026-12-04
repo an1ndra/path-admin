@@ -19,7 +19,12 @@ import { IpAccessPage } from "./pages/IpAccessPage";
 import { EndUsersPage } from "./pages/EndUsersPage";
 import { UsersPage } from "./pages/UsersPage";
 import { SecurityPage } from "./pages/SecurityPage";
+import { consumeSessionFragment } from "./api";
 import "./styles.css";
+
+// The GitHub callback lands here with #session=…; take it before the router snapshots
+// window.location, which would otherwise put the fragment back in the address bar.
+consumeSessionFragment();
 
 const rootRoute = createRootRoute({
   component: () => (

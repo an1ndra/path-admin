@@ -4,6 +4,7 @@ import {
   authStatus,
   clearSession,
   clearToken,
+  consumeSessionFragment,
   detectAuthMode,
   getSession,
   getToken,
@@ -20,6 +21,8 @@ interface AuthState {
   session: string | null;
   setupRequired: boolean;
   githubEnabled: boolean;
+  /** Sign-in error handed back by the GitHub redirect, if any. */
+  loginError: string | null;
   signIn: (session: string) => void;
   signOut: () => void;
   refreshStatus: () => Promise<void>;
@@ -28,8 +31,14 @@ interface AuthState {
 const AuthContext = createContext<AuthState>(null as unknown as AuthState);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Consume the OAuth fragment before anything renders: otherwise the bootstrap below
+  // finds no session and briefly shows the login form to a user who already signed in.
+  const [fragment] = useState(consumeSessionFragment);
   const [session, setSessionState] = useState<string | null>(() => getSession());
-  const [mode, setMode] = useState<Mode>("unknown");
+  // A fragment session was minted seconds ago, so start on the shell and let the
+  // /auth/me check below demote it if it is somehow already invalid.
+  const [mode, setMode] = useState<Mode>(() => (fragment.session ? "session" : "unknown"));
+  const [loginError, setLoginError] = useState<string | null>(fragment.error);
   const [status, setStatus] = useState<AuthStatus>({
     setup_required: false,
     github_enabled: false,
@@ -81,11 +90,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         setupRequired: status.setup_required,
         githubEnabled: status.github_enabled,
+        loginError,
         signIn: (value: string) => {
           cacheClear();
           setSession(value);
           clearToken();
           setSessionState(value);
+          setLoginError(null);
           setMode("session");
         },
         signOut: () => {

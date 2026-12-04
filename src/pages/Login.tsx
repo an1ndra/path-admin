@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { gatewayOrigin, githubStart, send } from "../api";
 import { useAuth } from "../auth";
 
@@ -8,31 +8,12 @@ interface SessionResponse {
 
 /** Username/password or GitHub. The first boot shows a setup form instead. */
 export function Login() {
-  const { mode, setupRequired, githubEnabled, signIn } = useAuth();
+  const { mode, setupRequired, githubEnabled, signIn, loginError } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  // GitHub redirects back with the session in the URL fragment, which is never sent
-  // to a server. Consume it and clear it from the address bar.
-  useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (!hash) return;
-    const params = new URLSearchParams(hash);
-    const session = params.get("session");
-    const failure = params.get("error");
-    if (session) {
-      signIn(session);
-      window.location.assign("/");
-      return;
-    }
-    if (failure) {
-      setError(failure);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, [signIn]);
 
   const setup = setupRequired || mode === "setup";
 
@@ -60,7 +41,6 @@ export function Login() {
         { username: username.trim(), password },
       );
       signIn(result.session);
-      window.location.assign("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not sign in.");
       setBusy(false);
@@ -145,9 +125,9 @@ export function Login() {
             </>
           ) : null}
 
-          {error ? (
+          {error || loginError ? (
             <p className="login-error" role="alert">
-              {error}
+              {error ?? loginError}
             </p>
           ) : null}
 

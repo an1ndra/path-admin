@@ -71,6 +71,38 @@ export function clearSession(): void {
   import("./capabilities").then((m) => m.resetCapabilities()).catch(() => {});
 }
 
+export interface SessionFragment {
+  session: string | null;
+  error: string | null;
+}
+
+/** Read once: main.tsx calls this before the router snapshots window.location. */
+let sessionFragment: SessionFragment | null = null;
+
+/**
+ * GitHub redirects back to `#session=…` (or `#error=…`). Read it before the first
+ * render stores the session, so the console never paints the sign-in form on the way
+ * in. The fragment is removed from the address bar; a sign-in error is returned for
+ * the form to show.
+ */
+export function consumeSessionFragment(): SessionFragment {
+  if (sessionFragment) return sessionFragment;
+  const empty: SessionFragment = { session: null, error: null };
+  const hash = typeof window === "undefined" ? "" : window.location.hash;
+  if (!hash) {
+    sessionFragment = empty;
+    return sessionFragment;
+  }
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const session = params.get("session");
+  const error = params.get("error");
+  sessionFragment = { session, error };
+  if (!session && !error) return sessionFragment;
+  if (session) setSession(session);
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return sessionFragment;
+}
+
 /** Session first, legacy token second. */
 function authHeaders(): Record<string, string> {
   const session = getSession();
