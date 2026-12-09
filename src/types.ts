@@ -55,6 +55,24 @@ export interface ProviderRow {
   credential_hint?: string;
 }
 
+/** One id from the provider's own model list, as GET /admin/providers/{id}/models returns it. */
+export interface ProviderModel {
+  id: string;
+  /** Already has a route on this provider. */
+  routed: boolean;
+  /** False for embedding, image, audio and similar ids that cannot serve a chat route. */
+  chat: boolean;
+}
+
+export interface ProviderModelList {
+  provider: string;
+  type: string;
+  count: number;
+  models: ProviderModel[];
+  /** Why the list is empty or needs care (Vertex, Azure deployments, missing credential). */
+  note?: string;
+}
+
 export interface RouteRow {
   id: number;
   public_model_id: string;
@@ -75,6 +93,9 @@ export interface KeyRow {
   id: number;
   name: string;
   prefix?: string;
+  key_prefix?: string;
+  key_suffix?: string;
+  masked_key?: string;
   enabled: boolean;
   credit_limit_usd?: number | string | null;
   used_usd?: number | string;
@@ -82,9 +103,14 @@ export interface KeyRow {
   monthly_limit_usd?: number | string | null;
   end_user_daily_limit_usd?: number | string | null;
   rpm_limit?: number;
+  max_concurrent_requests?: number | null;
+  max_output_tokens?: number | null;
   allowed_models?: string | null;
   allowed_ips?: string | null;
+  project_id?: number | null;
+  created_at?: string | null;
   last_used_at?: string | null;
+  revoked_at?: string | null;
 }
 
 export interface UsagePage {

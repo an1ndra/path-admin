@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { send } from "../api";
+import { useEffect, useState } from "react";
+import { api, send } from "../api";
 import { Dialog, DialogSection } from "./Dialog";
 import { focusFirstError } from "./form";
-import type { ProviderRow } from "../types";
+import type { ProviderModelList, ProviderRow } from "../types";
 
 interface Props {
   providers: ProviderRow[];
@@ -72,6 +72,38 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [modelList, setModelList] = useState<ProviderModelList | null>(null);
+  const [listState, setListState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [listError, setListError] = useState<string | null>(null);
+
+  /**
+   * The provider's own model list, fetched when one is chosen. It is a convenience, never
+   * a gate: the field stays free text, so Azure deployment names and Vertex ids still work
+   * when the provider publishes no list.
+   */
+  useEffect(() => {
+    setModelList(null);
+    setListError(null);
+    if (!values.providerId) {
+      setListState("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setListState("loading");
+    api<ProviderModelList>(`/admin/providers/${values.providerId}/models`, {
+      signal: controller.signal,
+    })
+      .then((list) => {
+        setModelList(list);
+        setListState("ready");
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        setListError(e instanceof Error ? e.message : "Could not read the provider's model list.");
+        setListState("error");
+      });
+    return () => controller.abort();
+  }, [values.providerId]);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -86,6 +118,25 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
 
   const ready = Boolean(values.publicModel.trim() && values.providerId && values.upstream.trim());
   const provider = providers.find((p) => String(p.id) === values.providerId);
+  const suggestions = (modelList?.models ?? []).filter((m) => m.chat);
+  let upstreamHint = "the id the provider expects";
+  if (listState === "loading") {
+    upstreamHint = "reading the provider’s model list…";
+  } else if (listState === "error") {
+    upstreamHint = listError ?? "The provider’s model list is unavailable; type the id.";
+  } else if (listState === "ready" && modelList) {
+    if (suggestions.length === 0) {
+      upstreamHint =
+        modelList.note ?? "The provider listed no chat models — type the id it expects.";
+    } else {
+      upstreamHint = [
+        modelList.note,
+        `${suggestions.length} ${suggestions.length === 1 ? "model" : "models"} available — start typing, or press ↓`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+  }
   const priority = values.priority.trim() || "100";
   const summary = ready
     ? `${values.publicModel.trim()} → ${provider?.slug ?? "provider"} / ${values.upstream.trim()} · priority ${priority}${
@@ -228,18 +279,28 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               className="dlg-input"
               value={values.upstream}
               placeholder="gpt-4o-mini"
+              list={suggestions.length > 0 ? "route-upstream-options" : undefined}
               aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
               aria-invalid={errors.upstream ? true : undefined}
               onChange={(e) => set("upstream", e.target.value)}
               autoComplete="off"
               spellCheck={false}
             />
+            {suggestions.length > 0 && (
+              <datalist id="route-upstream-options">
+                {suggestions.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.routed ? `${m.id} · routed` : m.id}
+                  </option>
+                ))}
+              </datalist>
+            )}
             {errors.upstream ? (
               <small className="fld-error" id="route-upstream-error" role="alert">
                 {errors.upstream}
               </small>
             ) : (
-              <small id="route-upstream-hint">the id the provider expects</small>
+              <small id="route-upstream-hint">{upstreamHint}</small>
             )}
           </div>
         </div>
