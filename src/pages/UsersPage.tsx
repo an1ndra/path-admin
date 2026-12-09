@@ -8,6 +8,7 @@ import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import { Fields, focusFirstError, useForm, type Errors, type FieldSpec } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { AdminUserRow } from "../types";
 
 const CREATE_FIELDS: FieldSpec[] = [
@@ -53,6 +54,9 @@ export function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminUserRow | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminUserRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   async function create(): Promise<void> {
     const valid = createForm.validate(CREATE_FIELDS, (values): Errors => {
@@ -115,13 +119,17 @@ export function UsersPage() {
   }
 
   async function remove(user: AdminUserRow) {
-    if (!window.confirm(`Delete user "${user.username}"? Their sessions end immediately.`)) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
       await send("DELETE", `/admin/users/${user.id}`);
       setNote(`Deleted ${user.username}.`);
+      setPendingDelete(null);
       await users.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not delete the user.");
+      setDeleteError(e);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -181,7 +189,15 @@ export function UsersPage() {
                     <button type="button" className="ghost" onClick={() => openEdit(user)} disabled={!canWrite}>
                       Edit
                     </button>
-                    <button type="button" className="danger" onClick={() => remove(user)} disabled={!canWrite}>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDelete(user);
+                      }}
+                      disabled={!canWrite}
+                    >
                       Delete
                     </button>
                   </td>
@@ -235,6 +251,22 @@ export function UsersPage() {
             <Fields spec={EDIT_FIELDS} form={editForm} />
           </DialogSection>
         </Dialog>
+      ) : null}
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title={`Delete user “${pendingDelete.username}”?`}
+          lede="Their sessions end immediately and the account cannot sign in again. Configured IP rules and client keys are unaffected."
+          confirmLabel="Delete user"
+          requireText={pendingDelete.username}
+          busy={deleteBusy}
+          error={deleteError}
+          summary={`${pendingDelete.username} (${pendingDelete.role}) will be removed.`}
+          onConfirm={() => void remove(pendingDelete)}
+          onClose={() => {
+            if (!deleteBusy) setPendingDelete(null);
+          }}
+        />
       ) : null}
     </>
   );

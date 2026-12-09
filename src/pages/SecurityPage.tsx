@@ -3,6 +3,7 @@ import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
 import { when } from "../format";
+import { downloadCsv, stampedName, toCsv } from "../lib/csv";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import type { UsagePage as UsagePageData } from "../types";
@@ -12,7 +13,7 @@ export function SecurityPage() {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const usage = useAsync(
-    () => api<UsagePageData>("/admin/usage?window=24h&limit=200"),
+    (signal) => api<UsagePageData>("/admin/usage?window=24h&limit=200", { signal }),
     [],
     "admin:security",
   );
@@ -27,6 +28,25 @@ export function SecurityPage() {
         .some((value) => String(value).toLowerCase().includes(needle)));
   }, [usage.data, query]);
 
+  function exportCsv() {
+    const csv = toCsv(
+      [
+        { key: "at", header: "When", value: (row) => row.at },
+        { key: "key", header: "Key", value: (row) => row.key_name ?? row.key_id },
+        { key: "ip", header: "Client IP", value: (row) => row.client_ip },
+        { key: "ua", header: "User agent", value: (row) => row.user_agent },
+        { key: "model", header: "Model", value: (row) => row.model },
+        { key: "status", header: "Status", value: (row) => row.status },
+        { key: "error", header: "Error", value: (row) => row.error_code ?? row.error_message },
+        { key: "request", header: "Request id", value: (row) => row.request_id },
+        { key: "end_user", header: "End user", value: (row) => row.end_user },
+        { key: "cost", header: "Cost USD", value: (row) => row.cost_usd },
+      ],
+      rows,
+    );
+    downloadCsv(stampedName("security"), csv);
+  }
+
   return (
     <>
       <header className="page-head page-head-titled">
@@ -37,6 +57,9 @@ export function SecurityPage() {
             Addresses can be WARP/tunnel private addresses when the caller is on Cloudflare.
           </p>
         </div>
+        <button type="button" className="ghost" onClick={exportCsv} disabled={rows.length === 0}>
+          {t("Export CSV")}
+        </button>
       </header>
 
       <div className="page-toolbar">

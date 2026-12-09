@@ -1,11 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
 import { when } from "../format";
+import { downloadCsv, stampedName, toCsv } from "../lib/csv";
 import { Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import type { AuditRow } from "../types";
+import type { AuditSearch } from "../lib/search";
 
 const LIMIT = 100;
 
@@ -26,26 +29,57 @@ function preview(details: string | null | undefined): string {
 /** Every mutating admin action, with the actor behind it. Append-only and read-only. */
 export function AuditPage() {
   const { t } = useI18n();
-  const [draft, setDraft] = useState("");
-  const [action, setAction] = useState("");
-  const [page, setPage] = useState(0);
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as AuditSearch;
+  const action = search.action ?? "";
+  const page = search.page ?? 0;
+  const [draft, setDraft] = useState(action);
+
+  function go(nextAction: string, nextPage: number) {
+    const params = new URLSearchParams();
+    if (nextAction) params.set("action", nextAction);
+    if (nextPage > 0) params.set("page", String(nextPage));
+    const query = params.toString();
+    navigate({ href: query ? `/audit?${query}` : "/audit" });
+  }
 
   const params = new URLSearchParams({ limit: String(LIMIT), page: String(page) });
   if (action) params.set("action", action);
   const query = params.toString();
   const audit = useAsync(
-    () => api<AuditRow[]>(`/admin/audit?${query}`),
+    (signal) => api<AuditRow[]>(`/admin/audit?${query}`, { signal }),
     [query],
     `admin:audit:${query}`,
   );
 
   function apply(event: FormEvent) {
     event.preventDefault();
-    setAction(draft.trim());
-    setPage(0);
+    setDraft(draft.trim());
+    go(draft.trim(), 0);
   }
 
   const rows = audit.data ?? [];
+
+  // Offer the actions already seen on this page as you type, instead of asking the
+  // operator to remember exact names like "system-prompt.update".
+  const knownActions = useMemo(
+    () => [...new Set(rows.map((row) => row.action))].sort(),
+    [rows],
+  );
+
+  function exportCsv() {
+    const csv = toCsv<AuditRow>(
+      [
+        { key: "at", header: "When", value: (row) => row.at },
+        { key: "actor", header: "Actor", value: (row) => row.actor },
+        { key: "action", header: "Action", value: (row) => row.action },
+        { key: "target", header: "Target", value: (row) => row.target },
+        { key: "details", header: "Details", value: (row) => row.details },
+      ],
+      rows,
+    );
+    downloadCsv(stampedName(action ? `audit-${action.replace(/[^a-z0-9.-]+/gi, "-")}` : "audit"), csv);
+  }
 
   return (
     <>
@@ -57,6 +91,9 @@ export function AuditPage() {
             append-only; credentials in the details are redacted before storage.
           </p>
         </div>
+        <button type="button" className="ghost" onClick={exportCsv} disabled={rows.length === 0}>
+          Export CSV
+        </button>
       </header>
 
       <form className="page-toolbar" onSubmit={apply}>
@@ -64,10 +101,16 @@ export function AuditPage() {
           Exact action
           <input
             type="search"
+            list="audit-actions"
             value={draft}
             placeholder="e.g. key.create, route.update, system-prompt.update"
             onChange={(e) => setDraft(e.target.value)}
           />
+          <datalist id="audit-actions">
+            {knownActions.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </label>
         <button type="submit" className="ghost">Filter</button>
         {action ? (
@@ -76,8 +119,7 @@ export function AuditPage() {
             className="ghost"
             onClick={() => {
               setDraft("");
-              setAction("");
-              setPage(0);
+              go("", 0);
             }}
           >
             Clear
@@ -137,7 +179,7 @@ export function AuditPage() {
                 type="button"
                 className="ghost"
                 disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => go(action, Math.max(0, page - 1))}
               >
                 Previous
               </button>
@@ -145,7 +187,7 @@ export function AuditPage() {
                 type="button"
                 className="ghost"
                 disabled={rows.length < LIMIT}
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => go(action, page + 1)}
               >
                 Next
               </button>

@@ -14,6 +14,7 @@ import {
   type FieldSpec,
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { IpObservationRow, IpRuleRow } from "../types";
 
 const RULE_FIELDS: FieldSpec[] = [  {
@@ -85,6 +86,9 @@ export function IpAccessPage() {
   const [open, setOpen] = useState(false);
   const [publicOnly, setPublicOnly] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<IpRuleRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   function openNew(cidr = "", scope = "all", ruleNote = "") {
     form.reset({ cidr, scope, action: "deny", note: ruleNote, expires_at: "" });
@@ -145,14 +149,18 @@ export function IpAccessPage() {
   }
 
   async function remove(row: IpRuleRow) {
-    if (!window.confirm(`Delete the rule for ${row.cidr}?`)) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
       await send("DELETE", `/admin/ip-rules/${row.id}`);
       setNote(`${row.cidr} deleted.`);
+      setPendingDelete(null);
       await rules.reload();
       await observed.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      setDeleteError(e);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -241,7 +249,10 @@ export function IpAccessPage() {
                     <button
                       type="button"
                       className="danger"
-                      onClick={() => remove(row)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDelete(row);
+                      }}
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
@@ -365,6 +376,21 @@ export function IpAccessPage() {
             <Fields spec={RULE_FIELDS} form={form} />
           </DialogSection>
         </Dialog>
+      ) : null}
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title="Delete IP rule?"
+          lede="The address is treated as if the rule never existed. If this was the only allow rule for its scope, every other address is accepted again."
+          confirmLabel="Delete rule"
+          busy={deleteBusy}
+          error={deleteError}
+          summary={`${pendingDelete.action} ${pendingDelete.cidr} (${pendingDelete.scope})`}
+          onConfirm={() => void remove(pendingDelete)}
+          onClose={() => {
+            if (!deleteBusy) setPendingDelete(null);
+          }}
+        />
       ) : null}
     </>
   );

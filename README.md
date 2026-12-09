@@ -17,7 +17,7 @@ gateway.
 | IP access | `GET/POST/PATCH/DELETE /admin/ip-rules`, `GET /admin/ip-observations` |
 | End users | `GET /admin/end-users`, `POST/DELETE /admin/end-users/block` |
 | Routes | `GET /admin/routes` |
-| Keys | `GET /admin/keys` |
+| Keys | `GET/POST/PATCH /admin/keys`, `POST /admin/keys/{id}/revoke`, `POST /admin/keys/{id}/topup` |
 | Providers | `GET/POST/PATCH/DELETE /admin/providers`, `POST /admin/providers/{id}/probe` |
 | Configuration | `GET/PUT /admin/system-prompt`, `GET/PUT /admin/mail-settings`, `POST /admin/alerts/test`, `POST /admin/digest/test` |
 | Settings | `GET /admin/settings`, `POST /admin/tokens`, `POST /admin/tokens/{id}/revoke` |
@@ -26,11 +26,18 @@ The sidebar language selector switches between English, Hindi, Bengali, Chinese,
 and Japanese and is remembered per browser. Configuration stores translated prompt
 variants selected by the caller's `Accept-Language`.
 
-Dashboard: range selector (24h / 48h / 3d / 7d / 30d, remembered per browser), requests
-over time, spend and requests by model, provider circuits, recent failures with the error
-message and the gateway request id. Usage is a full browser over stored rows with
-key/end-user/window filters, paging and a CSV export of the filtered set; Audit lists
-every admin write with its actor and expandable details.
+Dashboard: range selector (24h / 48h / 3d / 7d / 30d or a custom range, in the URL so a
+view can be shared), requests/spend/latency over time, spend and requests by model,
+provider circuits, recent failures with the error message and the gateway request id. It
+refreshes every 45 seconds while the tab is visible and shows the time of the last
+successful load. Usage is a full browser over stored rows with key/end-user/window
+filters (also in the URL), paging and a CSV export of the filtered set; Audit lists every
+admin write with its actor, expandable details and a CSV export of the current page.
+Client keys show credit burn against their cap, can be edited in place, copied into a new
+key with a fresh secret (rotation), and revoked singly or in bulk (revocation is
+permanent). ⌘K / Ctrl-K opens a palette over pages, keys, routes, providers and end users.
+Destructive actions use a real dialog — the irreversible ones ask you to type the target's
+name — instead of `window.confirm`.
 
 Providers, routes and client keys can be created, edited and deleted from the UI; each one
 is the audited admin endpoint, so `/admin/audit` stays complete. Configuration also edits
@@ -65,6 +72,7 @@ GATEWAY_CORS_ORIGINS=https://path-admin.pages.dev
 ```bash
 npm install
 VITE_GATEWAY_URL=http://127.0.0.1:8080 npm run dev     # against a local gateway
+npm test                                               # unit tests (Vitest)
 npm run build                                          # dist/
 npm run preview
 ```
@@ -90,7 +98,9 @@ table otherwise. See the gateway's `docs/ADMIN-UI.md`.
 
 - No charting library: the numbers that matter are small integers and currency, not
   sparklines.
-- No state manager, no component library, ~100 KB gzipped total.
+- No state manager, no component library, ~150 KB gzipped total.
+- No polling by default except the dashboard, which refreshes every 45 seconds while the
+  tab is visible and says how old the data is.
 
 ## Deploy on Dokploy
 

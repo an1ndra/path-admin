@@ -29,3 +29,13 @@ export function when(iso: string | null | undefined): string {
   if (hours < 48) return `${hours}h ago`;
   return new Date(iso).toLocaleDateString();
 }
+
+/** Wall-clock time of a timestamp, for a "data is from 14:32:05" stamp. */
+export function clock(ts: number | null | undefined): string {
+  if (!ts) return "";
+  return new Date(ts).toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}

@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { ThemeProvider } from "./theme";
 import { I18nProvider } from "./i18n";
 import { Layout } from "./components/Layout";
+import { ErrorBoundary, RouteError } from "./components/ErrorBoundary";
 import { Dashboard } from "./pages/Dashboard";
 import { RoutesPage } from "./pages/RoutesPage";
 import { KeysPage } from "./pages/KeysPage";
@@ -19,6 +20,7 @@ import { EndUsersPage } from "./pages/EndUsersPage";
 import { UsersPage } from "./pages/UsersPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { consumeSessionFragment } from "./api";
+import { auditSearch, dashboardSearch, usageSearch } from "./lib/search";
 import "./styles.css";
 
 // The GitHub callback lands here with #session=…; take it before the router snapshots
@@ -37,25 +39,60 @@ function LoginRoute() {
   return <Navigate to="/" replace />;
 }
 
+function NotFound() {
+  return (
+    <div className="page-error">
+      <div className="page-error-head">
+        <h1>Page not found</h1>
+        <p className="page-sub">That address is not part of the console.</p>
+      </div>
+      <div className="page-error-actions">
+        <button type="button" className="primary" onClick={() => window.location.assign("/")}>
+          Back to dashboard
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const rootRoute = createRootRoute({
   component: () => (
-    <I18nProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <Layout />
-        </AuthProvider>
-      </ThemeProvider>
-    </I18nProvider>
+    <ErrorBoundary>
+      <I18nProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <Layout />
+          </AuthProvider>
+        </ThemeProvider>
+      </I18nProvider>
+    </ErrorBoundary>
   ),
+  notFoundComponent: NotFound,
+  errorComponent: RouteError,
 });
 
 const routes = [
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: Dashboard }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/usage", component: UsagePage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    validateSearch: dashboardSearch,
+    component: Dashboard,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/usage",
+    validateSearch: usageSearch,
+    component: UsagePage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: "/end-users", component: EndUsersPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/users", component: UsersPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/security", component: SecurityPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/audit",
+    validateSearch: auditSearch,
+    component: AuditPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: "/ip-access", component: IpAccessPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/routes", component: RoutesPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/keys", component: KeysPage }),
@@ -66,7 +103,12 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginRoute }),
 ];
 
-const router = createRouter({ routeTree: rootRoute.addChildren(routes) });
+const router = createRouter({
+  routeTree: rootRoute.addChildren(routes),
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFound,
+  defaultPreload: "intent",
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

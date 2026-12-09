@@ -1,21 +1,27 @@
 import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { capabilities } from "../capabilities";
 import { ms, usd } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { AddModelDialog } from "../components/AddModelDialog";
 import type { ProviderRow, RouteRow } from "../types";
 
 export function RoutesPage() {
-  const routes = useAsync(() => api<RouteRow[]>("/admin/routes"), [], "admin:routes");
+  const { t } = useI18n();
+  const routes = useAsync((signal) => api<RouteRow[]>("/admin/routes", { signal }), [], "admin:routes");
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const [creating, setCreating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<RouteRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   async function toggle(row: RouteRow) {
     try {
@@ -28,13 +34,17 @@ export function RoutesPage() {
   }
 
   async function remove(row: RouteRow) {
-    if (!window.confirm(`Delete route ${row.public_model_id} → ${row.provider}?`)) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
       await send("DELETE", `/admin/routes/${row.id}`);
       setNote("Route deleted.");
+      setPendingDelete(null);
       await routes.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      setDeleteError(e);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -45,7 +55,7 @@ export function RoutesPage() {
     <>
       <header className="page-head page-head-titled page-head-routes">
         <div className="page-head-titles">
-          <h1>Routes</h1>
+          <h1>{t("Routes")}</h1>
           <p className="page-sub">
             A route maps a public model name to one upstream provider, with its own price,
             cache and failover strategy. Disable a route to pull it from traffic without deleting it.
@@ -58,7 +68,7 @@ export function RoutesPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-          Add model
+          {t("Add model")}
         </button>
       </header>
 
@@ -178,7 +188,10 @@ export function RoutesPage() {
                     <button
                       type="button"
                       className="danger"
-                      onClick={() => remove(r)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDelete(r);
+                      }}
                       disabled={!canWrite}
                       title={readOnlyHint}
                       aria-label={`Delete route ${r.public_model_id}`}
@@ -201,6 +214,21 @@ export function RoutesPage() {
             setCreating(false);
             setNote("Model added.");
             await routes.reload();
+          }}
+        />
+      ) : null}
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title="Delete route?"
+          lede="Requests for this public model stop being served by this provider. Other routes for the same model are unaffected."
+          confirmLabel="Delete route"
+          busy={deleteBusy}
+          error={deleteError}
+          summary={`${pendingDelete.public_model_id} → ${pendingDelete.provider} will be removed.`}
+          onConfirm={() => void remove(pendingDelete)}
+          onClose={() => {
+            if (!deleteBusy) setPendingDelete(null);
           }}
         />
       ) : null}

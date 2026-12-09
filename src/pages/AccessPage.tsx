@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { capabilities } from "../capabilities";
 import { useAuth } from "../auth";
 import { when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Secret } from "../components/Secret";
 import type { AdminTokenRow, CreatedAdminToken } from "../types";
 
 /**
@@ -14,26 +17,32 @@ import type { AdminTokenRow, CreatedAdminToken } from "../types";
  * read+write scope; the plaintext is shown exactly once, at creation.
  */
 export function AccessPage() {
-  const tokens = useAsync(() => api<AdminTokenRow[]>("/admin/tokens"), [], "admin:tokens");
+  const { t } = useI18n();
+  const tokens = useAsync((signal) => api<AdminTokenRow[]>("/admin/tokens", { signal }), [], "admin:tokens");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const { mode } = useAuth();
   const canWrite = caps.data?.can_write !== false;
   const [creating, setCreating] = useState(false);
   const [issued, setIssued] = useState<CreatedAdminToken | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<AdminTokenRow | null>(null);
+  const [revokeBusy, setRevokeBusy] = useState(false);
+  const [revokeError, setRevokeError] = useState<unknown>(null);
 
   const rows = tokens.data ?? [];
 
   async function revoke(row: AdminTokenRow) {
-    if (!window.confirm(`Revoke admin token "${row.name}"? That user loses access immediately.`)) {
-      return;
-    }
+    setRevokeBusy(true);
+    setRevokeError(null);
     try {
       await send("POST", `/admin/tokens/${row.id}/revoke`);
       setNote(`Revoked ${row.name}.`);
+      setPendingRevoke(null);
       await tokens.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not revoke the token.");
+      setRevokeError(e);
+    } finally {
+      setRevokeBusy(false);
     }
   }
 
@@ -41,7 +50,7 @@ export function AccessPage() {
     <>
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Access</h1>
+          <h1>{t("Access")}</h1>
           <p className="page-sub">
             Admin tokens identify people who can read or change this gateway. Give everyone
             their own token so access is revocable without rotating the bootstrap token.
@@ -54,7 +63,7 @@ export function AccessPage() {
           disabled={!canWrite}
           title={canWrite ? undefined : "This token is read-only"}
         >
-          Create token
+          {t("Create token")}
         </button>
       </header>
 
@@ -81,15 +90,8 @@ export function AccessPage() {
             <p className="muted">
               Give this token to <strong>{issued.name}</strong>. It cannot be shown again.
             </p>
-            <p className="note mono" style={{ wordBreak: "break-all" }}>
-              {issued.token}{" "}
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => navigator.clipboard.writeText(issued.token)}
-              >
-                Copy
-              </button>
+            <p className="note">
+              <Secret value={issued.token} label="admin token" />
             </p>
           </div>
         </Panel>
@@ -146,7 +148,10 @@ export function AccessPage() {
                       type="button"
                       className="ghost"
                       disabled={!canWrite || !token.enabled}
-                      onClick={() => revoke(token)}
+                      onClick={() => {
+                        setRevokeError(null);
+                        setPendingRevoke(token);
+                      }}
                     >
                       Revoke
                     </button>
@@ -166,6 +171,21 @@ export function AccessPage() {
             setIssued(created);
             setNote(`Created ${created.name} with scope ${created.scopes}.`);
             tokens.reload();
+          }}
+        />
+      ) : null}
+
+      {pendingRevoke ? (
+        <ConfirmDialog
+          title={`Revoke token “${pendingRevoke.name}”?`}
+          lede="The person using this token loses access immediately. Any automation using it starts failing on the next call."
+          confirmLabel="Revoke token"
+          busy={revokeBusy}
+          error={revokeError}
+          summary={`${pendingRevoke.name} (${pendingRevoke.scopes}) will stop authenticating.`}
+          onConfirm={() => void revoke(pendingRevoke)}
+          onClose={() => {
+            if (!revokeBusy) setPendingRevoke(null);
           }}
         />
       ) : null}

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
-import { ms, num, usd, when } from "../format";
+import { usePolling } from "../hooks";
+import { clock, ms, num, usd, when } from "../format";
+import { buildSeries, durationText, projectMonthEnd, summarizeRows, type ChartMetric } from "../lib/dashboard";
+import { dashboardHref, type DashboardSearch } from "../lib/search";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { Bars, Ranked, Spark, type Bar } from "../components/chart";
 import { ErrorNote } from "../components/ErrorNote";
@@ -58,18 +62,6 @@ function rangeText(from: string, to: string): string {
 }
 
 /** "6 hours" / "24 days", for the chart's coverage note. */
-function durationText(lengthMs: number): string {
-  if (lengthMs >= DAY && lengthMs % DAY === 0) {
-    const days = lengthMs / DAY;
-    return `${days} ${days === 1 ? "day" : "days"}`;
-  }
-  if (lengthMs >= HOUR && lengthMs % HOUR === 0) {
-    const hours = lengthMs / HOUR;
-    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
-  }
-  const minutes = Math.max(1, Math.round(lengthMs / 60_000));
-  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-}
 
 /**
  * One KPI. Label first, value large, a grounded secondary line underneath: the order an
@@ -155,17 +147,19 @@ function DashboardSkeleton() {
 }
 
 export function Dashboard() {
-  const [rangeId, setRangeId] = useState<string>(
-    () => localStorage.getItem(RANGE_KEY) ?? "24h",
-  );
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as DashboardSearch;
+  const rangeId = search.range ?? localStorage.getItem(RANGE_KEY) ?? "24h";
+  const [metric, setMetric] = useState<ChartMetric>("requests");
   const [customOpen, setCustomOpen] = useState(false);
   const [from, setFrom] = useState<string>(() => {
+    if (search.from) return search.from;
     const stored = localStorage.getItem(`${RANGE_KEY}.from`);
     if (stored) return stored;
     const d = new Date(Date.now() - 7 * DAY);
     return isoDay(d);
   });
-  const [to, setTo] = useState<string>(() => isoDay(new Date()));
+  const [to, setTo] = useState<string>(() => search.to ?? isoDay(new Date()));
   const customPop = useRef<HTMLDivElement>(null);
   const customButton = useRef<HTMLButtonElement>(null);
   const fromInput = useRef<HTMLInputElement>(null);
@@ -213,25 +207,62 @@ export function Dashboard() {
 
   function pick(next: Preset) {
     localStorage.setItem(RANGE_KEY, next.id);
-    setRangeId(next.id);
     setCustomOpen(false);
+    navigate({ href: dashboardHref({ range: next.id }) });
   }
 
   function applyCustom() {
     localStorage.setItem(RANGE_KEY, "custom");
     localStorage.setItem(`${RANGE_KEY}.from`, from);
-    setRangeId("custom");
     setCustomOpen(false);
     customButton.current?.focus();
+    navigate({ href: dashboardHref({ range: "custom", from, to }) });
   }
 
-  const stats = useAsync(() => api<Stats>(`/admin/stats?window=${window}`), [window], `admin:stats:${window}`);
-  const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
+  // The URL is the source of truth once the page has been visited: put the remembered
+  // range into it so back/forward step through the ranges the operator actually chose.
+  useEffect(() => {
+    if (!search.range) {
+      navigate({
+        href: dashboardHref({ range: rangeId, from, to }),
+        replace: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A link or the back button can change the dates under the open popover.
+  useEffect(() => {
+    if (search.from) setFrom(search.from);
+    if (search.to) setTo(search.to);
+  }, [search.from, search.to]);
+
+  const stats = useAsync(
+    (signal) => api<Stats>(`/admin/stats?window=${window}`, { signal }),
+    [window],
+    `admin:stats:${window}`,
+  );
+  const providers = useAsync(
+    (signal) => api<ProviderRow[]>("/admin/providers", { signal }),
+    [],
+    "admin:providers",
+  );
   const usage = useAsync(
-    () => api<{ data: UsageRow[] }>(`/admin/usage?window=${window}&limit=1000`),
+    (signal) => api<{ data: UsageRow[] }>(`/admin/usage?window=${window}&limit=1000`, { signal }),
     [window],
     `admin:usage:${window}`,
   );
+
+  function refreshAll() {
+    stats.reload();
+    providers.reload();
+    usage.reload();
+  }
+
+  // A monitoring screen that silently shows five-minute-old numbers is worse than one
+  // that says so. Poll while visible, and pause for a historical custom range.
+  usePolling(refreshAll, 45_000, !custom);
+  const dataAge = usage.updatedAt ?? stats.updatedAt;
 
   const all = usage.data?.data ?? [];
   const rows = useMemo(() => {
@@ -244,88 +275,29 @@ export function Dashboard() {
     });
   }, [all, custom, from, to]);
 
+  const chartStart = custom
+    ? new Date(`${from}T00:00:00`).getTime()
+    : Math.floor(Date.now() / bucketMs) * bucketMs - bucketMs * SLOTS;
+
   const buckets: Bar[] = useMemo(() => {
     if (rows.length === 0) return [];
-    // 24 buckets per range, so the bars stay readable whether the window is 24h or 30d.
-    const slots = SLOTS;
-    const size = bucketMs;
-    const end = custom ? new Date(`${to}T00:00:00`).getTime() + DAY : Date.now();
-    const start = custom ? new Date(`${from}T00:00:00`).getTime() : end - size * slots;
-    const series: Bar[] = [];
-    for (let i = 0; i < slots; i++) {
-      const from = start + i * size;
-      const to = from + size;
-      const inBucket = rows.filter((r) => {
-        const t = new Date(r.at).getTime();
-        return t >= from && t < to;
-      });
-      const cost = inBucket.reduce((sum, r) => sum + Number(r.cost_usd ?? 0), 0);
-      const at = new Date(from);
-      series.push({
-        label: dateLabels
-          ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" })
-          : at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
-        value: inBucket.length,
-        title: `${at.toLocaleString()} · ${inBucket.length} requests · ${usd(cost)}`,
-      });
-    }
-    return series;
-  }, [rows, bucketMs, dateLabels, custom, from, to]);
+    return buildSeries(rows, {
+      start: chartStart,
+      bucketMs,
+      slots: SLOTS,
+      dateLabels,
+      metric,
+      formatValue:
+        metric === "spend" ? (v) => usd(v) : metric === "latency" ? (v) => ms(v) : (v) => `${num(v)} req`,
+    });
+  }, [rows, chartStart, bucketMs, dateLabels, metric]);
 
   /**
    * A custom range cannot use the server aggregates: /admin/stats takes a window that ends
    * "now", so a range in the past would be wrong. Everything below is computed from the
    * rows inside the chosen days, which the panel labels as a sample.
    */
-  const computed: Stats | null = useMemo(() => {
-    if (!custom) return null;
-    const ok = rows.filter((r) => r.status === "success");
-    const prompt = rows.reduce((n, r) => n + Number(r.prompt_tokens ?? 0), 0);
-    const cached = rows.reduce((n, r) => n + Number(r.cached_input_tokens ?? 0), 0);
-    const latencies = ok.map((r) => Number(r.latency_ms ?? 0)).sort((a, b) => a - b);
-    const pct = (p: number) =>
-      latencies.length === 0 ? 0 : latencies[Math.min(latencies.length - 1, Math.ceil(p * latencies.length) - 1)];
-
-    const group = (key: (r: UsageRow) => string | null | undefined) => {
-      const map = new Map<string, { requests: number; tokens: number; cost: number }>();
-      for (const r of rows) {
-        const k = key(r);
-        if (!k) continue;
-        const row = map.get(k) ?? { requests: 0, tokens: 0, cost: 0 };
-        row.requests += 1;
-        row.tokens += Number(r.total_tokens ?? 0);
-        row.cost += Number(r.cost_usd ?? 0);
-        map.set(k, row);
-      }
-      return map;
-    };
-
-    const byProvider: Record<string, { requests: number; cost_usd: number }> = {};
-    group((r) => r.provider).forEach((v, k) => {
-      byProvider[k] = { requests: v.requests, cost_usd: v.cost };
-    });
-
-    return {
-      requests: rows.length,
-      cost_usd: rows.reduce((n, r) => n + Number(r.cost_usd ?? 0), 0),
-      total_tokens: rows.reduce((n, r) => n + Number(r.total_tokens ?? 0), 0),
-      cache: {
-        prompt_tokens: prompt,
-        cached_input_tokens: cached,
-        hit_ratio: prompt === 0 ? 0 : cached / prompt,
-        savings_usd: rows.reduce((n, r) => n + Number(r.cached_savings_usd ?? 0), 0),
-      },
-      latency_ms: { p50: pct(0.5), p95: pct(0.95), p99: pct(0.99) },
-      fallback_requests: rows.filter((r) => (r.attempts ?? 1) > 1).length,
-      by_provider: byProvider,
-      by_model: [...group((r) => r.model)].map(([model, v]) => ({
-        model,
-        requests: v.requests,
-        tokens: v.tokens,
-        cost_usd: v.cost,
-      })),
-    };
-  }, [custom, rows]);
+  const computed: Stats | null = useMemo(() => (custom ? summarizeRows(rows) : null), [custom, rows]);
 
   const view: Stats | null = custom ? computed : stats.data;
   const sampled = rows.length >= 1000;
@@ -344,11 +316,15 @@ export function Dashboard() {
     .sort((a, b) => b.value - a.value)
     .slice(0, 8);
 
-  if (stats.loading && !stats.data) return <DashboardSkeleton />;
-  if (custom && usage.loading && !usage.data) return <DashboardSkeleton />;
-  if (stats.error) return <ErrorNote error={stats.error} />;
+  if (custom ? usage.loading && !usage.data : stats.loading && !stats.data) {
+    return <DashboardSkeleton />;
+  }
+  if (custom ? usage.error : stats.error) {
+    return <ErrorNote error={custom ? usage.error : stats.error} />;
+  }
+  if (!view) return <DashboardSkeleton />;
 
-  const s = view!;
+  const s = view;
   const failures = rows.filter((r) => r.status !== "success");
   const openCircuits = (providers.data ?? []).filter((p) => p.circuit_state === "open");
 
@@ -365,6 +341,10 @@ export function Dashboard() {
   const avgCost = s.requests > 0 ? Number(s.cost_usd) / s.requests : null;
   const tokensPerRequest = s.requests > 0 ? s.total_tokens / s.requests : null;
   const fallbackRate = s.requests > 0 ? fallbacks / s.requests : null;
+  // Extrapolate the current daily burn to a full month, but only when the window is long
+  // enough for the rate to mean something.
+  const windowDays = Math.max(1, Math.round((custom ? span : preset.spanMs / DAY)));
+  const projected = windowDays >= 3 ? projectMonthEnd(Number(s.cost_usd), windowDays) : null;
 
   // The 30d and 7d presets use one bar per day / six hours, which cannot span the whole
   // window in 24 buckets. Say so rather than letting the chart look complete.
@@ -391,73 +371,91 @@ export function Dashboard() {
             fallbacks for the window.
           </p>
         </div>
-        <div className="range-wrap">
-          <div className="range dashboard-range" role="group" aria-label="Time range">
-            {PRESETS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className={!custom && r.id === rangeId ? "on" : ""}
-                onClick={() => pick(r)}
-                aria-pressed={!custom && r.id === rangeId}
-                title={`Last ${r.label}`}
-              >
-                {r.label}
-              </button>
-            ))}
-            <button
-              ref={customButton}
-              type="button"
-              className={custom ? "on" : ""}
-              onClick={() => setCustomOpen((open) => !open)}
-              aria-pressed={custom}
-              aria-expanded={customOpen}
-              aria-controls="custom-range"
-              aria-haspopup="dialog"
-              title="Choose a date range"
-            >
-              Custom
-            </button>
-          </div>
-
-          {customOpen ? (
-            <div
-              className="custom-pop dashboard-pop"
-              id="custom-range"
-              role="group"
-              aria-label="Custom date range"
-              ref={customPop}
-            >
-              <label className="range-field">
-                <span>From</span>
-                <input
-                  ref={fromInput}
-                  type="date"
-                  value={from}
-                  max={to || undefined}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-              </label>
-              <label className="range-field">
-                <span>To</span>
-                <input
-                  type="date"
-                  value={to}
-                  min={from || undefined}
-                  max={isoDay(new Date())}
-                  onChange={(e) => setTo(e.target.value)}
-                />
-              </label>
-              <div className="range-row">
-                <span className="range-span" aria-live="polite">
-                  {validRange ? `${span} ${span === 1 ? "day" : "days"}` : "Pick both dates"}
-                </span>
-                <button type="button" className="primary" onClick={applyCustom} disabled={!validRange}>
-                  Apply
+        <div className="dashboard-controls">
+          <span
+            className={dataAge && Date.now() - dataAge < 120_000 ? "data-age" : "data-age is-stale"}
+            title={`Last successful load: ${dataAge ? new Date(dataAge).toLocaleString() : "never"}`}
+            aria-live="polite"
+          >
+            <span className="dot-live" aria-hidden="true" />
+            {dataAge ? `as of ${clock(dataAge)}` : "loading"}
+          </span>
+          <button
+            type="button"
+            className="ghost small refresh-btn"
+            onClick={refreshAll}
+            disabled={stats.loading || usage.loading}
+          >
+            Refresh
+          </button>
+          <div className="range-wrap">
+            <div className="range dashboard-range" role="group" aria-label="Time range">
+              {PRESETS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={!custom && r.id === rangeId ? "on" : ""}
+                  onClick={() => pick(r)}
+                  aria-pressed={!custom && r.id === rangeId}
+                  title={`Last ${r.label}`}
+                >
+                  {r.label}
                 </button>
-              </div>
+              ))}
+              <button
+                ref={customButton}
+                type="button"
+                className={custom ? "on" : ""}
+                onClick={() => setCustomOpen((open) => !open)}
+                aria-pressed={custom}
+                aria-expanded={customOpen}
+                aria-controls="custom-range"
+                aria-haspopup="dialog"
+                title="Choose a date range"
+              >
+                Custom
+              </button>
             </div>
-          ) : null}
+
+            {customOpen ? (
+              <div
+                className="custom-pop dashboard-pop"
+                id="custom-range"
+                role="group"
+                aria-label="Custom date range"
+                ref={customPop}
+              >
+                <label className="range-field">
+                  <span>From</span>
+                  <input
+                    ref={fromInput}
+                    type="date"
+                    value={from}
+                    max={to || undefined}
+                    onChange={(e) => setFrom(e.target.value)}
+                  />
+                </label>
+                <label className="range-field">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    value={to}
+                    min={from || undefined}
+                    max={isoDay(new Date())}
+                    onChange={(e) => setTo(e.target.value)}
+                  />
+                </label>
+                <div className="range-row">
+                  <span className="range-span" aria-live="polite">
+                    {validRange ? `${span} ${span === 1 ? "day" : "days"}` : "Pick both dates"}
+                  </span>
+                  <button type="button" className="primary" onClick={applyCustom} disabled={!validRange}>
+                    Apply
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -482,11 +480,18 @@ export function Dashboard() {
           value={usd(s.cost_usd)}
           hint={shortLabel}
           foot={
-            avgCost !== null ? (
-              <span>{usd(avgCost)} avg per request</span>
-            ) : (
-              <span>No billable requests in this window</span>
-            )
+            <>
+              {avgCost !== null ? (
+                <span>{usd(avgCost)} avg per request</span>
+              ) : (
+                <span>No billable requests in this window</span>
+              )}
+              {projected !== null ? (
+                <span title="Trailing-rate estimate, not a billed amount">
+                  ~{usd(projected)} / month
+                </span>
+              ) : null}
+            </>
           }
         />
         <Kpi
@@ -537,13 +542,36 @@ export function Dashboard() {
       {sampleNote ? <p className="note dashboard-note">{sampleNote}</p> : null}
 
       <Panel
-        title="Requests over time"
+        title={metric === "spend" ? "Spend over time" : metric === "latency" ? "Latency over time" : "Requests over time"}
         hint={
           usage.loading && !usage.data
             ? "loading"
             : `${label} · ${num(rows.length)} calls · ${durationText(bucketMs)} per bar`
         }
-        actions={usage.loading && usage.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={
+          <>
+            {usage.loading && usage.data ? <Updating label="Refreshing…" /> : null}
+            <div className="segmented chart-metric" role="group" aria-label="Chart metric">
+              {(
+                [
+                  ["requests", "Requests"],
+                  ["spend", "Spend"],
+                  ["latency", "Latency"],
+                ] as const
+              ).map(([id, text]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={metric === id ? "on" : ""}
+                  aria-pressed={metric === id}
+                  onClick={() => setMetric(id)}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </>
+        }
       >
         {usage.error ? (
           <ErrorNote error={usage.error} />
@@ -552,9 +580,21 @@ export function Dashboard() {
         ) : (
           <Bars
             data={buckets}
-            format={(v) => `${num(v)} req`}
-            axisFormat={(v) => num(v)}
-            label={`Requests over time, ${label}`}
+            format={
+              metric === "spend"
+                ? (v) => usd(v)
+                : metric === "latency"
+                  ? (v) => ms(v)
+                  : (v) => `${num(v)} req`
+            }
+            axisFormat={
+              metric === "spend"
+                ? (v) => usd(v)
+                : metric === "latency"
+                  ? (v) => ms(v)
+                  : (v) => num(v)
+            }
+            label={`${metric} over time, ${label}`}
             note={chartNote}
             emptyHint={`No requests recorded in this ${custom ? "range" : `${label} window`} yet.`}
           />

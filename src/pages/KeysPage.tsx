@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
+import { useI18n } from "../i18n";
 import { capabilities } from "../capabilities";
 import { usd, when } from "../format";
+import { creditRatio } from "../lib/dashboard";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   Fields,
   focusFirstError,
@@ -13,6 +17,7 @@ import {
   type FieldSpec,
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { Secret } from "../components/Secret";
 import type { KeyRow } from "../types";
 
 const IDENTITY: FieldSpec[] = [
@@ -107,19 +112,44 @@ const LIMITS: FieldSpec[] = [
 
 const SPEC: FieldSpec[] = [...IDENTITY, ...BUDGETS, ...LIMITS];
 
+/** The form values for an existing key, used by both Edit and Copy. */
+function keyValues(row: KeyRow, name: string): Record<string, string> {
+  const text = (value: number | string | null | undefined) =>
+    value === null || value === undefined ? "" : String(value);
+  return {
+    name,
+    allowed_models: row.allowed_models ?? "",
+    allowed_ips: row.allowed_ips ?? "",
+    credit_limit_usd: text(row.credit_limit_usd),
+    daily_limit_usd: text(row.daily_limit_usd),
+    monthly_limit_usd: text(row.monthly_limit_usd),
+    end_user_daily_limit_usd: text(row.end_user_daily_limit_usd),
+    rpm_limit: text(row.rpm_limit),
+    max_concurrent_requests: text(row.max_concurrent_requests),
+    max_output_tokens: text(row.max_output_tokens),
+  };
+}
+
 export function KeysPage() {
-  const keys = useAsync(() => api<KeyRow[]>("/admin/keys"), [], "admin:keys");
+  const { t } = useI18n();
+  const keys = useAsync((signal) => api<KeyRow[]>("/admin/keys", { signal }), [], "admin:keys");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const form = useForm({});
+  const editForm = useForm({});
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<KeyRow | null>(null);
   const [topUp, setTopUp] = useState<KeyRow | null>(null);
   const [amount, setAmount] = useState("10");
   const [amountError, setAmountError] = useState<string | null>(null);
   const [topUpError, setTopUpError] = useState<unknown>(null);
   const [note, setNote] = useState<string | null>(null);
   const [issued, setIssued] = useState<string | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<KeyRow | "bulk" | null>(null);
+  const [revokeBusy, setRevokeBusy] = useState(false);
+  const [revokeError, setRevokeError] = useState<unknown>(null);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [filter, setFilter] = useState<"all" | "active" | "revoked">(() => {
     const stored = localStorage.getItem("path.admin.keys.filter");
     return stored === "active" || stored === "revoked" ? stored : "all";
@@ -175,14 +205,80 @@ export function KeysPage() {
     }
   }
 
-  async function revoke(row: KeyRow) {
-    if (!window.confirm(`Revoke "${row.name}"? Requests using it start failing immediately.`)) return;
+  /** One dialog for a single key and for the bulk selection. */
+  async function confirmRevoke() {
+    if (!pendingRevoke) return;
+    const targets =
+      pendingRevoke === "bulk"
+        ? allRows.filter((row) => selected.has(row.id) && row.enabled)
+        : [pendingRevoke];
+    if (targets.length === 0) {
+      setPendingRevoke(null);
+      return;
+    }
+    setRevokeBusy(true);
+    setRevokeError(null);
+    const failed: string[] = [];
     try {
-      await send("POST", `/admin/keys/${row.id}/revoke`);
-      setNote(`${row.name} revoked.`);
+      for (const row of targets) {
+        try {
+          await send("POST", `/admin/keys/${row.id}/revoke`);
+        } catch (e) {
+          failed.push(`${row.name}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      setNote(
+        failed.length === 0
+          ? `${targets.length} key${targets.length === 1 ? "" : "s"} revoked.`
+          : `Revoked ${targets.length - failed.length} of ${targets.length}. ${failed.length} failed.`,
+      );
+      if (failed.length > 0) setRevokeError(failed.join("\n"));
+      else {
+        setPendingRevoke(null);
+        setSelected(new Set());
+      }
       await keys.reload();
+    } finally {
+      setRevokeBusy(false);
+    }
+  }
+
+  /** Copy a key's configuration into the create dialog, so a limit change does not
+   * require revoking the old key first. The secret is always newly issued. */
+  function duplicate(row: KeyRow) {
+    form.reset(keyValues(row, `${row.name} copy`));
+    setIssued(null);
+    setCreating(true);
+  }
+
+  /** PATCH applies only the fields it receives; numbers left blank keep their value. */
+  function openEdit(row: KeyRow) {
+    editForm.reset(keyValues(row, row.name));
+    setEditing(row);
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    if (!editForm.validate(SPEC)) {
+      focusFirstError();
+      return;
+    }
+    editForm.setBusy(true);
+    editForm.setError(null);
+    try {
+      const payload = toPayload(SPEC, editForm.values);
+      // The text fields are prefilled with the current value, so an empty box means
+      // "clear it". toPayload drops blanks; put them back explicitly.
+      if (!editForm.values.allowed_models?.trim()) payload.allowed_models = "";
+      if (!editForm.values.allowed_ips?.trim()) payload.allowed_ips = "";
+      await send("PATCH", `/admin/keys/${editing.id}`, payload);
+      setNote(`Updated ${editForm.values.name?.trim() || editing.name}.`);
+      await keys.reload();
+      setEditing(null);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Revoke failed");
+      editForm.setError(e);
+    } finally {
+      editForm.setBusy(false);
     }
   }
 
@@ -191,7 +287,27 @@ export function KeysPage() {
     ? allRows
     : allRows.filter((key) => (filter === "active" ? key.enabled : !key.enabled));
 
-  const keyName = form.values.name?.trim() ?? "";  const credit = form.values.credit_limit_usd?.trim() ?? "";
+  const selectable = rows.filter((key) => key.enabled);
+  const allSelected = selectable.length > 0 && selectable.every((key) => selected.has(key.id));
+  function toggleAll() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allSelected) selectable.forEach((key) => next.delete(key.id));
+      else selectable.forEach((key) => next.add(key.id));
+      return next;
+    });
+  }
+  function toggleOne(id: number) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const keyName = form.values.name?.trim() ?? "";
+  const credit = form.values.credit_limit_usd?.trim() ?? "";
   const rpm = form.values.rpm_limit?.trim() ?? "";
   const keySummary = keyName
     ? `${keyName} · ${credit ? `${usd(Number(credit))} credit cap` : "no credit cap"}${
@@ -213,7 +329,7 @@ export function KeysPage() {
     <>
       <div className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Client keys</h1>
+          <h1>{t("Client keys")}</h1>
           <p className="page-sub">
             What applications authenticate with. Each key carries its own budgets, rate limits
             and model allowlist, in addition to its project's caps.
@@ -230,7 +346,7 @@ export function KeysPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-          New key
+          {t("New key")}
         </button>
       </div>
       {!canWrite ? (
@@ -240,11 +356,8 @@ export function KeysPage() {
       ) : null}
       {note ? <p className="note">{note}</p> : null}
       {issued ? (
-        <p className="note mono">
-          {issued}{" "}
-          <button type="button" className="ghost" onClick={() => navigator.clipboard.writeText(issued)}>
-            Copy
-          </button>
+        <p className="note">
+          <Secret value={issued} label="client key" />
         </p>
       ) : null}
       <div className="page-toolbar">
@@ -264,13 +377,34 @@ export function KeysPage() {
           </select>
         </label>
       </div>
+      {selected.size > 0 ? (
+        <div className="sel-bar" role="status">
+          <span className="sel-count">{selected.size} selected</span>
+          <button type="button" className="ghost small" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </button>
+          <span className="sel-spacer" />
+          {canWrite ? (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                setRevokeError(null);
+                setPendingRevoke("bulk");
+              }}
+            >
+              Revoke selected
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <Panel
-        title="Client keys"
+        title={t("Client keys")}
         hint={`${rows.length} of ${allRows.length} keys`}
         actions={keys.loading && keys.data ? <Updating label="Refreshing keys…" /> : undefined}
       >
         {keys.loading && !keys.data ? (
-          <SkeletonTable rows={5} columns={8} />
+          <SkeletonTable rows={5} columns={11} />
         ) : keys.error ? (
           <ErrorNote error={keys.error} />
         ) : allRows.length === 0 ? (
@@ -285,8 +419,17 @@ export function KeysPage() {
           <table>
             <thead>
               <tr>
+                <th className="row-check">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    disabled={selectable.length === 0}
+                    aria-label="Select all active keys"
+                  />
+                </th>
                 <th>Name</th>
-                <th>Prefix</th>
+                <th>Masked key</th>
                 <th className="right">Credit</th>
                 <th className="right">Used</th>
                 <th className="right">Daily</th>
@@ -298,12 +441,46 @@ export function KeysPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((k) => (
-                <tr key={k.id}>
-                  <td>{k.name}</td>
-                  <td className="muted mono">{k.prefix ?? "—"}</td>
+              {rows.map((k) => {
+                const ratio = creditRatio(k.used_usd, k.credit_limit_usd);
+                return (
+                <tr key={k.id} className={selected.has(k.id) ? "is-selected" : undefined}>
+                  <td className="row-check">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(k.id)}
+                      onChange={() => toggleOne(k.id)}
+                      disabled={!k.enabled}
+                      aria-label={`Select ${k.name}`}
+                    />
+                  </td>
+                  <td>
+                    <Link to="/usage" search={{ keyId: String(k.id) }} className="link">
+                      {k.name}
+                    </Link>
+                  </td>
+                  <td className="muted mono">{k.masked_key ?? k.prefix ?? "—"}</td>
                   <td className="right">{usd(k.credit_limit_usd)}</td>
-                  <td className="right">{usd(k.used_usd)}</td>
+                  <td className="right">
+                    {ratio !== null ? (
+                      <span className="budget" title={`${usd(k.used_usd)} of ${usd(k.credit_limit_usd)} credit used`}>
+                        <span className="budget-value">{usd(k.used_usd)}</span>
+                        <span
+                          className="budget-track"
+                          role="img"
+                          aria-label={`${Math.round(ratio * 100)}% of credit cap used`}
+                        >
+                          <span
+                            className={`budget-fill${ratio >= 1 ? " is-bad" : ratio >= 0.8 ? " is-warn" : ""}`}
+                            style={{ width: `${ratio * 100}%` }}
+                          />
+                        </span>
+                        <span className="budget-pct">{Math.round(ratio * 100)}% of cap</span>
+                      </span>
+                    ) : (
+                      usd(k.used_usd)
+                    )}
+                  </td>
                   <td className="right">{usd(k.daily_limit_usd)}</td>
                   <td className="right">{usd(k.end_user_daily_limit_usd)}</td>
                   <td className="right">{k.rpm_limit ?? "—"}</td>
@@ -315,17 +492,38 @@ export function KeysPage() {
                     <button
                       type="button"
                       className="ghost"
+                      onClick={() => openEdit(k)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
                       onClick={() => openTopUp(k)}
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
                       Top up
                     </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => duplicate(k)}
+                      disabled={!canWrite}
+                      title="Create a new key with the same limits and a fresh secret"
+                    >
+                      Copy
+                    </button>
                     {k.enabled ? (
                       <button
                         type="button"
                         className="danger"
-                        onClick={() => revoke(k)}
+                        onClick={() => {
+                          setRevokeError(null);
+                          setPendingRevoke(k);
+                        }}
                         disabled={!canWrite}
                         title={readOnlyHint}
                       >
@@ -334,7 +532,8 @@ export function KeysPage() {
                     ) : null}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -433,6 +632,68 @@ export function KeysPage() {
             </div>
           </DialogSection>
         </Dialog>
+      ) : null}
+
+      {editing ? (
+        <Dialog
+          title={`Edit ${editing.name}`}
+          lede="Changes apply on the next request. Leave a number blank to keep its current value; the key's secret does not change."
+          onClose={() => setEditing(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveEdit();
+          }}
+          summary={
+            editForm.values.name?.trim()
+              ? `${editForm.values.name.trim()} · ${editForm.values.credit_limit_usd?.trim() ? `${usd(Number(editForm.values.credit_limit_usd))} credit cap` : "credit cap unchanged"}`
+              : "A name is required."
+          }
+          summaryDim={!editForm.values.name?.trim()}
+          error={editForm.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              <button type="submit" className="dlg-primary" disabled={editForm.busy}>
+                {editForm.busy ? "Saving…" : "Save changes"}
+              </button>
+            </>
+          }
+        >
+          <DialogSection label="Identity">
+            <Fields spec={IDENTITY} form={editForm} />
+          </DialogSection>
+          <DialogSection label="Budget caps" note="blank keeps the current cap">
+            <Fields spec={BUDGETS} form={editForm} />
+          </DialogSection>
+          <DialogSection label="Rate and size limits" note="blank keeps the current limit">
+            <Fields spec={LIMITS} form={editForm} columns={3} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+
+      {pendingRevoke ? (
+        <ConfirmDialog
+          title={
+            pendingRevoke === "bulk"
+              ? `Revoke ${selected.size} selected key${selected.size === 1 ? "" : "s"}?`
+              : `Revoke “${pendingRevoke.name}”?`
+          }
+          lede="Requests using a revoked key start failing immediately. Spend history is kept, but the secret cannot be restored."
+          confirmLabel={pendingRevoke === "bulk" ? "Revoke selected" : "Revoke key"}
+          busy={revokeBusy}
+          error={revokeError}
+          summary={
+            pendingRevoke === "bulk"
+              ? `${selected.size} key${selected.size === 1 ? "" : "s"} will stop authenticating.`
+              : `${pendingRevoke.name} will stop authenticating.`
+          }
+          onConfirm={() => void confirmRevoke()}
+          onClose={() => {
+            if (!revokeBusy) setPendingRevoke(null);
+          }}
+        />
       ) : null}
     </>
   );

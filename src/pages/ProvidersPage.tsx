@@ -4,6 +4,7 @@ import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   Fields,
   focusFirstError,
@@ -109,6 +110,9 @@ export function ProvidersPage() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ProviderRow | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ProviderRow | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
 
   async function reload() {
     await providers.reload();
@@ -204,13 +208,17 @@ export function ProvidersPage() {
   }
 
   async function remove(row: ProviderRow) {
-    if (!window.confirm(`Delete provider "${row.slug}"? Routes pointing at it stop working.`)) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
       await send("DELETE", `/admin/providers/${row.id}`);
       setNote(`Deleted ${row.slug}.`);
+      setPendingDelete(null);
       await reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Delete failed");
+      setDeleteError(e);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -385,7 +393,10 @@ export function ProvidersPage() {
                     <button
                       type="button"
                       className="danger"
-                      onClick={() => remove(p)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setPendingDelete(p);
+                      }}
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
@@ -433,6 +444,22 @@ export function ProvidersPage() {
         >
           {providerSections()}
         </Dialog>
+      ) : null}
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title={`Delete provider “${pendingDelete.slug}”?`}
+          lede="Routes that point at this provider stop working. Its credential is removed with it; this cannot be undone."
+          confirmLabel="Delete provider"
+          requireText={pendingDelete.slug}
+          busy={deleteBusy}
+          error={deleteError}
+          summary={`${pendingDelete.slug} and its credential will be removed.`}
+          onConfirm={() => void remove(pendingDelete)}
+          onClose={() => {
+            if (!deleteBusy) setPendingDelete(null);
+          }}
+        />
       ) : null}
     </>
   );

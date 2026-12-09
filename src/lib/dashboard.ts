@@ -1,0 +1,172 @@
+import type { Stats, UsageRow } from "../types";
+
+export type ChartMetric = "requests" | "spend" | "latency";
+
+export interface Bucket {
+  label: string;
+  value: number;
+  title: string;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Buckets stored usage rows into a fixed number of bars. Kept pure and outside the
+ * component so the window maths (the part that is easy to get subtly wrong) can be
+ * tested without a browser.
+ */
+export function buildSeries(
+  rows: UsageRow[],
+  {
+    start,
+    bucketMs,
+    slots,
+    dateLabels,
+    metric,
+    formatValue,
+  }: {
+    start: number;
+    bucketMs: number;
+    slots: number;
+    dateLabels: boolean;
+    metric: ChartMetric;
+    /** Only used for the hover title, so the chart module stays free of formatting. */
+    formatValue: (value: number) => string;
+  },
+): Bucket[] {
+  if (rows.length === 0 || slots <= 0 || bucketMs <= 0) return [];
+
+  const buckets = Array.from({ length: slots }, () => ({
+    requests: 0,
+    cost: 0,
+    latencySum: 0,
+    latencyCount: 0,
+  }));
+
+  for (const row of rows) {
+    const t = new Date(row.at).getTime();
+    if (Number.isNaN(t)) continue;
+    const index = Math.floor((t - start) / bucketMs);
+    if (index < 0 || index >= slots) continue;
+    const bucket = buckets[index];
+    bucket.requests += 1;
+    bucket.cost += Number(row.cost_usd ?? 0);
+    const latency = Number(row.latency_ms ?? 0);
+    if (row.status === "success" && Number.isFinite(latency) && latency > 0) {
+      bucket.latencySum += latency;
+      bucket.latencyCount += 1;
+    }
+  }
+
+  return buckets.map((bucket, i) => {
+    const at = new Date(start + i * bucketMs);
+    const label = dateLabels
+      ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      : at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    const value =
+      metric === "spend"
+        ? bucket.cost
+        : metric === "latency"
+          ? bucket.latencyCount > 0
+            ? bucket.latencySum / bucket.latencyCount
+            : 0
+          : bucket.requests;
+    return {
+      label,
+      value,
+      title: `${at.toLocaleString()} · ${bucket.requests} requests · ${formatValue(value)}`,
+    };
+  });
+}
+
+/**
+ * Aggregates a set of rows the way /admin/stats would. Used for custom date ranges
+ * (the server window always ends "now") and for any page that only has raw rows.
+ */
+export function summarizeRows(rows: UsageRow[]): Stats {
+  const ok = rows.filter((r) => r.status === "success");
+  const prompt = rows.reduce((n, r) => n + Number(r.prompt_tokens ?? 0), 0);
+  const cached = rows.reduce((n, r) => n + Number(r.cached_input_tokens ?? 0), 0);
+  const latencies = ok
+    .map((r) => Number(r.latency_ms ?? 0))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  const percentile = (p: number) =>
+    latencies.length === 0
+      ? 0
+      : latencies[Math.min(latencies.length - 1, Math.ceil(p * latencies.length) - 1)];
+
+  const group = (key: (r: UsageRow) => string | null | undefined) => {
+    const map = new Map<string, { requests: number; tokens: number; cost: number }>();
+    for (const r of rows) {
+      const k = key(r);
+      if (!k) continue;
+      const row = map.get(k) ?? { requests: 0, tokens: 0, cost: 0 };
+      row.requests += 1;
+      row.tokens += Number(r.total_tokens ?? 0);
+      row.cost += Number(r.cost_usd ?? 0);
+      map.set(k, row);
+    }
+    return map;
+  };
+
+  const byProvider: Record<string, { requests: number; cost_usd: number }> = {};
+  group((r) => r.provider).forEach((value, key) => {
+    byProvider[key] = { requests: value.requests, cost_usd: value.cost };
+  });
+
+  return {
+    requests: rows.length,
+    cost_usd: rows.reduce((n, r) => n + Number(r.cost_usd ?? 0), 0),
+    total_tokens: rows.reduce((n, r) => n + Number(r.total_tokens ?? 0), 0),
+    cache: {
+      prompt_tokens: prompt,
+      cached_input_tokens: cached,
+      hit_ratio: prompt === 0 ? 0 : cached / prompt,
+      savings_usd: rows.reduce((n, r) => n + Number(r.cached_savings_usd ?? 0), 0),
+    },
+    latency_ms: { p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99) },
+    fallback_requests: rows.filter((r) => (r.attempts ?? 1) > 1).length,
+    by_provider: byProvider,
+    by_model: [...group((r) => r.model)].map(([model, value]) => ({
+      model,
+      requests: value.requests,
+      tokens: value.tokens,
+      cost_usd: value.cost,
+    })),
+  };
+}
+
+/**
+ * Projects the current calendar month's spend from a trailing window's daily rate.
+ * Returns null when the rate is not meaningful (no spend, or under a day of data).
+ */
+export function projectMonthEnd(costUsd: number, windowDays: number, now = new Date()): number | null {
+  if (!Number.isFinite(costUsd) || costUsd <= 0 || windowDays < 1) return null;
+  const dailyRate = costUsd / windowDays;
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return dailyRate * daysInMonth;
+}
+
+/** Fraction of a credit cap already spent, clamped to [0, 1]. Null when uncapped. */
+export function creditRatio(used: number | string | null | undefined, cap: number | string | null | undefined): number | null {
+  if (cap === null || cap === undefined || cap === "") return null;
+  const limit = Number(cap);
+  const spent = Number(used ?? 0);
+  if (!Number.isFinite(limit) || limit <= 0) return null;
+  return Math.min(1, Math.max(0, spent / limit));
+}
+
+/** "6 hours", "3 days" — for chart and data-age notes. */
+export function durationText(lengthMs: number): string {
+  if (lengthMs >= DAY && lengthMs % DAY === 0) {
+    const days = lengthMs / DAY;
+    return `${days} ${days === 1 ? "day" : "days"}`;
+  }
+  if (lengthMs >= 60 * 60 * 1000 && lengthMs % (60 * 60 * 1000) === 0) {
+    const hours = lengthMs / (60 * 60 * 1000);
+    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  }
+  const minutes = Math.max(1, Math.round(lengthMs / 60_000));
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}

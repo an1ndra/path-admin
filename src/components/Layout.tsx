@@ -3,34 +3,10 @@ import { useAuth } from "../auth";
 import { useI18n } from "../i18n";
 import { Login } from "../pages/Login";
 import { gatewayOrigin } from "../api";
+import { NAV } from "../nav";
+import { CommandPalette } from "./CommandPalette";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../styles/shell.css";
-
-const NAV: { label: string; items: { to: string; label: string }[] }[] = [
-  {
-    label: "Operate",
-    items: [
-      { to: "/", label: "Dashboard" },
-      { to: "/usage", label: "Usage" },
-      { to: "/end-users", label: "End users" },
-      { to: "/security", label: "Security" },
-      { to: "/audit", label: "Audit" },
-      { to: "/routes", label: "Routes" },
-      { to: "/keys", label: "Client keys" },
-    ],
-  },
-  {
-    label: "Configure",
-    items: [
-      { to: "/providers", label: "Providers" },
-      { to: "/ip-access", label: "IP access" },
-      { to: "/users", label: "Users" },
-      { to: "/configuration", label: "Configuration" },
-      { to: "/access", label: "Access" },
-      { to: "/settings", label: "Settings" },
-    ],
-  },
-];
 
 /** How this tab authenticated: the footer used to say "Admin token" even for a session. */
 function authLabel(mode: string): string {
@@ -44,6 +20,7 @@ export function Layout() {
   const { t, lang, setLang, languages } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -52,6 +29,18 @@ export function Layout() {
   useEffect(() => {
     if (menuOpen) wasOpen.current = true;
   }, [menuOpen]);
+
+  // ⌘K / Ctrl-K opens the palette from anywhere in the console.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Rotating or resizing past the drawer breakpoint must not leave an open drawer
   // rendered without its media-query styles (and with the page scroll locked).
@@ -133,6 +122,25 @@ export function Layout() {
           </div>
         </div>
 
+        <button
+          type="button"
+          className="shell-search"
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Search the console"
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+            <path
+              d="M10.5 10.5 14 14M11.5 6.75a4.75 4.75 0 1 1-9.5 0 4.75 4.75 0 0 1 9.5 0Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>Search…</span>
+          <kbd className="palette-kbd">⌘K</kbd>
+        </button>
+
         <nav className="shell-nav" aria-label="Primary">
           {NAV.map((group) => (
             <div className="shell-nav-group" key={group.label}>
@@ -180,6 +188,7 @@ export function Layout() {
               className="shell-lang"
               value={lang}
               aria-label={t("Language")}
+              title={lang === "en" ? undefined : "Navigation and headings are translated; some page text is English-only."}
               onChange={(e) => setLang(e.target.value as typeof lang)}
             >
               {languages.map((language) => (
@@ -280,6 +289,7 @@ export function Layout() {
               className="shell-lang"
               value={lang}
               aria-label={t("Language")}
+              title={lang === "en" ? undefined : "Navigation and headings are translated; some page text is English-only."}
               onChange={(e) => setLang(e.target.value as typeof lang)}
             >
               {languages.map((language) => (
@@ -312,6 +322,8 @@ export function Layout() {
       <main className="content" id="main-content" tabIndex={-1} ref={mainRef}>
         <Outlet />
       </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

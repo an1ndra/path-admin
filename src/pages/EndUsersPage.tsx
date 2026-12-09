@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
@@ -21,27 +22,61 @@ export function EndUsersPage() {
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
   const [target, setTarget] = useState<EndUserRow | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const rows = endUsers.data ?? [];
 
+  function toggleOne(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const blockable = rows.filter((row) => !row.blocked);
+  const allSelected = blockable.length > 0 && blockable.every((row) => selected.has(row.end_user));
+  function toggleAll() {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (allSelected) blockable.forEach((row) => next.delete(row.end_user));
+      else blockable.forEach((row) => next.add(row.end_user));
+      return next;
+    });
+  }
+
   async function block() {
-    if (!target) return;
+    const ids = target ? [target.end_user] : [...selected];
+    if (ids.length === 0) return;
     setBusy(true);
     setNote(null);
+    let failed = 0;
     try {
-      await send("POST", "/admin/end-users/block", {
-        end_user: target.end_user,
-        reason: reason.trim() || null,
-      });
-      setNote(`${target.end_user} blocked. Its requests now fail with end_user_blocked.`);
+      for (const id of ids) {
+        try {
+          await send("POST", "/admin/end-users/block", {
+            end_user: id,
+            reason: reason.trim() || null,
+          });
+        } catch {
+          failed += 1;
+        }
+      }
+      setNote(
+        failed === 0
+          ? `${ids.length === 1 ? ids[0] : `${ids.length} end users`} blocked. Their requests now fail with end_user_blocked.`
+          : `Blocked ${ids.length - failed} of ${ids.length}; ${failed} failed.`,
+      );
       setTarget(null);
+      setBulkOpen(false);
+      setSelected(new Set());
       setReason("");
       await endUsers.reload();
-    } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not block the end user.");
     } finally {
       setBusy(false);
     }
@@ -74,13 +109,35 @@ export function EndUsersPage() {
       ) : null}
       {note ? <p className="note">{note}</p> : null}
 
+      {selected.size > 0 ? (
+        <div className="sel-bar" role="status">
+          <span className="sel-count">{selected.size} selected</span>
+          <button type="button" className="ghost small" onClick={() => setSelected(new Set())}>
+            Clear selection
+          </button>
+          <span className="sel-spacer" />
+          {canWrite ? (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                setReason("");
+                setBulkOpen(true);
+              }}
+            >
+              Block selected
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <Panel
         title={t("Attributed end users")}
         hint={`${rows.length} shown · newest spend first`}
         actions={endUsers.loading && endUsers.data ? <Updating label="Refreshing end users…" /> : undefined}
       >
         {endUsers.loading && !endUsers.data ? (
-          <SkeletonTable rows={6} columns={6} />
+          <SkeletonTable rows={6} columns={8} />
         ) : endUsers.error ? (
           <ErrorNote error={endUsers.error} />
         ) : rows.length === 0 ? (
@@ -92,6 +149,15 @@ export function EndUsersPage() {
           <table>
             <thead>
               <tr>
+                <th className="row-check">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    disabled={blockable.length === 0}
+                    aria-label="Select all unblocked end users"
+                  />
+                </th>
                 <th>End user</th>
                 <th className="right">Requests</th>
                 <th className="right">Tokens</th>
@@ -103,8 +169,21 @@ export function EndUsersPage() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.end_user}>
-                  <td className="mono">{row.end_user}</td>
+                <tr key={row.end_user} className={selected.has(row.end_user) ? "is-selected" : undefined}>
+                  <td className="row-check">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(row.end_user)}
+                      onChange={() => toggleOne(row.end_user)}
+                      disabled={row.blocked}
+                      aria-label={`Select ${row.end_user}`}
+                    />
+                  </td>
+                  <td className="mono">
+                    <Link to="/usage" search={{ endUser: row.end_user }} className="link">
+                      {row.end_user}
+                    </Link>
+                  </td>
                   <td className="right">{num(row.requests)}</td>
                   <td className="right">{num(row.total_tokens)}</td>
                   <td className="right">{usd(row.cost_usd)}</td>
@@ -145,22 +224,44 @@ export function EndUsersPage() {
         )}
       </Panel>
 
-      {target ? (
+      {target || bulkOpen ? (
         <Dialog
-          title="Block end user"
-          lede={`Requests carrying end_user "${target.end_user}" will be refused before reaching a provider. Usage already stored is kept.`}
-          onClose={() => setTarget(null)}
+          title={bulkOpen ? `Block ${selected.size} end users` : "Block end user"}
+          lede={
+            bulkOpen
+              ? "Requests carrying any of the selected end_user ids will be refused before reaching a provider. Usage already stored is kept."
+              : `Requests carrying end_user "${target?.end_user}" will be refused before reaching a provider. Usage already stored is kept.`
+          }
+          onClose={() => {
+            setTarget(null);
+            setBulkOpen(false);
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             void block();
           }}
-          summary={reason.trim() ? `Block ${target.end_user} · ${reason.trim()}` : `Block ${target.end_user}`}
+          summary={
+            bulkOpen
+              ? `Block ${selected.size} end users${reason.trim() ? ` · ${reason.trim()}` : ""}`
+              : reason.trim()
+                ? `Block ${target?.end_user} · ${reason.trim()}`
+                : `Block ${target?.end_user}`
+          }
           error={null}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setTarget(null)}>Cancel</button>
+              <button
+                type="button"
+                className="dlg-secondary"
+                onClick={() => {
+                  setTarget(null);
+                  setBulkOpen(false);
+                }}
+              >
+                Cancel
+              </button>
               <button type="submit" className="dlg-primary" disabled={busy}>
-                {busy ? "Blocking…" : "Block end user"}
+                {busy ? "Blocking…" : bulkOpen ? `Block ${selected.size}` : "Block end user"}
               </button>
             </>
           }

@@ -153,11 +153,16 @@ export function clearToken(): void {
   import("./capabilities").then((m) => m.resetCapabilities()).catch(() => {});
 }
 
-export async function api<T>(path: string): Promise<T> {
+export interface RequestOptions {
+  /** Lets a hook cancel a request whose result is no longer wanted (see useAsync). */
+  signal?: AbortSignal;
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const url = `${BASE}${path}`;
   let response: Response;
   try {
-    response = await fetch(url, { headers: authHeaders() });
+    response = await fetch(url, { headers: authHeaders(), signal: options.signal });
   } catch (e) {
     throw new ApiError(networkHint(e, url), { status: 0, url });
   }

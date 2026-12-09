@@ -1,43 +1,73 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { api, download } from "../api";
 import { useAsync } from "../useAsync";
+import { useDebounced } from "../hooks";
 import { useI18n } from "../i18n";
 import { ms, num, usd, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import type { KeyRow, UsagePage as UsagePageData } from "../types";
+import type { UsageSearch } from "../lib/search";
 
 const RANGES = ["1h", "24h", "48h", "3d", "7d", "30d"];
 
 /**
  * The full usage browser. The dashboard shows a slice; this page pages through the
  * stored rows and exports exactly the filtered set as CSV.
+ *
+ * Filters live in the URL, so "failed calls for key 7" is a link someone can paste
+ * into a ticket, and the browser's back button undoes a filter change.
  */
 export function UsagePage() {
   const { t } = useI18n();
-  const [range, setRange] = useState("24h");
-  const [keyId, setKeyId] = useState("");
-  const [endUser, setEndUser] = useState("");
-  const [page, setPage] = useState(0);
-  const [note, setNote] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as UsageSearch;
+
+  const range = search.window ?? "24h";
+  const keyId = search.keyId ?? "";
+  const endUser = search.endUser ?? "";
+  const page = search.page ?? 0;
   const limit = 50;
 
-  const keys = useAsync(() => api<KeyRow[]>("/admin/keys"), [], "admin:keys");
+  // The text box is local and debounced; the URL is written once the typing settles.
+  const [endUserDraft, setEndUserDraft] = useState(endUser);
+  const debouncedEndUser = useDebounced(endUserDraft, 350);
+  const [note, setNote] = useState<string | null>(null);
 
-  const params = new URLSearchParams({ window: range, limit: String(limit), page: String(page) });
-  if (keyId) params.set("keyId", keyId);
-  if (endUser.trim()) params.set("endUser", endUser.trim());
-  const query = params.toString();
-  const usage = useAsync(
-    () => api<UsagePageData>(`/admin/usage?${query}`),
-    [query],
-    `admin:usage:${query}`,
-  );
-
-  function change(setter: (value: string) => void, value: string) {
-    setter(value);
-    setPage(0);
+  function update(patch: Partial<UsageSearch>) {
+    const merged = { window: range, keyId, endUser, ...patch };
+    const params = new URLSearchParams();
+    if (merged.window && merged.window !== "24h") params.set("window", merged.window);
+    if (merged.keyId) params.set("keyId", merged.keyId);
+    if (merged.endUser) params.set("endUser", merged.endUser);
+    const nextPage = patch.page ?? 0;
+    if (nextPage > 0) params.set("page", String(nextPage));
+    const query = params.toString();
+    navigate({ href: query ? `/usage?${query}` : "/usage" });
   }
+
+  // Keep the box in sync when the URL changes underneath us (back button, a link).
+  useEffect(() => {
+    setEndUserDraft(endUser);
+  }, [endUser]);
+
+  useEffect(() => {
+    if (debouncedEndUser !== endUser) update({ endUser: debouncedEndUser, page: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedEndUser]);
+
+  const keys = useAsync((signal) => api<KeyRow[]>("/admin/keys", { signal }), [], "admin:keys");
+
+  const query = new URLSearchParams({ window: range, limit: String(limit), page: String(page) });
+  if (keyId) query.set("keyId", keyId);
+  if (endUser.trim()) query.set("endUser", endUser.trim());
+  const queryString = query.toString();
+  const usage = useAsync(
+    (signal) => api<UsagePageData>(`/admin/usage?${queryString}`, { signal }),
+    [queryString],
+    `admin:usage:${queryString}`,
+  );
 
   async function exportCsv() {
     setNote(null);
@@ -59,6 +89,7 @@ export function UsagePage() {
   const paged = data != null && typeof data.total === "number";
   const total = paged ? (data?.total ?? rows.length) : rows.length;
   const hasMore = paged ? (data?.has_more ?? false) : false;
+  const filtered = Boolean(keyId || endUser.trim() || range !== "24h");
 
   return (
     <>
@@ -70,13 +101,18 @@ export function UsagePage() {
             through the result or export exactly that set.
           </p>
         </div>
+        {filtered ? (
+          <button type="button" className="ghost" onClick={() => navigate({ href: "/usage" })}>
+            Clear filters
+          </button>
+        ) : null}
       </header>
       {note ? <p className="note">{note}</p> : null}
 
       <div className="page-toolbar">
         <label>
           Window
-          <select value={range} onChange={(e) => change(setRange, e.target.value)}>
+          <select value={range} onChange={(e) => update({ window: e.target.value, page: 0 })}>
             {RANGES.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
@@ -84,7 +120,7 @@ export function UsagePage() {
         </label>
         <label>
           Client key
-          <select value={keyId} onChange={(e) => change(setKeyId, e.target.value)}>
+          <select value={keyId} onChange={(e) => update({ keyId: e.target.value, page: 0 })}>
             <option value="">all keys</option>
             {(keys.data ?? []).map((k) => (
               <option key={k.id} value={String(k.id)}>{k.name}</option>
@@ -95,9 +131,9 @@ export function UsagePage() {
           End user
           <input
             type="search"
-            value={endUser}
+            value={endUserDraft}
             placeholder="end_user id"
-            onChange={(e) => change(setEndUser, e.target.value)}
+            onChange={(e) => setEndUserDraft(e.target.value)}
           />
         </label>
       </div>
@@ -143,7 +179,15 @@ export function UsagePage() {
                   <tr key={row.id}>
                     <td className="muted" title={row.at}>{when(row.at)}</td>
                     <td>{row.key_name ?? row.key_id ?? "—"}</td>
-                    <td className="muted">{row.end_user ?? "—"}</td>
+                    <td className="muted">
+                      {row.end_user ? (
+                        <a className="link" href={`/usage?endUser=${encodeURIComponent(row.end_user)}`}>
+                          {row.end_user}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="mono">{row.model ?? "—"}</td>
                     <td className="muted">{row.provider ?? "—"}</td>
                     <td className="right">{num(row.total_tokens)}</td>
@@ -169,7 +213,7 @@ export function UsagePage() {
                 type="button"
                 className="ghost"
                 disabled={!paged || page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => update({ page: Math.max(0, page - 1) })}
               >
                 Previous
               </button>
@@ -177,7 +221,7 @@ export function UsagePage() {
                 type="button"
                 className="ghost"
                 disabled={!hasMore}
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => update({ page: page + 1 })}
               >
                 Next
               </button>
