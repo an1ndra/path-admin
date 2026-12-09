@@ -11,6 +11,19 @@ export interface Bucket {
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
+ * The start of the first bar for a chart anchored on `now`.
+ *
+ * The newest slot has to be the bucket that *contains* now, so step back `slots - 1`
+ * buckets, not `slots`: truncating to the bucket grid already lands on the current
+ * bucket's start, and subtracting a full `slots` window pushes that bucket — the one the
+ * operator is watching — just past the end, leaving a chart of 24 zero bars right after a
+ * burst of traffic.
+ */
+export function chartStartFor(now: number, bucketMs: number, slots: number): number {
+  return Math.floor(now / bucketMs) * bucketMs - bucketMs * (slots - 1);
+}
+
+/**
  * Buckets stored usage rows into a fixed number of bars. Kept pure and outside the
  * component so the window maths (the part that is easy to get subtly wrong) can be
  * tested without a browser.

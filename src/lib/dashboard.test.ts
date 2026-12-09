@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSeries, creditRatio, durationText, projectMonthEnd, summarizeRows } from "./dashboard";
+import { buildSeries, chartStartFor, creditRatio, durationText, projectMonthEnd, summarizeRows } from "./dashboard";
 import type { UsageRow } from "../types";
 
 function row(overrides: Partial<UsageRow> = {}): UsageRow {
@@ -86,6 +86,46 @@ describe("buildSeries", () => {
         formatValue: String,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("chartStartFor", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("ends the window on the bucket that contains now", () => {
+    // 03:47 local: the last of 24 hourly bars must be the 03:00-04:00 one.
+    const now = Date.parse("2026-01-01T03:47:00Z");
+    const start = chartStartFor(now, HOUR, 24);
+    expect(new Date(start).toISOString()).toBe("2025-12-31T04:00:00.000Z");
+    expect(start + 23 * HOUR).toBeLessThanOrEqual(now);
+    expect(now).toBeLessThan(start + 24 * HOUR);
+  });
+
+  it("keeps traffic from this minute on the chart", () => {
+    const now = Date.parse("2026-01-01T03:47:00Z");
+    const series = buildSeries([row({ at: "2026-01-01T03:45:00Z" })], {
+      start: chartStartFor(now, HOUR, 24),
+      bucketMs: HOUR,
+      slots: 24,
+      dateLabels: false,
+      metric: "requests",
+      formatValue: String,
+    });
+    expect(series[23].value).toBe(1);
+    expect(series.slice(0, 23).every((bucket) => bucket.value === 0)).toBe(true);
+  });
+
+  it("drops a row from before the window", () => {
+    const now = Date.parse("2026-01-01T03:47:00Z");
+    const series = buildSeries([row({ at: "2025-12-31T03:00:00Z" })], {
+      start: chartStartFor(now, HOUR, 24),
+      bucketMs: HOUR,
+      slots: 24,
+      dateLabels: false,
+      metric: "requests",
+      formatValue: String,
+    });
+    expect(series.every((bucket) => bucket.value === 0)).toBe(true);
   });
 });
 

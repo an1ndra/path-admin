@@ -4,7 +4,7 @@ import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { usePolling } from "../hooks";
 import { clock, ms, num, usd, when } from "../format";
-import { buildSeries, durationText, projectMonthEnd, summarizeRows, type ChartMetric } from "../lib/dashboard";
+import { buildSeries, chartStartFor, durationText, projectMonthEnd, summarizeRows, type ChartMetric } from "../lib/dashboard";
 import { dashboardHref, type DashboardSearch } from "../lib/search";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { Bars, Ranked, Spark, type Bar } from "../components/chart";
@@ -277,7 +277,7 @@ export function Dashboard() {
 
   const chartStart = custom
     ? new Date(`${from}T00:00:00`).getTime()
-    : Math.floor(Date.now() / bucketMs) * bucketMs - bucketMs * SLOTS;
+    : chartStartFor(Date.now(), bucketMs, SLOTS);
 
   const buckets: Bar[] = useMemo(() => {
     if (rows.length === 0) return [];
