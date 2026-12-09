@@ -75,15 +75,18 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
   const [modelList, setModelList] = useState<ProviderModelList | null>(null);
   const [listState, setListState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [listError, setListError] = useState<string | null>(null);
+  const [customUpstream, setCustomUpstream] = useState(false);
 
   /**
-   * The provider's own model list, fetched when one is chosen. It is a convenience, never
-   * a gate: the field stays free text, so Azure deployment names and Vertex ids still work
-   * when the provider publishes no list.
+   * The provider's own model list, fetched when one is chosen. It drives the dropdown,
+   * but it is never a gate: "Other" switches to free text, which is the only way to name
+   * an Azure deployment or a Vertex model, and it is what remains when the provider
+   * publishes no list.
    */
   useEffect(() => {
     setModelList(null);
     setListError(null);
+    setCustomUpstream(false);
     if (!values.providerId) {
       setListState("idle");
       return;
@@ -119,22 +122,29 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
   const ready = Boolean(values.publicModel.trim() && values.providerId && values.upstream.trim());
   const provider = providers.find((p) => String(p.id) === values.providerId);
   const suggestions = (modelList?.models ?? []).filter((m) => m.chat);
+  const current = values.upstream.trim();
+  // A typed id that is not in the list keeps the free-text field, so switching provider
+  // never silently blanks a value the operator already entered.
+  const picker =
+    suggestions.length > 0 &&
+    !customUpstream &&
+    (current === "" || suggestions.some((m) => m.id === current));
+
   let upstreamHint = "the id the provider expects";
   if (listState === "loading") {
     upstreamHint = "reading the provider’s model list…";
   } else if (listState === "error") {
-    upstreamHint = listError ?? "The provider’s model list is unavailable; type the id.";
+    upstreamHint = "Could not read this provider’s model list — type the id below.";
   } else if (listState === "ready" && modelList) {
     if (suggestions.length === 0) {
       upstreamHint =
         modelList.note ?? "The provider listed no chat models — type the id it expects.";
+    } else if (picker) {
+      upstreamHint = modelList.note
+        ? modelList.note
+        : `${suggestions.length} ${suggestions.length === 1 ? "model" : "models"} from ${provider?.slug ?? "the provider"}`;
     } else {
-      upstreamHint = [
-        modelList.note,
-        `${suggestions.length} ${suggestions.length === 1 ? "model" : "models"} available — start typing, or press ↓`,
-      ]
-        .filter(Boolean)
-        .join(" ");
+      upstreamHint = `Type the id ${provider?.slug ?? "the provider"} expects`;
     }
   }
   const priority = values.priority.trim() || "100";
@@ -274,33 +284,62 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
             <label htmlFor="route-upstream">
               Upstream model <em>*</em>
             </label>
-            <input
-              id="route-upstream"
-              className="dlg-input"
-              value={values.upstream}
-              placeholder="gpt-4o-mini"
-              list={suggestions.length > 0 ? "route-upstream-options" : undefined}
-              aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
-              aria-invalid={errors.upstream ? true : undefined}
-              onChange={(e) => set("upstream", e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-            {suggestions.length > 0 && (
-              <datalist id="route-upstream-options">
+            {picker ? (
+              <select
+                id="route-upstream"
+                className="dlg-input"
+                value={current}
+                aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
+                aria-invalid={errors.upstream ? true : undefined}
+                onChange={(e) => {
+                  if (e.target.value === "__custom") {
+                    setCustomUpstream(true);
+                    return;
+                  }
+                  set("upstream", e.target.value);
+                }}
+              >
+                <option value="">Select a model…</option>
                 {suggestions.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.routed ? `${m.id} · routed` : m.id}
+                    {m.routed ? `${m.id} · already routed` : m.id}
                   </option>
                 ))}
-              </datalist>
+                <option value="__custom">Other — type the id…</option>
+              </select>
+            ) : (
+              <input
+                id="route-upstream"
+                className="dlg-input"
+                value={values.upstream}
+                placeholder="gpt-4o-mini"
+                aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
+                aria-invalid={errors.upstream ? true : undefined}
+                onChange={(e) => set("upstream", e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
             )}
             {errors.upstream ? (
               <small className="fld-error" id="route-upstream-error" role="alert">
                 {errors.upstream}
               </small>
             ) : (
-              <small id="route-upstream-hint">{upstreamHint}</small>
+              <small id="route-upstream-hint" title={listState === "error" ? listError ?? undefined : undefined}>
+                {upstreamHint}
+                {customUpstream && suggestions.length > 0 ? (
+                  <>
+                    {" · "}
+                    <button
+                      type="button"
+                      className="dlg-linkbutton"
+                      onClick={() => setCustomUpstream(false)}
+                    >
+                      pick from list
+                    </button>
+                  </>
+                ) : null}
+              </small>
             )}
           </div>
         </div>

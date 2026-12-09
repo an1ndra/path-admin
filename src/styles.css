@@ -634,6 +634,12 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 
 .dlg-field small { font-size: 10.5px; line-height: 1.35; color: var(--d-faint); min-height: 14px; }
 .dlg-field .dlg-error { color: var(--d-required); }
+.dlg-field .dlg-linkbutton {
+  background: none; border: 0; padding: 0; font: inherit; font-size: inherit;
+  color: var(--d-accent); text-decoration: underline; cursor: pointer;
+}
+.dlg-field .dlg-linkbutton:hover { color: var(--d-text); }
+.dlg-field .dlg-linkbutton:focus-visible { outline: 1px solid var(--d-accent); outline-offset: 1px; }
 
 .dlg-number { position: relative; display: block; }
 .dlg-number .dlg-input { padding-right: 62px; text-align: right; }
