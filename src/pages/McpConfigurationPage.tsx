@@ -63,8 +63,9 @@ export function McpConfigurationPage() {
         <div className="page-head-titles">
           <h1>{t("MCP configuration")}</h1>
           <p className="page-sub">
-            Settings for connected MCP servers and the catalogue they are installed from. The
-            day-to-day list lives under MCP servers; usage charts under Analytics.
+            {t(
+              "Settings for connected MCP servers and the catalogue they are installed from. The day-to-day list lives under MCP servers; usage charts under Analytics.",
+            )}
           </p>
         </div>
       </div>

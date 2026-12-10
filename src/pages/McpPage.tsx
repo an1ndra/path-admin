@@ -156,9 +156,9 @@ export function McpPage() {
         <div className="page-head-titles">
           <h1>{t("MCP servers")}</h1>
           <p className="page-sub">
-            Remote MCP servers connected once and shared with every client key. Path holds the
-            vendor token; users call <span className="mono">/mcp</span> with their own key and
-            only see the tools they are allowed.
+            {t(
+              "Remote MCP servers connected once and shared with every client key. Path holds the vendor token; users call /mcp with their own key and only see the tools they are allowed.",
+            )}
           </p>
         </div>
         <button

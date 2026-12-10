@@ -72,8 +72,9 @@ export function McpAnalyticsPage() {
         <div className="page-head-titles">
           <h1>{t("MCP analytics")}</h1>
           <p className="page-sub">
-            Every tool call through the gateway, bucketed over time. Probes are not recorded as
-            calls, so a server nobody has called yet still shows an empty chart.
+            {t(
+              "Every tool call through the gateway, bucketed over time. Probes are not recorded as calls, so a server nobody has called yet still shows an empty chart.",
+            )}
           </p>
         </div>
         <div className="dashboard-controls">
@@ -271,13 +272,13 @@ export function McpAnalyticsPage() {
                 },
               ]}
               label={`Requests and errors over time, ${windowPreset}`}
-              emptyHint="No MCP calls in this window yet."
+              emptyHint={t("No MCP calls in this window yet.")}
             />
           ) : view === "line" ? (
             <Line
               data={bars}
               label={`${metric} over time, ${windowPreset}`}
-              emptyHint="No MCP calls in this window yet."
+              emptyHint={t("No MCP calls in this window yet.")}
             />
           ) : (
           <Bars
@@ -289,7 +290,7 @@ export function McpAnalyticsPage() {
                   ? (v) => `${num(v)} errors`
                   : (v) => `${num(v)} calls`
             }
-            emptyHint="No MCP calls in this window yet."
+            emptyHint={t("No MCP calls in this window yet.")}
           />
           )
         )}
@@ -311,7 +312,7 @@ export function McpAnalyticsPage() {
             format={(v) => num(v)}
           />
         ) : (
-          <Empty>Nothing called yet.</Empty>
+          <Empty>{t("Nothing called yet.")}</Empty>
         )}
       </Panel>
 
@@ -326,7 +327,7 @@ export function McpAnalyticsPage() {
             format={(v) => num(v)}
           />
         ) : (
-          <Empty>Nothing called yet.</Empty>
+          <Empty>{t("Nothing called yet.")}</Empty>
         )}
       </Panel>
 
@@ -340,7 +341,7 @@ export function McpAnalyticsPage() {
             Recent calls are unavailable ({calls.error}).
           </p>
         ) : (calls.data?.data ?? []).length === 0 ? (
-          <Empty>No tool calls yet.</Empty>
+          <Empty>{t("No tool calls yet.")}</Empty>
         ) : (
           <table>
             <thead>

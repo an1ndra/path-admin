@@ -223,7 +223,6 @@ export function ConfigurationPage() {
     promptForm.reset({
       text: currentPrompt?.text ?? "",
       hi: currentPrompt?.translations?.hi ?? "",
-      bn: currentPrompt?.translations?.bn ?? "",
       zh: currentPrompt?.translations?.zh ?? "",
       ko: currentPrompt?.translations?.ko ?? "",
       ja: currentPrompt?.translations?.ja ?? "",
@@ -349,16 +348,6 @@ export function ConfigurationPage() {
       rows: 8,
       mono: true,
       placeholder: "Accept-Language: hi requests receive this text; blank falls back to the default.",
-      hint: "Selected by Accept-Language; blank means use the default prompt",
-    },
-    {
-      name: "bn",
-      label: "Bengali (bn)",
-      type: "textarea",
-      wide: true,
-      rows: 8,
-      mono: true,
-      placeholder: "Accept-Language: bn requests receive this text; blank falls back to the default.",
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
