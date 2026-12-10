@@ -57,8 +57,9 @@ export function RoutesPage() {
         <div className="page-head-titles">
           <h1>{t("Routes")}</h1>
           <p className="page-sub">
-            A route maps a public model name to one upstream provider, with its own price,
-            cache and failover strategy. Disable a route to pull it from traffic without deleting it.
+            {t(
+              "A route maps a public model name to one upstream provider, with its own price, cache and failover strategy. Disable a route to pull it from traffic without deleting it.",
+            )}
           </p>
         </div>
         <button
@@ -225,7 +226,7 @@ export function RoutesPage() {
           confirmLabel={t("Delete route")}
           busy={deleteBusy}
           error={deleteError}
-          summary={`${pendingDelete.public_model_id} → ${pendingDelete.provider} will be removed.`}
+          summary={t("{public} → {provider} will be removed.", { public: pendingDelete.public_model_id, provider: pendingDelete.provider })}
           onConfirm={() => void remove(pendingDelete)}
           onClose={() => {
             if (!deleteBusy) setPendingDelete(null);

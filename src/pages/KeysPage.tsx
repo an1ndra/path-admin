@@ -230,7 +230,7 @@ export function KeysPage() {
       setNote(
         failed.length === 0
           ? `${targets.length} key${targets.length === 1 ? "" : "s"} revoked.`
-          : `Revoked ${targets.length - failed.length} of ${targets.length}. ${failed.length} failed.`,
+          : t("Revoked {done} of {total}. {failed} failed.", { done: targets.length - failed.length, total: targets.length, failed: failed.length }),
       );
       if (failed.length > 0) setRevokeError(failed.join("\n"));
       else {
@@ -373,7 +373,7 @@ export function KeysPage() {
           >
             <option value="all">All ({allRows.length})</option>
             <option value="active">Active ({allRows.filter((k) => k.enabled).length})</option>
-            <option value="revoked">Revoked ({allRows.filter((k) => !k.enabled).length})</option>
+            <option value="revoked">{t("Revoked ({count})", { count: allRows.filter((k) => !k.enabled).length })}</option>
           </select>
         </label>
       </div>

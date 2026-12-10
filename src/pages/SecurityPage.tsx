@@ -76,7 +76,7 @@ export function SecurityPage() {
 
       <Panel
         title={t("Recent API calls")}
-        hint={`${rows.length} shown · last 24h`}
+        hint={t("{count} shown · last 24h", { count: rows.length })}
         actions={usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {usage.loading && !usage.data ? (

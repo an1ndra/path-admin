@@ -1,3 +1,4 @@
+import { translate } from "../i18n";
 import type { Stats, UsageRow } from "../types";
 
 export type ChartMetric = "requests" | "spend" | "latency";
@@ -87,7 +88,7 @@ export function buildSeries(
     return {
       label,
       value,
-      title: `${at.toLocaleString()} · ${bucket.requests} requests · ${formatValue(value)}`,
+      title: `${at.toLocaleString()} · ${bucket.requests} ${translate("requests")} · ${formatValue(value)}`,
     };
   });
 }

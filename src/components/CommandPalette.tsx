@@ -110,7 +110,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             id: `enduser:${endUser.end_user}`,
             group: t("End users"),
             label: endUser.end_user,
-            hint: `${num(endUser.requests)} calls · ${usd(endUser.cost_usd)}${endUser.blocked ? " · blocked" : ""}`,
+            hint: t("{count} calls · {cost}{blocked}", { count: num(endUser.requests), cost: usd(endUser.cost_usd), blocked: endUser.blocked ? ` · ${t("blocked")}` : "" }),
             href: `/usage?endUser=${encodeURIComponent(endUser.end_user)}`,
           });
         }

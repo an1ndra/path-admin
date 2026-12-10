@@ -58,7 +58,7 @@ function mailSections(current: MailSettings | null | undefined): {
       type: "number",
       inputMode: "numeric",
       placeholder: "587",
-      hint: current?.port ? `stored: ${current.port}` : "blank uses 587",
+      hint: current?.port ? translate("stored: {value}", { value: current.port }) : "blank uses 587",
     },
     {
       name: "username",
@@ -81,7 +81,7 @@ function mailSections(current: MailSettings | null | undefined): {
       label: "From address",
       type: "email",
       placeholder: "path@example.com",
-      hint: current?.from ? `stored: ${current.from}` : "sender shown in the inbox",
+      hint: current?.from ? translate("stored: {value}", { value: current.from }) : "sender shown in the inbox",
     },
     {
       name: "to",
@@ -407,7 +407,7 @@ export function ConfigurationPage() {
       <span className={`dlg-flag${promptEnabled ? "" : " quiet"}`}>
         {promptEnabled ? "on" : "off"}
       </span>
-      {`${promptDraft.length}/${promptMax} characters`}
+      {t("{count}/{max} characters", { count: promptDraft.length, max: promptMax })}
     </>
   );
   const promptPreview = currentPrompt?.text
@@ -508,13 +508,15 @@ export function ConfigurationPage() {
             <p className="config-status muted">
               {currentPrompt?.enabled ? (
                 <>
-                  <Badge tone="good">on</Badge>
+                  <Badge tone="good">{t("on")}</Badge>
                   <span>
-                    {currentPrompt.text.length.toLocaleString()} characters · ~
-                    {Math.ceil(currentPrompt.text.length / 4).toLocaleString()} tokens
+                    {t("{count} characters · ~{tokens} tokens", {
+                      count: currentPrompt.text.length.toLocaleString(),
+                      tokens: Math.ceil(currentPrompt.text.length / 4).toLocaleString(),
+                    })}
                   </span>
                   {currentPrompt?.updated_at ? (
-                    <span>· updated {when(currentPrompt.updated_at)}</span>
+                    <span>· {t("updated {when}", { when: when(currentPrompt.updated_at) })}</span>
                   ) : null}
                 </>
               ) : (
@@ -630,6 +632,7 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
+        className="config-wide"
         title={t("Gateway")}
         hint={t("read-only — set by environment")}
         actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
@@ -794,8 +797,11 @@ export function ConfigurationPage() {
                 Download
               </button>
               <span className={`prompt-count ${promptCountTone}`}>
-                {promptDraft.length.toLocaleString()} / {promptMax.toLocaleString()} chars · ~
-                {promptTokens.toLocaleString()} tokens
+                {t("{count}/{max} chars · ~{tokens} tokens", {
+                  count: promptDraft.length.toLocaleString(),
+                  max: promptMax.toLocaleString(),
+                  tokens: promptTokens.toLocaleString(),
+                })}
               </span>
               <input
                 ref={promptFile}

@@ -469,7 +469,11 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
    actions in the panel headers, and gateway switches as label/value rows
    instead of tiles that wrap mid-row. */
 
-.config-stack { max-width: 940px; }
+.config-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.config-stack > .note, .config-stack > .page-head { grid-column: 1 / -1; }
+.config-stack .panel { margin-bottom: 0; }
+.config-stack .config-wide { grid-column: 1 / -1; }
+@media (max-width: 1024px) { .config-stack { grid-template-columns: 1fr; } }
 .config-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 .config-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
@@ -482,7 +486,7 @@ button.primary.small { padding: 4px 10px; font-size: 12px; }
 .config-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: none; }
 .config-facts dd { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; text-align: right; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .config-facts { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .config-facts { grid-template-columns: 1fr; } }
 
 /* --- add-model dialog ---------------------------------------------------
    Self-contained tokens: the dialog follows the design spec exactly without

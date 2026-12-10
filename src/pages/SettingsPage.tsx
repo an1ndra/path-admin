@@ -193,7 +193,7 @@ export function SettingsPage() {
                   aria-pressed={themeMode === value}
                   onClick={() => setThemeMode(value)}
                 >
-                  {value === "system" ? `System · ${resolved}` : value[0].toUpperCase() + value.slice(1)}
+                  {value === "system" ? t("System · {theme}", { theme: t(resolved) }) : value[0].toUpperCase() + value.slice(1)}
                 </button>
               ))}
             </div>

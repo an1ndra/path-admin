@@ -141,8 +141,9 @@ export function UsersPage() {
         <div className="page-head-titles">
           <h1>{t("Users")}</h1>
           <p className="page-sub">
-            Console accounts. Password and GitHub logins both produce a session; roles decide
-            whether the account can change configuration.
+            {t(
+              "Console accounts. Password and GitHub logins both produce a session; roles decide whether the account can change configuration.",
+            )}
           </p>
         </div>
         <button type="button" className="primary" onClick={() => setCreating(true)} disabled={!canWrite}>
@@ -154,7 +155,7 @@ export function UsersPage() {
 
       <Panel
         title={t("Console users")}
-        hint={`${rows.length} account${rows.length === 1 ? "" : "s"}`}
+        hint={rows.length === 1 ? t("{count} account", { count: rows.length }) : t("{count} accounts", { count: rows.length })}
         actions={users.loading && users.data ? <Updating label={t("Refreshing users…")} /> : undefined}
       >
         {users.loading && !users.data ? (
@@ -211,7 +212,7 @@ export function UsersPage() {
       {creating ? (
         <Dialog
           title={t("Create user")}
-          lede="A password account. GitHub accounts are created automatically for allowlisted logins."
+          lede={t("A password account. GitHub accounts are created automatically for allowlisted logins.")}
           onClose={() => setCreating(false)}
           onSubmit={(event) => { event.preventDefault(); void create(); }}
           summary={createForm.values.username ? `${createForm.values.username} · ${createForm.values.role}` : t("Enter a username")}
@@ -256,12 +257,12 @@ export function UsersPage() {
       {pendingDelete ? (
         <ConfirmDialog
           title={t("Delete user “{username}”?", { username: pendingDelete.username })}
-          lede="Their sessions end immediately and the account cannot sign in again. Configured IP rules and client keys are unaffected."
+          lede={t("Their sessions end immediately and the account cannot sign in again. Configured IP rules and client keys are unaffected.")}
           confirmLabel={t("Delete user")}
           requireText={pendingDelete.username}
           busy={deleteBusy}
           error={deleteError}
-          summary={`${pendingDelete.username} (${pendingDelete.role}) will be removed.`}
+          summary={t("{name} ({role}) will be removed.", { name: pendingDelete.username, role: pendingDelete.role })}
           onConfirm={() => void remove(pendingDelete)}
           onClose={() => {
             if (!deleteBusy) setPendingDelete(null);
