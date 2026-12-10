@@ -170,16 +170,32 @@ export function creditRatio(used: number | string | null | undefined, cap: numbe
   return Math.min(1, Math.max(0, spent / limit));
 }
 
+/** Unit words per language; this module has no hook, so read the stored choice. */
+const DURATION_WORDS: Record<string, { minute: string; minutes: string; hour: string; hours: string; day: string; days: string }> = {
+  en: { minute: "minute", minutes: "minutes", hour: "hour", hours: "hours", day: "day", days: "days" },
+  hi: { minute: "मिनट", minutes: "मिनट", hour: "घंटा", hours: "घंटे", day: "दिन", days: "दिन" },
+  zh: { minute: "分钟", minutes: "分钟", hour: "小时", hours: "小时", day: "天", days: "天" },
+  ko: { minute: "분", minutes: "분", hour: "시간", hours: "시간", day: "일", days: "일" },
+  ja: { minute: "分", minutes: "分", hour: "時間", hours: "時間", day: "日", days: "日" },
+};
+
 /** "6 hours", "3 days" — for chart and data-age notes. */
 export function durationText(lengthMs: number): string {
+  let lang = "en";
+  try {
+    lang = (typeof localStorage !== "undefined" && localStorage.getItem("path.admin.lang")) || "en";
+  } catch {
+    lang = "en";
+  }
+  const words = DURATION_WORDS[lang] ?? DURATION_WORDS.en;
   if (lengthMs >= DAY && lengthMs % DAY === 0) {
     const days = lengthMs / DAY;
-    return `${days} ${days === 1 ? "day" : "days"}`;
+    return `${days} ${days === 1 ? words.day : words.days}`;
   }
   if (lengthMs >= 60 * 60 * 1000 && lengthMs % (60 * 60 * 1000) === 0) {
     const hours = lengthMs / (60 * 60 * 1000);
-    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+    return `${hours} ${hours === 1 ? words.hour : words.hours}`;
   }
   const minutes = Math.max(1, Math.round(lengthMs / 60_000));
-  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  return `${minutes} ${minutes === 1 ? words.minute : words.minutes}`;
 }

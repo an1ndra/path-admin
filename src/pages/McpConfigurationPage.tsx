@@ -26,7 +26,7 @@ export function McpConfigurationPage() {
   );
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
 
   const [editing, setEditing] = useState<McpServerRow | null>(null);
   const [catalogueEdit, setCatalogueEdit] = useState<McpCatalogueEntry | "new" | null>(null);
@@ -401,7 +401,7 @@ function EditServerDialog({
             Cancel
           </button>
           <button type="submit" className="dlg-primary" disabled={busy || !ready}>
-            {busy ? "Saving…" : "Save changes"}
+            {busy ? "Saving…" : t("Save changes")}
           </button>
         </>
       }

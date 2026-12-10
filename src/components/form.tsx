@@ -146,6 +146,7 @@ export function Fields({
   /** Fires after a value is written, for pages that reset conditional state. */
   onChange?: (name: string, value: string) => void;
 }) {
+  const { t } = useI18n();
   function change(field: FieldSpec, value: string) {
     form.set(field.name, value);
     onChange?.(field.name, value);
@@ -168,8 +169,8 @@ export function Fields({
                 onChange={(e) => change(field, e.target.checked ? "true" : "false")}
               />
               <span className="check-text">
-                <strong>{field.label}</strong>
-                {field.hint ? <small>{field.hint}</small> : null}
+                <strong>{t(field.label)}</strong>
+                {field.hint ? <small>{t(field.hint)}</small> : null}
               </span>
             </label>
           );
@@ -178,7 +179,7 @@ export function Fields({
         return (
           <div key={field.name} className={field.wide ? "field wide" : "field"}>
             <label htmlFor={id}>
-              {field.label}
+              {t(field.label)}
               {field.required ? <em aria-hidden="true">*</em> : null}
             </label>
 
@@ -201,10 +202,10 @@ export function Fields({
                 aria-describedby={messageId}
                 onChange={(e) => change(field, e.target.value)}
               >
-                {field.placeholder ? <option value="">{field.placeholder}</option> : null}
+                {field.placeholder ? <option value="">{t(field.placeholder)}</option> : null}
                 {(field.options ?? []).map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.label)}
                   </option>
                 ))}
               </select>
@@ -221,7 +222,7 @@ export function Fields({
                         ? "email"
                         : undefined)
                   }
-                  placeholder={field.placeholder}
+                  placeholder={field.placeholder ? t(field.placeholder) : undefined}
                   value={form.values[field.name] ?? ""}
                   aria-invalid={form.errors[field.name] ? true : undefined}
                   aria-describedby={messageId}
@@ -269,7 +270,7 @@ export function Modal({
       <div className={wide ? "modal modal-wide" : "modal"} onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog" title={t("Close")}>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close dialog")} title={t("Close")}>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M3.7 3.7a1 1 0 0 1 1.4 0L8 6.6l2.9-2.9a1 1 0 1 1 1.4 1.4L9.4 8l2.9 2.9a1 1 0 0 1-1.4 1.4L8 9.4l-2.9 2.9a1 1 0 0 1-1.4-1.4L6.6 8 3.7 5.1a1 1 0 0 1 0-1.4Z" fill="currentColor" />
             </svg>

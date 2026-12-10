@@ -20,7 +20,7 @@ export function EndUsersPage() {
   );
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const [target, setTarget] = useState<EndUserRow | null>(null);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -134,14 +134,14 @@ export function EndUsersPage() {
       <Panel
         title={t("Attributed end users")}
         hint={`${rows.length} shown · newest spend first`}
-        actions={endUsers.loading && endUsers.data ? <Updating label="Refreshing end users…" /> : undefined}
+        actions={endUsers.loading && endUsers.data ? <Updating label={t("Refreshing end users…")} /> : undefined}
       >
         {endUsers.loading && !endUsers.data ? (
           <SkeletonTable rows={6} columns={8} />
         ) : endUsers.error ? (
           <ErrorNote error={endUsers.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No end users yet">
+          <Empty title={t("No end users yet")}>
             Send a request with <code>end_user</code> (or the OpenAI <code>user</code> field) to
             attribute spend. The id is stored on the usage row.
           </Empty>
@@ -226,7 +226,7 @@ export function EndUsersPage() {
 
       {target || bulkOpen ? (
         <Dialog
-          title={bulkOpen ? `Block ${selected.size} end users` : "Block end user"}
+          title={bulkOpen ? `Block ${selected.size} end users` : t("Block end user")}
           lede={
             bulkOpen
               ? "Requests carrying any of the selected end_user ids will be refused before reaching a provider. Usage already stored is kept."
@@ -261,7 +261,7 @@ export function EndUsersPage() {
                 Cancel
               </button>
               <button type="submit" className="dlg-primary" disabled={busy}>
-                {busy ? "Blocking…" : bulkOpen ? `Block ${selected.size}` : "Block end user"}
+                {busy ? "Blocking…" : bulkOpen ? `Block ${selected.size}` : t("Block end user")}
               </button>
             </>
           }

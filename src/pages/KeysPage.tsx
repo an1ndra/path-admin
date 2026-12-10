@@ -135,7 +135,7 @@ export function KeysPage() {
   const keys = useAsync((signal) => api<KeyRow[]>("/admin/keys", { signal }), [], "admin:keys");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const form = useForm({});
   const editForm = useForm({});
   const [creating, setCreating] = useState(false);
@@ -313,7 +313,7 @@ export function KeysPage() {
     ? `${keyName} · ${credit ? `${usd(Number(credit))} credit cap` : "no credit cap"}${
         rpm ? ` · ${rpm} requests/min` : ""
       }${form.values.allowed_models?.trim() ? " · model allowlist" : ""}`
-    : "Name the key to create it.";
+    : t("Name the key to create it.");
 
   const topUpAmount = Number(amount.trim());
   const topUpValid = amount.trim() !== "" && Number.isFinite(topUpAmount) && topUpAmount > 0;
@@ -322,7 +322,7 @@ export function KeysPage() {
       ? `+${usd(topUpAmount)} → ${topUp.name}${
           topUp.credit_limit_usd != null ? ` · credit cap ${usd(topUp.credit_limit_usd)}` : " · no credit cap"
         }`
-      : "Enter the credit to add."
+      : t("Enter the credit to add.")
     : "";
 
   return (
@@ -357,7 +357,7 @@ export function KeysPage() {
       {note ? <p className="note">{note}</p> : null}
       {issued ? (
         <p className="note">
-          <Secret value={issued} label="client key" />
+          <Secret value={issued} label={t("client key")} />
         </p>
       ) : null}
       <div className="page-toolbar">
@@ -401,14 +401,14 @@ export function KeysPage() {
       <Panel
         title={t("Client keys")}
         hint={`${rows.length} of ${allRows.length} keys`}
-        actions={keys.loading && keys.data ? <Updating label="Refreshing keys…" /> : undefined}
+        actions={keys.loading && keys.data ? <Updating label={t("Refreshing keys…")} /> : undefined}
       >
         {keys.loading && !keys.data ? (
           <SkeletonTable rows={5} columns={11} />
         ) : keys.error ? (
           <ErrorNote error={keys.error} />
         ) : allRows.length === 0 ? (
-          <Empty>No keys yet.</Empty>
+          <Empty>{t("No keys yet.")}</Empty>
         ) : rows.length === 0 ? (
           <Empty title={`No ${filter} keys`}>
             <button type="button" className="ghost" onClick={() => setFilter("all")}>
@@ -425,15 +425,15 @@ export function KeysPage() {
                     checked={allSelected}
                     onChange={toggleAll}
                     disabled={selectable.length === 0}
-                    aria-label="Select all active keys"
+                    aria-label={t("Select all active keys")}
                   />
                 </th>
                 <th>{t("Name")}</th>
                 <th>{t("Masked key")}</th>
                 <th className="right">Credit</th>
                 <th className="right">{t("Used")}</th>
-                <th className="right">Daily</th>
-                <th className="right">End user/day</th>
+                <th className="right">{t("Daily")}</th>
+                <th className="right">{t("End user/day")}</th>
                 <th className="right">RPM</th>
                 <th>{t("Last used")}</th>
                 <th>{t("State")}</th>
@@ -557,7 +557,7 @@ export function KeysPage() {
                 Cancel
               </button>
               <button type="submit" className="dlg-primary" disabled={form.busy}>
-                {form.busy ? "Creating…" : "Create key"}
+                {form.busy ? "Creating…" : t("Create key")}
               </button>
             </>
           }
@@ -568,7 +568,7 @@ export function KeysPage() {
           <DialogSection label={t("Budget caps")} note="blank means no cap">
             <Fields spec={BUDGETS} form={form} />
           </DialogSection>
-          <DialogSection label="Rate and size limits">
+          <DialogSection label={t("Rate and size limits")}>
             <Fields spec={LIMITS} form={form} columns={3} />
           </DialogSection>
         </Dialog>
@@ -646,7 +646,7 @@ export function KeysPage() {
           summary={
             editForm.values.name?.trim()
               ? `${editForm.values.name.trim()} · ${editForm.values.credit_limit_usd?.trim() ? `${usd(Number(editForm.values.credit_limit_usd))} credit cap` : "credit cap unchanged"}`
-              : "A name is required."
+              : t("A name is required.")
           }
           summaryDim={!editForm.values.name?.trim()}
           error={editForm.error}
@@ -656,7 +656,7 @@ export function KeysPage() {
                 Cancel
               </button>
               <button type="submit" className="dlg-primary" disabled={editForm.busy}>
-                {editForm.busy ? "Saving…" : "Save changes"}
+                {editForm.busy ? "Saving…" : t("Save changes")}
               </button>
             </>
           }
@@ -667,7 +667,7 @@ export function KeysPage() {
           <DialogSection label={t("Budget caps")} note="blank keeps the current cap">
             <Fields spec={BUDGETS} form={editForm} />
           </DialogSection>
-          <DialogSection label="Rate and size limits" note="blank keeps the current limit">
+          <DialogSection label={t("Rate and size limits")} note="blank keeps the current limit">
             <Fields spec={LIMITS} form={editForm} columns={3} />
           </DialogSection>
         </Dialog>
@@ -681,7 +681,7 @@ export function KeysPage() {
               : `Revoke “${pendingRevoke.name}”?`
           }
           lede="Requests using a revoked key start failing immediately. Spend history is kept, but the secret cannot be restored."
-          confirmLabel={pendingRevoke === "bulk" ? "Revoke selected" : "Revoke key"}
+          confirmLabel={pendingRevoke === "bulk" ? t("Revoke selected") : t("Revoke key")}
           busy={revokeBusy}
           error={revokeError}
           summary={

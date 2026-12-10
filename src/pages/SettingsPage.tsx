@@ -58,8 +58,8 @@ export function SettingsPage() {
 
       <Panel
         title={t("Session")}
-        hint={mode === "proxy" ? "SSO proxy" : "admin token"}
-        actions={settings.loading && settings.data ? <Updating label="Refreshing session…" /> : undefined}
+        hint={mode === "proxy" ? t("SSO proxy") : "admin token"}
+        actions={settings.loading && settings.data ? <Updating label={t("Refreshing session…")} /> : undefined}
       >
         {settings.loading && !settings.data ? (
           <SkeletonFacts rows={3} />
@@ -74,7 +74,7 @@ export function SettingsPage() {
               </div>
               <div className="page-identity-badges">
                 <Badge tone={mode === "proxy" ? "info" : "neutral"}>
-                  {mode === "proxy" ? "SSO proxy" : "Admin token"}
+                  {mode === "proxy" ? t("SSO proxy") : t("Admin token")}
                 </Badge>
                 <Badge tone={readOnly ? "neutral" : "info"} dot>
                   {readOnly ? "read-only" : "read and write"}

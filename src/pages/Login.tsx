@@ -134,7 +134,7 @@ export function Login() {
           ) : null}
 
           <button type="submit" className="login-submit" disabled={busy}>
-            {busy ? "Signing in…" : setup ? "Create owner and sign in" : "Sign in"}
+            {busy ? "Signing in…" : setup ? "Create owner and sign in" : t("Sign in")}
           </button>
         </form>
 
@@ -142,7 +142,7 @@ export function Login() {
           <>
             <p className="login-or">or</p>
             <button type="button" className="login-github" onClick={github} disabled={busy}>
-              {setup ? "Create the owner with GitHub" : "Sign in with GitHub"}
+              {setup ? "Create the owner with GitHub" : t("Sign in with GitHub")}
             </button>
           </>
         ) : null}

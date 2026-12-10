@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useI18n } from "../i18n";
 import { ApiError } from "../api";
 import "../styles/forms.css";
 
@@ -38,6 +39,7 @@ export function Dialog({
   /** Wider shell for long-form editors such as the system prompt. */
   wide?: boolean;
 }) {
+  const { t } = useI18n();
   const dialog = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -110,7 +112,7 @@ export function Dialog({
       >
         <header className="dialog-head">
           <h2 id="dialog-title">{title}</h2>
-          <button type="button" className="dialog-close" aria-label="Close dialog" onClick={onClose}>
+          <button type="button" className="dialog-close" aria-label={t("Close dialog")} onClick={onClose}>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path
                 d="M3.7 3.7a1 1 0 0 1 1.4 0L8 6.6l2.9-2.9a1 1 0 1 1 1.4 1.4L9.4 8l2.9 2.9a1 1 0 0 1-1.4 1.4L8 9.4l-2.9 2.9a1 1 0 0 1-1.4-1.4L6.6 8 3.7 5.1a1 1 0 0 1 0-1.4Z"
@@ -163,10 +165,11 @@ function body(
 
 /** One 34px row: either the live summary or the server error, never both. */
 function StatusSummary({ summary, dim, error }: { summary?: ReactNode; dim: boolean; error: unknown }) {
+  const { t } = useI18n();
   if (error) {
     return (
       <div className="dlg-summary is-error" role="alert" title={errorDetail(error)}>
-        <span className="dlg-status-flag">Error</span>
+        <span className="dlg-status-flag">{t("Error")}</span>
         <span className="dlg-status-text">{errorMessage(error)}</span>
       </div>
     );

@@ -16,7 +16,7 @@ export function RoutesPage() {
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const [creating, setCreating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<RouteRow | null>(null);
@@ -26,7 +26,7 @@ export function RoutesPage() {
   async function toggle(row: RouteRow) {
     try {
       await send("PATCH", `/admin/routes/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.public_model_id} on ${row.provider}: ${row.enabled ? "disabled" : "enabled"}.`);
+      setNote(`${row.public_model_id} on ${row.provider}: ${row.enabled ? t("disabled") : t("enabled")}.`);
       await routes.reload();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
@@ -89,7 +89,7 @@ export function RoutesPage() {
         className="routes-panel"
         actions={
           <>
-            {routes.loading && routes.data ? <Updating label="Refreshing routes…" /> : null}
+            {routes.loading && routes.data ? <Updating label={t("Refreshing routes…")} /> : null}
             {loaded ? (
               <span className="page-count" aria-live="polite">
                 {rows.length} {rows.length === 1 ? "route" : "routes"}
@@ -163,7 +163,7 @@ export function RoutesPage() {
                   <td className="page-col-optional">
                     {r.cache_enabled ? (
                       <Badge tone={r.semantic_cache_enabled ? "info" : "neutral"}>
-                        {r.semantic_cache_enabled ? "semantic" : "exact"}
+                        {r.semantic_cache_enabled ? t("semantic") : t("exact")}
                       </Badge>
                     ) : (
                       <span className="muted">off</span>
@@ -171,7 +171,7 @@ export function RoutesPage() {
                   </td>
                   <td>
                     <Badge tone={r.enabled ? "good" : "neutral"} dot>
-                      {r.enabled ? "enabled" : "disabled"}
+                      {r.enabled ? t("enabled") : t("disabled")}
                     </Badge>
                   </td>
                   <td className="actions page-col-actions">
@@ -181,9 +181,9 @@ export function RoutesPage() {
                       onClick={() => toggle(r)}
                       disabled={!canWrite}
                       title={readOnlyHint}
-                      aria-label={`${r.enabled ? "Disable" : "Enable"} route ${r.public_model_id}`}
+                      aria-label={`${r.enabled ? t("Disable") : t("Enable")} route ${r.public_model_id}`}
                     >
-                      {r.enabled ? "Disable" : "Enable"}
+                      {r.enabled ? t("Disable") : t("Enable")}
                     </button>
                     <button
                       type="button"

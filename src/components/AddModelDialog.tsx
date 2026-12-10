@@ -223,7 +223,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
             Cancel
           </button>
           <button type="submit" className="dlg-primary" disabled={busy}>
-            {busy ? "Adding…" : "Add model"}
+            {busy ? "Adding…" : t("Add model")}
           </button>
         </>
       }

@@ -155,14 +155,14 @@ export function UsersPage() {
       <Panel
         title={t("Console users")}
         hint={`${rows.length} account${rows.length === 1 ? "" : "s"}`}
-        actions={users.loading && users.data ? <Updating label="Refreshing users…" /> : undefined}
+        actions={users.loading && users.data ? <Updating label={t("Refreshing users…")} /> : undefined}
       >
         {users.loading && !users.data ? (
           <SkeletonTable rows={5} columns={7} />
         ) : users.error ? (
           <ErrorNote error={users.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No users yet">Reload after the first-run setup creates the owner.</Empty>
+          <Empty title={t("No users yet")}>Reload after the first-run setup creates the owner.</Empty>
         ) : (
           <table>
             <thead>
@@ -183,7 +183,7 @@ export function UsersPage() {
                   <td><Badge tone="neutral">{user.role}</Badge></td>
                   <td className="muted">{user.github_login ?? "—"}</td>
                   <td className="muted">{user.email ?? "—"}</td>
-                  <td><Badge tone={user.enabled ? "good" : "neutral"}>{user.enabled ? "active" : "disabled"}</Badge></td>
+                  <td><Badge tone={user.enabled ? "good" : "neutral"}>{user.enabled ? "active" : t("disabled")}</Badge></td>
                   <td className="muted">{when(user.last_login_at)}</td>
                   <td className="actions">
                     <button type="button" className="ghost" onClick={() => openEdit(user)} disabled={!canWrite}>
@@ -220,7 +220,7 @@ export function UsersPage() {
             <>
               <button type="button" className="dlg-secondary" onClick={() => setCreating(false)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={createForm.busy}>
-                {createForm.busy ? "Creating…" : "Create user"}
+                {createForm.busy ? "Creating…" : t("Create user")}
               </button>
             </>
           }
@@ -242,7 +242,7 @@ export function UsersPage() {
             <>
               <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={editForm.busy}>
-                {editForm.busy ? "Saving…" : "Save"}
+                {editForm.busy ? "Saving…" : t("Save")}
               </button>
             </>
           }

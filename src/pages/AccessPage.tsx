@@ -61,7 +61,7 @@ export function AccessPage() {
           className="primary"
           onClick={() => setCreating(true)}
           disabled={!canWrite}
-          title={canWrite ? undefined : "This token is read-only"}
+          title={canWrite ? undefined : t("This token is read-only")}
         >
           {t("Create token")}
         </button>
@@ -100,14 +100,14 @@ export function AccessPage() {
       <Panel
         title={t("Admin tokens")}
         hint="read-only tokens can GET but not mutate"
-        actions={tokens.loading && tokens.data ? <Updating label="Refreshing tokens…" /> : undefined}
+        actions={tokens.loading && tokens.data ? <Updating label={t("Refreshing tokens…")} /> : undefined}
       >
         {tokens.loading && !tokens.data ? (
           <SkeletonTable rows={4} columns={5} />
         ) : tokens.error ? (
           <ErrorNote error={tokens.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No admin tokens yet">
+          <Empty title={t("No admin tokens yet")}>
             Create one token per person. The bootstrap <code>GATEWAY_ADMIN_TOKEN</code> is
             separate and always has full access.
           </Empty>
@@ -234,14 +234,14 @@ function CreateTokenDialog({
 
   return (
     <Dialog
-      title="Create admin token"
+      title={t("Create admin token")}
       lede="One token per person. Read-only is the safe default; grant write only when the person needs to change configuration."
       onClose={onClose}
       onSubmit={submit}
       summary={
         ready
           ? `${name.trim()} · ${role} · ${expires.trim() ? `expires ${expires.trim()}` : "no expiry"}`
-          : "Enter a name to create this token."
+          : t("Enter a name to create this token.")
       }
       summaryDim={!ready}
       error={error}
@@ -251,7 +251,7 @@ function CreateTokenDialog({
             Cancel
           </button>
           <button type="submit" className="dlg-primary" disabled={busy || !ready}>
-            {busy ? "Creating…" : "Create token"}
+            {busy ? "Creating…" : t("Create token")}
           </button>
         </>
       }

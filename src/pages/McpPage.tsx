@@ -25,7 +25,7 @@ export function McpPage() {
   const servers = useAsync(() => api<McpServerRow[]>("/admin/mcp/servers"), [], "admin:mcp:servers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
 
   const [installing, setInstalling] = useState(false);
   const [installChoice, setInstallChoice] = useState<string | undefined>(undefined);
@@ -70,7 +70,7 @@ export function McpPage() {
     setError(null);
     try {
       await send("PATCH", `/admin/mcp/servers/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.slug} ${row.enabled ? "disabled" : "enabled"}.`);
+      setNote(`${row.slug} ${row.enabled ? t("disabled") : t("enabled")}.`);
       await reload();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Could not change the server state");
@@ -126,7 +126,7 @@ export function McpPage() {
       .map((row) => ({
         slug: row.slug,
         name: row.name,
-        category: row.category ?? "custom",
+        category: row.category ?? t("custom"),
         endpoint: row.url,
         auth: row.auth_type,
         authHeader: row.auth_header ?? "",
@@ -576,7 +576,7 @@ function InstallDialog({
             Cancel
           </button>
           <button type="submit" className="dlg-primary" disabled={busy || !ready}>
-            {busy ? "Installing…" : "Install"}
+            {busy ? "Installing…" : t("Install")}
           </button>
         </>
       }
@@ -741,6 +741,7 @@ function RotateDialog({
   onClose: () => void;
   onRotated: () => void | Promise<void>;
 }) {
+  const { t } = useI18n();
   const [token, setToken] = useState("");
   const [enable, setEnable] = useState(!server.enabled);
   const [busy, setBusy] = useState(false);
@@ -809,7 +810,7 @@ function RotateDialog({
             />
             <span>
               <strong>Enable this server</strong>
-              <small>it is currently {server.enabled ? "enabled" : "disabled"}</small>
+              <small>it is currently {server.enabled ? t("enabled") : t("disabled")}</small>
             </span>
           </label>
         </div>
@@ -903,7 +904,7 @@ export function CatalogueDialog({
 
   return (
     <Dialog
-      title={creating ? "New catalogue entry" : `Edit ${entry.slug}`}
+      title={creating ? t("New catalogue entry") : `Edit ${entry.slug}`}
       lede="A template an admin installs servers from. Editing it does not change servers already installed."
       onClose={onClose}
       onSubmit={(event) => {
@@ -919,7 +920,7 @@ export function CatalogueDialog({
             Cancel
           </button>
           <button type="submit" className="dlg-primary" disabled={busy || !ready}>
-            {busy ? "Saving…" : creating ? "Add entry" : "Save changes"}
+            {busy ? "Saving…" : creating ? t("Add entry") : t("Save changes")}
           </button>
         </>
       }

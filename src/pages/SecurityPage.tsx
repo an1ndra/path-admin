@@ -31,15 +31,15 @@ export function SecurityPage() {
   function exportCsv() {
     const csv = toCsv(
       [
-        { key: "at", header: "When", value: (row) => row.at },
-        { key: "key", header: "Key", value: (row) => row.key_name ?? row.key_id },
-        { key: "ip", header: "Client IP", value: (row) => row.client_ip },
-        { key: "ua", header: "User agent", value: (row) => row.user_agent },
-        { key: "model", header: "Model", value: (row) => row.model },
-        { key: "status", header: "Status", value: (row) => row.status },
-        { key: "error", header: "Error", value: (row) => row.error_code ?? row.error_message },
-        { key: "request", header: "Request id", value: (row) => row.request_id },
-        { key: "end_user", header: "End user", value: (row) => row.end_user },
+        { key: t("at"), header: t("When"), value: (row) => row.at },
+        { key: "key", header: t("Key"), value: (row) => row.key_name ?? row.key_id },
+        { key: "ip", header: t("Client IP"), value: (row) => row.client_ip },
+        { key: "ua", header: t("User agent"), value: (row) => row.user_agent },
+        { key: "model", header: t("Model"), value: (row) => row.model },
+        { key: "status", header: t("Status"), value: (row) => row.status },
+        { key: "error", header: t("Error"), value: (row) => row.error_code ?? row.error_message },
+        { key: "request", header: t("Request id"), value: (row) => row.request_id },
+        { key: "end_user", header: t("End user"), value: (row) => row.end_user },
         { key: "cost", header: "Cost USD", value: (row) => row.cost_usd },
       ],
       rows,
@@ -84,8 +84,8 @@ export function SecurityPage() {
         ) : usage.error ? (
           <ErrorNote error={usage.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No matching calls">
-            Try a wider window on the Usage page, or clear the filter.
+          <Empty title={t("No matching calls")}>
+            {t("Try a wider window on the Usage page, or clear the filter.")}
           </Empty>
         ) : (
           <table>

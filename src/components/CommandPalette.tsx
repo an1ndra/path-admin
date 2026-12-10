@@ -72,7 +72,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         for (const key of keys.value) {
           next.push({
             id: `key:${key.id}`,
-            group: "Client keys",
+            group: t("Client keys"),
             label: key.name,
             hint: `${usd(key.used_usd)} used · ${key.enabled ? "active" : "revoked"}`,
             href: `/usage?keyId=${key.id}`,
@@ -84,7 +84,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         for (const route of routes.value) {
           next.push({
             id: `route:${route.id}`,
-            group: "Routes",
+            group: t("Routes"),
             label: route.public_model_id,
             hint: `→ ${route.provider}/${route.upstream_model_id}`,
             href: "/routes",
@@ -96,7 +96,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         for (const provider of providers.value) {
           next.push({
             id: `provider:${provider.id}`,
-            group: "Providers",
+            group: t("Providers"),
             label: provider.slug,
             hint: `${provider.type} · ${provider.circuit_state}`,
             href: "/providers",
@@ -108,7 +108,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         for (const endUser of endUsers.value) {
           next.push({
             id: `enduser:${endUser.end_user}`,
-            group: "End users",
+            group: t("End users"),
             label: endUser.end_user,
             hint: `${num(endUser.requests)} calls · ${usd(endUser.cost_usd)}${endUser.blocked ? " · blocked" : ""}`,
             href: `/usage?endUser=${encodeURIComponent(endUser.end_user)}`,
@@ -195,15 +195,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Search pages, keys, routes, providers, end users…"
+          placeholder={t("Search pages, keys, routes, providers, end users…")}
           aria-label={t("Search")}
           autoComplete="off"
           spellCheck={false}
         />
-        <ul className="palette-list" role="listbox" aria-label="Results" ref={listRef}>
+        <ul className="palette-list" role="listbox" aria-label={t("Results")} ref={listRef}>
           {results.length === 0 ? (
             <li className="palette-empty">
-              {loading ? "Loading…" : `Nothing matches “${query.trim()}”.`}
+              {loading ? t("Loading…") : `Nothing matches “${query.trim()}”.`}
             </li>
           ) : (
             results.map((entry, index) => {
@@ -239,7 +239,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <kbd>↵</kbd> to open
           </span>
           <span>
-            <kbd>esc</kbd> to close
+            <kbd>{t("esc")}</kbd> to close
           </span>
         </div>
       </div>

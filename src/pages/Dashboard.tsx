@@ -207,7 +207,7 @@ export function Dashboard() {
     : preset.bucketMs;
   const dateLabels = custom ? span > 2 : Boolean(preset.dateLabels);
   const label = custom ? rangeText(from, to) : preset.label;
-  const shortLabel = custom ? `${span} ${span === 1 ? "day" : "days"}` : preset.label;
+  const shortLabel = custom ? durationText(span * DAY) : preset.label;
 
   function pick(next: Preset) {
     localStorage.setItem(RANGE_KEY, next.id);
@@ -220,7 +220,7 @@ export function Dashboard() {
     localStorage.setItem(`${RANGE_KEY}.from`, from);
     setCustomOpen(false);
     customButton.current?.focus();
-    navigate({ href: dashboardHref({ range: "custom", from, to }) });
+    navigate({ href: dashboardHref({ range: t("custom"), from, to }) });
   }
 
   // The URL is the source of truth once the page has been visited: put the remembered
@@ -305,7 +305,7 @@ export function Dashboard() {
       dateLabels,
       metric,
       formatValue:
-        metric === "spend" ? (v) => usd(v) : metric === "latency" ? (v) => ms(v) : (v) => `${num(v)} req`,
+        metric === "spend" ? (v) => usd(v) : metric === "latency" ? (v) => ms(v) : (v) => `${num(v)} ${t("calls")}`,
     });
   }, [rows, chartStart, bucketMs, dateLabels, metric]);
 
@@ -407,7 +407,7 @@ export function Dashboard() {
             {t("Refresh")}
           </button>
           <div className="range-wrap">
-            <div className="range dashboard-range" role="group" aria-label="Time range">
+            <div className="range dashboard-range" role="group" aria-label={t("Time range")}>
               {PRESETS.map((r) => (
                 <button
                   key={r.id}
@@ -429,7 +429,7 @@ export function Dashboard() {
                 aria-expanded={customOpen}
                 aria-controls="custom-range"
                 aria-haspopup="dialog"
-                title="Choose a date range"
+                title={t("Choose a date range")}
               >
                 Custom
               </button>
@@ -440,11 +440,11 @@ export function Dashboard() {
                 className="custom-pop dashboard-pop"
                 id="custom-range"
                 role="group"
-                aria-label="Custom date range"
+                aria-label={t("Custom date range")}
                 ref={customPop}
               >
                 <label className="range-field">
-                  <span>From</span>
+                  <span>{t("From")}</span>
                   <input
                     ref={fromInput}
                     type="date"
@@ -454,7 +454,7 @@ export function Dashboard() {
                   />
                 </label>
                 <label className="range-field">
-                  <span>To</span>
+                  <span>{t("To")}</span>
                   <input
                     type="date"
                     value={to}
@@ -465,10 +465,10 @@ export function Dashboard() {
                 </label>
                 <div className="range-row">
                   <span className="range-span" aria-live="polite">
-                    {validRange ? `${span} ${span === 1 ? "day" : "days"}` : "Pick both dates"}
+                    {validRange ? durationText(span * DAY) : t("Pick both dates")}
                   </span>
                   <button type="button" className="primary" onClick={applyCustom} disabled={!validRange}>
-                    Apply
+                    {t("Apply")}
                   </button>
                 </div>
               </div>
@@ -502,7 +502,7 @@ export function Dashboard() {
               {avgCost !== null ? (
                 <span>{usd(avgCost)} avg per request</span>
               ) : (
-                <span>No billable requests in this window</span>
+                <span>{t("No billable requests in this window")}</span>
               )}
               {projected !== null ? (
                 <span title="Trailing-rate estimate, not a billed amount">
@@ -522,10 +522,10 @@ export function Dashboard() {
           }}
           foot={
             <>
-              <span>{usd(s.cache?.savings_usd)} saved</span>
-              <span>{num(s.cache?.exact_hits ?? 0)} exact</span>
-              <span>{num(s.cache?.semantic_hits ?? 0)} semantic</span>
-              <span>{num(s.cache?.cached_input_tokens)} cached tokens</span>
+              <span>{usd(s.cache?.savings_usd)} {t("saved")}</span>
+              <span>{num(s.cache?.exact_hits ?? 0)} {t("exact")}</span>
+              <span>{num(s.cache?.semantic_hits ?? 0)} {t("semantic")}</span>
+              <span>{num(s.cache?.cached_input_tokens)} {t("cached tokens")}</span>
             </>
           }
         />
@@ -548,11 +548,12 @@ export function Dashboard() {
             warn={mcpStats.data.errors > 0}
             foot={
               <>
-                <span>{num(mcpStats.data.errors)} errors</span>
+                <span>{num(mcpStats.data.errors)} {t("errors")}</span>
                 <span>p95 {ms(mcpStats.data.p95_latency_ms)}</span>
                 <span>
                   {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} of{" "}
-                  {num((mcpServers.data ?? []).length)} servers enabled
+                  {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} {t("of")}{" "}
+                  {num((mcpServers.data ?? []).length)} {t("servers enabled")}
                 </span>
                 <Link to="/mcp/analytics">{t("View analytics")}</Link>
               </>
@@ -566,9 +567,9 @@ export function Dashboard() {
           warn={fallbacks > 0}
           foot={
             fallbackRate === null ? (
-              <span>No calls in this window</span>
+              <span>{t("No calls in this window")}</span>
             ) : fallbacks === 0 ? (
-              <span>Every call used its primary route</span>
+              <span>{t("Every call used its primary route")}</span>
             ) : (
               <span>{(fallbackRate * 100).toFixed(1)}% served by a backup route</span>
             )
@@ -579,16 +580,16 @@ export function Dashboard() {
       {sampleNote ? <p className="note dashboard-note">{sampleNote}</p> : null}
 
       <Panel
-        title={metric === "spend" ? "Spend over time" : metric === "latency" ? "Latency over time" : "Requests over time"}
+        title={metric === "spend" ? t("Spend over time") : metric === "latency" ? t("Latency over time") : t("Requests over time")}
         hint={
           usage.loading && !usage.data
             ? "loading"
-            : `${label} · ${num(rows.length)} calls · ${durationText(bucketMs)} per bar`
+            : `${label} · ${num(rows.length)} ${t("calls")} · ${durationText(bucketMs)} ${t("per bar")}`
         }
         actions={
           <>
             {usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : null}
-            <div className="segmented chart-metric" role="group" aria-label="Chart metric">
+            <div className="segmented chart-metric" role="group" aria-label={t("Chart metric")}>
               {(
                 [
                   ["requests", "Requests"],
@@ -622,7 +623,7 @@ export function Dashboard() {
                 ? (v) => usd(v)
                 : metric === "latency"
                   ? (v) => ms(v)
-                  : (v) => `${num(v)} req`
+                  : (v) => `${num(v)} ${t("calls")}`
             }
             axisFormat={
               metric === "spend"
@@ -639,10 +640,10 @@ export function Dashboard() {
       </Panel>
 
       <div className="grid">
-        <Panel title={t("Spend by model")} hint="top 8">
+        <Panel title={t("Spend by model")} hint={`${t("top")} 8`}>
           <Ranked data={byModel} format={(v) => usd(v)} />
         </Panel>
-        <Panel title={t("Requests by model")} hint="top 8">
+        <Panel title={t("Requests by model")} hint={`${t("top")} 8`}>
           <Ranked data={byRequests} format={(v) => num(v)} />
         </Panel>
       </div>
@@ -707,14 +708,14 @@ export function Dashboard() {
           {usage.loading && !usage.data ? (
             <SkeletonTable rows={4} columns={4} />
           ) : failures.length === 0 ? (
-            <Empty>No failed calls in this window.</Empty>
+            <Empty>{t("No failed calls in this window.")}</Empty>
           ) : (
             <table>
               <thead>
                 <tr>
                   <th>{t("When")}</th>
                   <th>{t("Model")}</th>
-                  <th>Error</th>
+                  <th>{t("Error")}</th>
                   <th>{t("Request id")}</th>
                 </tr>
               </thead>

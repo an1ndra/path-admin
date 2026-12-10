@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 
 /**
  * A one-time secret (a client key or an admin token).
@@ -8,6 +9,7 @@ import { useState } from "react";
  * without revealing.
  */
 export function Secret({ value, label }: { value: string; label: string }) {
+  const { t } = useI18n();
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -36,7 +38,7 @@ export function Secret({ value, label }: { value: string; label: string }) {
         <Eye open={revealed} />
       </button>
       <button type="button" className="ghost" onClick={() => void copy()}>
-        {copied ? "Copied" : "Copy"}
+        {copied ? "Copied" : t("Copy")}
       </button>
     </span>
   );

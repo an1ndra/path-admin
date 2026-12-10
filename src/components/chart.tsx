@@ -64,6 +64,7 @@ export function Bars({
   note?: string | null;
   emptyHint?: string;
 }) {
+  const { t } = useI18n();
   const tickLabel = axisFormat ?? ((value: number) => NUMBER.format(value));
 
   if (data.length === 0) {
@@ -74,7 +75,7 @@ export function Bars({
             <div className="dash-chart-grid" aria-hidden="true">
               <span className="is-base" style={{ bottom: 0 }} />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? "No traffic in this window."}</p>
+            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
           </div>
         </div>
       </div>
@@ -158,9 +159,9 @@ export function Bars({
 
       <div className="dash-chart-foot">
         <span>
-          <b>Peak</b> {format(peak.value)} at {peak.label}
+          <b>{t("Peak")}</b> {format(peak.value)} {t("at")} {peak.label}
         </span>
-        <span>{data.length} buckets</span>
+        <span>{data.length} {t("buckets")}</span>
       </div>
 
       {note ? <p className="dash-chart-note">{note}</p> : null}
@@ -232,6 +233,7 @@ export function Line({
   label?: string;
   emptyHint?: string;
 }) {
+  const { t } = useI18n();
   if (data.length === 0) {
     return (
       <div className="dash-chart dash-chart-empty">
@@ -240,7 +242,7 @@ export function Line({
             <div className="dash-chart-grid" aria-hidden="true">
               <span className="is-base" style={{ bottom: 0 }} />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? "No traffic in this window."}</p>
+            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
           </div>
         </div>
       </div>
@@ -330,9 +332,9 @@ export function Line({
 
       <div className="dash-chart-foot">
         <span>
-          <b>Peak</b> {NUMBER.format(peak)} at {data[peakIndex].label}
+          <b>{t("Peak")}</b> {NUMBER.format(peak)} {t("at")} {data[peakIndex].label}
         </span>
-        <span>{data.length} buckets</span>
+        <span>{data.length} {t("buckets")}</span>
       </div>
     </div>
   );
@@ -363,6 +365,7 @@ export function MultiLine({
   label?: string;
   emptyHint?: string;
 }) {
+  const { t } = useI18n();
   const count = labels.length;
   const peak = Math.max(0, ...series.flatMap((s) => s.values));
   if (count === 0 || peak === 0) {
@@ -373,7 +376,7 @@ export function MultiLine({
             <div className="dash-chart-grid" aria-hidden="true">
               <span className="is-base" style={{ bottom: 0 }} />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? "No traffic in this window."}</p>
+            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
           </div>
         </div>
       </div>
@@ -459,9 +462,9 @@ export function MultiLine({
 
       <div className="dash-chart-foot">
         <span>
-          <b>Peak</b> {NUMBER.format(peak)} at {labels[peakIndex]}
+          <b>{t("Peak")}</b> {NUMBER.format(peak)} at {labels[peakIndex]}
         </span>
-        <span>{count} buckets</span>
+        <span>{count} {t("buckets")}</span>
       </div>
 
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 8 }} aria-hidden="true">

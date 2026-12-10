@@ -107,7 +107,7 @@ export function ProvidersPage() {
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const form = useForm({ type: "openai" });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ProviderRow | null>(null);
@@ -331,14 +331,14 @@ export function ProvidersPage() {
       <Panel
         title={t("Upstreams")}
         hint="circuit state is per JVM"
-        actions={providers.loading && providers.data ? <Updating label="Refreshing providers…" /> : undefined}
+        actions={providers.loading && providers.data ? <Updating label={t("Refreshing providers…")} /> : undefined}
       >
         {providers.loading && !providers.data ? (
           <SkeletonTable rows={4} columns={6} />
         ) : providers.error ? (
           <ErrorNote error={providers.error} />
         ) : (providers.data ?? []).length === 0 ? (
-          <Empty>No providers yet.</Empty>
+          <Empty>{t("No providers yet.")}</Empty>
         ) : (
           <table>
             <thead>

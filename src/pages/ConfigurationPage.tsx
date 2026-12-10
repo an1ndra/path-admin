@@ -100,7 +100,7 @@ export function ConfigurationPage() {
   const settings = useAsync(() => api<GatewaySettings>("/admin/settings"), [], "admin:settings");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const mail = useAsync(() => api<MailSettings>("/admin/mail-settings"), [], "admin:mail-settings");
   const prompt = useAsync(
     () => api<SystemPromptSettings>("/admin/system-prompt"), [], "admin:system-prompt",
@@ -341,7 +341,7 @@ export function ConfigurationPage() {
   const promptTokens = Math.ceil(promptDraft.length / 4);
   const translationFields: FieldSpec[] = [
     {
-      name: "hi",
+      name: t("hi"),
       label: "Hindi (hi)",
       type: "textarea",
       wide: true,
@@ -351,7 +351,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: "zh",
+      name: t("zh"),
       label: "Chinese (zh)",
       type: "textarea",
       wide: true,
@@ -361,7 +361,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: "ko",
+      name: t("ko"),
       label: "Korean (ko)",
       type: "textarea",
       wide: true,
@@ -371,7 +371,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: "ja",
+      name: t("ja"),
       label: "Japanese (ja)",
       type: "textarea",
       wide: true,
@@ -394,7 +394,7 @@ export function ConfigurationPage() {
       hint: "Plain text or Markdown. Prepended before the caller's messages.",
     },
     {
-      name: "enabled",
+      name: t("enabled"),
       label: "Apply to every chat request",
       type: "checkbox",
       hint: "Off keeps the text without sending it.",
@@ -460,7 +460,7 @@ export function ConfigurationPage() {
 
       <Panel
         title={t("Gateway")}
-        hint={gw?.auth_mode === "proxy" ? "SSO proxy" : "token auth"}
+        hint={gw?.auth_mode === "proxy" ? t("SSO proxy") : "token auth"}
         actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {settings.loading && !settings.data ? (
@@ -501,7 +501,7 @@ export function ConfigurationPage() {
             </div>
             <div>
               <dt>Demo key on first boot</dt>
-              <dd>{gw?.demo_key_bootstrap ? "enabled" : "disabled"}</dd>
+              <dd>{gw?.demo_key_bootstrap ? t("enabled") : t("disabled")}</dd>
             </div>
             <div>
               <dt>{t("Prompt logging")}</dt>
@@ -688,7 +688,7 @@ export function ConfigurationPage() {
 
       {mailOpen ? (
         <Dialog
-          title={currentMail?.configured ? "Alert email" : "Configure alert email"}
+          title={currentMail?.configured ? t("Alert email") : "Configure alert email"}
           lede="Alerts are sent through this SMTP server. Blank fields keep the stored value; the password is write-only, and a single '-' clears it."
           onClose={() => setMailOpen(false)}
           onSubmit={(event) => {
@@ -704,7 +704,7 @@ export function ConfigurationPage() {
                 Cancel
               </button>
               <button type="submit" className="dlg-primary" disabled={form.busy}>
-                {form.busy ? "Saving…" : "Save"}
+                {form.busy ? "Saving…" : t("Save")}
               </button>
             </>
           }
@@ -759,7 +759,7 @@ export function ConfigurationPage() {
                 Cancel
               </button>
               <button type="submit" className="dlg-primary" disabled={promptForm.busy}>
-                {promptForm.busy ? "Saving…" : "Save"}
+                {promptForm.busy ? "Saving…" : t("Save")}
               </button>
             </>
           }

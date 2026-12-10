@@ -78,7 +78,7 @@ export function UsagePage() {
       await download(`/admin/usage/export?${exportParams.toString()}`);
       setNote("CSV export started.");
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Export failed");
+      setNote(e instanceof Error ? e.message : t("Export failed"));
     }
   }
 
@@ -119,20 +119,20 @@ export function UsagePage() {
           </select>
         </label>
         <label>
-          Client key
+          {t("Client key")}
           <select value={keyId} onChange={(e) => update({ keyId: e.target.value, page: 0 })}>
-            <option value="">all keys</option>
+            <option value="">{t("all keys")}</option>
             {(keys.data ?? []).map((k) => (
               <option key={k.id} value={String(k.id)}>{k.name}</option>
             ))}
           </select>
         </label>
         <label className="grow">
-          End user
+          {t("End user")}
           <input
             type="search"
             value={endUserDraft}
-            placeholder="end_user id"
+            placeholder={t("end_user id")}
             onChange={(e) => setEndUserDraft(e.target.value)}
           />
         </label>
@@ -143,7 +143,7 @@ export function UsagePage() {
         hint={data ? `${num(total)} matching` : undefined}
         actions={
           <>
-            {usage.loading && usage.data ? <Updating label="Refreshing usage…" /> : null}
+            {usage.loading && usage.data ? <Updating label={t("Refreshing usage…")} /> : null}
             <button type="button" className="ghost" onClick={exportCsv} disabled={!total}>
               Export CSV
             </button>
@@ -156,7 +156,7 @@ export function UsagePage() {
           <ErrorNote error={usage.error} />
         ) : rows.length === 0 ? (
           <Empty title={t("No requests in this window")}>
-            Try a wider window, or clear the key and end-user filters.
+            {t("Try a wider window, or clear the key and end-user filters.")}
           </Empty>
         ) : (
           <>
@@ -169,7 +169,7 @@ export function UsagePage() {
                   <th>{t("Model")}</th>
                   <th>{t("Provider")}</th>
                   <th className="right">{t("Tokens")}</th>
-                  <th className="right">Cost</th>
+                  <th className="right">{t("Cost")}</th>
                   <th className="right">{t("Latency")}</th>
                   <th>{t("Status")}</th>
                 </tr>

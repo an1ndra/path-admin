@@ -70,11 +70,11 @@ export function AuditPage() {
   function exportCsv() {
     const csv = toCsv<AuditRow>(
       [
-        { key: "at", header: "When", value: (row) => row.at },
-        { key: "actor", header: "Actor", value: (row) => row.actor },
-        { key: "action", header: "Action", value: (row) => row.action },
-        { key: "target", header: "Target", value: (row) => row.target },
-        { key: "details", header: "Details", value: (row) => row.details },
+        { key: t("at"), header: t("When"), value: (row) => row.at },
+        { key: "actor", header: t("Actor"), value: (row) => row.actor },
+        { key: "action", header: t("Action"), value: (row) => row.action },
+        { key: "target", header: t("Target"), value: (row) => row.target },
+        { key: "details", header: t("Details"), value: (row) => row.details },
       ],
       rows,
     );
@@ -130,14 +130,14 @@ export function AuditPage() {
       <Panel
         title={t("Admin audit")}
         hint={action ? `action: ${action}` : "all actions"}
-        actions={audit.loading && audit.data ? <Updating label="Refreshing audit…" /> : undefined}
+        actions={audit.loading && audit.data ? <Updating label={t("Refreshing audit…")} /> : undefined}
       >
         {audit.loading && !audit.data ? (
           <SkeletonTable rows={8} columns={5} />
         ) : audit.error ? (
           <ErrorNote error={audit.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No matching audit entries">
+          <Empty title={t("No matching audit entries")}>
             {action ? "Try a different action name, or clear the filter." : "No admin writes yet."}
           </Empty>
         ) : (
@@ -148,7 +148,7 @@ export function AuditPage() {
                   <th>{t("When")}</th>
                   <th>{t("Actor")}</th>
                   <th>{t("Action")}</th>
-                  <th>Target</th>
+                  <th>{t("Target")}</th>
                   <th>{t("Details")}</th>
                 </tr>
               </thead>

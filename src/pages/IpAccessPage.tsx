@@ -81,7 +81,7 @@ export function IpAccessPage() {
   );
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
-  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+  const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const form = useForm({ scope: "all", action: "deny" });
   const [open, setOpen] = useState(false);
   const [publicOnly, setPublicOnly] = useState(false);
@@ -141,7 +141,7 @@ export function IpAccessPage() {
   async function toggle(row: IpRuleRow) {
     try {
       await send("PATCH", `/admin/ip-rules/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.cidr} ${row.enabled ? "disabled" : "enabled"}.`);
+      setNote(`${row.cidr} ${row.enabled ? t("disabled") : t("enabled")}.`);
       await rules.reload();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
@@ -197,14 +197,14 @@ export function IpAccessPage() {
       <Panel
         title={t("Rules")}
         hint={`${ruleRows.length} rule${ruleRows.length === 1 ? "" : "s"}`}
-        actions={rules.loading && rules.data ? <Updating label="Refreshing rules…" /> : undefined}
+        actions={rules.loading && rules.data ? <Updating label={t("Refreshing rules…")} /> : undefined}
       >
         {rules.loading && !rules.data ? (
           <SkeletonTable rows={4} columns={7} />
         ) : rules.error ? (
           <ErrorNote error={rules.error} />
         ) : ruleRows.length === 0 ? (
-          <Empty title="No IP rules">
+          <Empty title={t("No IP rules")}>
             The gateway currently accepts every address that can reach it, subject to the
             usual auth and rate limits.
           </Empty>
@@ -231,7 +231,7 @@ export function IpAccessPage() {
                   <td className="muted">{row.note ?? "—"}</td>
                   <td>
                     <Badge tone={row.expired ? "neutral" : row.enabled ? "good" : "neutral"} dot>
-                      {row.expired ? "expired" : row.enabled ? "active" : "disabled"}
+                      {row.expired ? "expired" : row.enabled ? "active" : t("disabled")}
                     </Badge>
                   </td>
                   <td className="muted">{row.expires_at ? when(row.expires_at) : "never"}</td>
@@ -244,7 +244,7 @@ export function IpAccessPage() {
                       disabled={!canWrite || row.expired}
                       title={readOnlyHint}
                     >
-                      {row.enabled ? "Disable" : "Enable"}
+                      {row.enabled ? t("Disable") : t("Enable")}
                     </button>
                     <button
                       type="button"
@@ -283,7 +283,7 @@ export function IpAccessPage() {
       <Panel
         title={t("Observed addresses")}
         hint={`${observedRows.length} shown`}
-        actions={observed.loading && observed.data ? <Updating label="Refreshing addresses…" /> : undefined}
+        actions={observed.loading && observed.data ? <Updating label={t("Refreshing addresses…")} /> : undefined}
       >
         {observed.loading && !observed.data ? (
           <SkeletonTable rows={6} columns={7} />
@@ -367,7 +367,7 @@ export function IpAccessPage() {
             <>
               <button type="button" className="dlg-secondary" onClick={() => setOpen(false)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={form.busy}>
-                {form.busy ? "Saving…" : "Save rule"}
+                {form.busy ? "Saving…" : t("Save rule")}
               </button>
             </>
           }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { Copy } from "lucide-react";
 import { ApiError } from "../api";
 
@@ -8,6 +9,7 @@ import { ApiError } from "../api";
  * copy of the whole thing for a bug report.
  */
 export function ErrorNote({ error }: { error: unknown }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   if (!error) return null;
 
@@ -41,7 +43,7 @@ export function ErrorNote({ error }: { error: unknown }) {
         ) : null}
         <button className="ghost small" onClick={copy}>
           <Copy size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-          {copied ? "Copied" : "Copy details"}
+          {copied ? "Copied" : t("Copy details")}
         </button>
       </div>
     </div>

@@ -81,7 +81,7 @@ export function Badge({
 
 /**
  * Empty state: a short title, one line of context and an optional call to action.
- * Text-only usage (`<Empty>No routes yet.</Empty>`) still works.
+ * Text-only usage (`<Empty>{t("No routes yet.")}</Empty>`) still works.
  */
 export function Empty({
   title,

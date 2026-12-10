@@ -100,7 +100,7 @@ export function McpAnalyticsPage() {
             {t("Refresh")}
           </button>
           <div className="range-wrap">
-            <div className="range dashboard-range" role="group" aria-label="Time range">
+            <div className="range dashboard-range" role="group" aria-label={t("Time range")}>
               {WINDOWS.map(([id, label]) => (
                 <button
                   key={id}
@@ -124,7 +124,7 @@ export function McpAnalyticsPage() {
                 aria-expanded={customOpen}
                 aria-controls="mcp-custom-range"
                 aria-haspopup="dialog"
-                title="Choose a date range"
+                title={t("Choose a date range")}
                 onClick={() => setCustomOpen((open) => !open)}
               >
                 Custom
@@ -135,7 +135,7 @@ export function McpAnalyticsPage() {
                 className="custom-pop dashboard-pop"
                 id="mcp-custom-range"
                 role="group"
-                aria-label="Custom date range"
+                aria-label={t("Custom date range")}
               >
                 <label className="range-field">
                   <span>{t("From")}</span>
@@ -194,7 +194,7 @@ export function McpAnalyticsPage() {
         hint={customActive ? `${t("last")} ${windowPreset} (${t("custom")})` : t(`${windowPreset} window`)}
         actions={
           <>
-            <div className="segmented chart-metric" role="group" aria-label="Chart type">
+            <div className="segmented chart-metric" role="group" aria-label={t("Chart type")}>
               {(
                 [
                   ["bars", t("Bars")],
@@ -212,7 +212,7 @@ export function McpAnalyticsPage() {
                 </button>
               ))}
             </div>
-            <div className="segmented chart-metric" role="group" aria-label="Chart metric">
+            <div className="segmented chart-metric" role="group" aria-label={t("Chart metric")}>
             {(
               [
                 ["requests", t("Requests")],
@@ -255,7 +255,7 @@ export function McpAnalyticsPage() {
               })}
               series={[
                 {
-                  name: "Requests",
+                  name: t("Requests"),
                   color: "#5ea9ff",
                   values: (stats.data?.series ?? []).map((point) => point.requests),
                   titles: (stats.data?.series ?? []).map(
@@ -263,7 +263,7 @@ export function McpAnalyticsPage() {
                   ),
                 },
                 {
-                  name: "Errors",
+                  name: t("Errors"),
                   color: "#f5a65b",
                   values: (stats.data?.series ?? []).map((point) => point.failures),
                   titles: (stats.data?.series ?? []).map(
@@ -288,7 +288,7 @@ export function McpAnalyticsPage() {
                 ? (v) => ms(v)
                 : metric === "failures"
                   ? (v) => `${num(v)} errors`
-                  : (v) => `${num(v)} calls`
+                  : (v) => `${num(v)} ${t("calls")}`
             }
             emptyHint={t("No MCP calls in this window yet.")}
           />
@@ -299,7 +299,7 @@ export function McpAnalyticsPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
       <Panel
         title={t("Calls by server")}
-        hint="top 8"
+        hint={`${t("top")} 8`}
         actions={stats.loading && stats.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {data && data.by_server.length > 0 ? (
@@ -316,7 +316,7 @@ export function McpAnalyticsPage() {
         )}
       </Panel>
 
-      <Panel title={t("Top tools")} hint="top 8">
+      <Panel title={t("Top tools")} hint={`${t("top")} 8`}>
         {data && data.by_tool.length > 0 ? (
           <Ranked
             data={data.by_tool.slice(0, 8).map((row) => ({
@@ -333,7 +333,7 @@ export function McpAnalyticsPage() {
 
       </div>
 
-      <Panel title={t("Recent tool calls")} hint="last 20">
+      <Panel title={t("Recent tool calls")} hint={t("last 20")}>
         {calls.loading && !calls.data ? (
           <SkeletonTable rows={3} columns={5} />
         ) : calls.error ? (

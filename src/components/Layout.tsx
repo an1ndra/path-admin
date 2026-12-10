@@ -9,10 +9,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../styles/shell.css";
 
 /** How this tab authenticated: the footer used to say "Admin token" even for a session. */
-function authLabel(mode: string): string {
-  if (mode === "proxy") return "SSO proxy";
-  if (mode === "session") return "Console session";
-  return "Admin token";
+function authLabel(mode: string, t: (key: string) => string): string {
+  if (mode === "proxy") return t("SSO proxy");
+  if (mode === "session") return t("Console session");
+  return t("Admin token");
 }
 
 export function Layout() {
@@ -137,7 +137,7 @@ export function Layout() {
               strokeLinecap="round"
             />
           </svg>
-          <span>Search…</span>
+          <span>{t("Search…")}</span>
           <kbd className="palette-kbd">⌘K</kbd>
         </button>
 
@@ -184,7 +184,7 @@ export function Layout() {
           ref={toggleRef}
           type="button"
           className="shell-menu-toggle"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-label={menuOpen ? t("Close menu") : t("Open menu")}
           aria-expanded={menuOpen}
           aria-controls="shell-mobile-menu"
           onClick={() => setMenuOpen((open) => !open)}
@@ -206,7 +206,7 @@ export function Layout() {
               className="shell-lang"
               value={lang}
               aria-label={t("Language")}
-              title={lang === "en" ? undefined : "Navigation and headings are translated; some page text is English-only."}
+              title={lang === "en" ? undefined : t("Navigation and headings are translated; some page text is English-only.")}
               onChange={(e) => setLang(e.target.value as typeof lang)}
             >
               {languages.map((language) => (
@@ -222,7 +222,7 @@ export function Layout() {
             </code>
           </FootRow>
           <FootRow label={t("Auth")} className="shell-foot-auth">
-            <span className="shell-foot-value">{authLabel(mode)}</span>
+            <span className="shell-foot-value">{authLabel(mode, t)}</span>
           </FootRow>
           <FootRow label={t("Build")} className="shell-foot-build">
             <code className="shell-foot-hash" title={`build ${__BUILD_ID__}`}>
@@ -256,7 +256,7 @@ export function Layout() {
         ref={menuRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t("Menu")}
         hidden={!menuOpen}
       >
         <div className="shell-mobile-head">
@@ -267,7 +267,7 @@ export function Layout() {
           <button
             type="button"
             className="shell-mobile-close"
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
             onClick={() => {
               setMenuOpen(false);
               toggleRef.current?.focus();
@@ -325,7 +325,7 @@ export function Layout() {
               className="shell-lang"
               value={lang}
               aria-label={t("Language")}
-              title={lang === "en" ? undefined : "Navigation and headings are translated; some page text is English-only."}
+              title={lang === "en" ? undefined : t("Navigation and headings are translated; some page text is English-only.")}
               onChange={(e) => setLang(e.target.value as typeof lang)}
             >
               {languages.map((language) => (
@@ -341,7 +341,7 @@ export function Layout() {
           </div>
           <div>
             <span>{t("Auth")}</span>
-            <code>{authLabel(mode)}</code>
+            <code>{authLabel(mode, t)}</code>
           </div>
           <div>
             <span>{t("Build")}</span>
