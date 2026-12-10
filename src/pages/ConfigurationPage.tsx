@@ -14,7 +14,7 @@ import {
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { when } from "../format";
-import { Check, Copy, FileText } from "lucide-react";
+import { Check, Copy, FileText, Send } from "lucide-react";
 import type { GatewaySettings, SystemPromptSettings } from "../types";
 
 interface MailSettings {
@@ -313,6 +313,26 @@ export function ConfigurationPage() {
       await mail.reload();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  async function enableMail() {
+    try {
+      await send("PUT", "/admin/mail-settings", { enabled: true });
+      setNote("Email alerting enabled.");
+      await mail.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  function toggleMail() {
+    if (!currentMail) return;
+    if (currentMail.configured) void disableMail();
+    else if (currentMail.source === "console") void enableMail();
+    else {
+      form.reset({});
+      setMailOpen(true);
     }
   }
 
@@ -709,6 +729,15 @@ export function ConfigurationPage() {
     differs("from", currentMail?.from) ||
     differs("to", currentMail?.to) ||
     (form.values.password ?? "").trim() !== "";
+  const mailRecipients = (currentMail?.to ?? "")
+    .split(",")
+    .map((r) => r.trim())
+    .filter(Boolean);
+  const mailRecipientsLabel = mailRecipients.length === 0
+    ? "—"
+    : mailRecipients.length === 1
+      ? mailRecipients[0]
+      : `${mailRecipients[0]}, +${mailRecipients.length - 1}`;
   const mailSummary = (
     <>
       <span className={`dlg-flag${changed ? "" : " quiet"}`}>{changed ? "new" : "current"}</span>
@@ -836,35 +865,27 @@ export function ConfigurationPage() {
 
       <Panel
         title={t("Alert email")}
-        hint={currentMail ? t("source: {source}", { source: currentMail.source }) : undefined}
         actions={
           <>
             {mail.loading && mail.data ? <Updating label={t("Refreshing…")} /> : null}
             {currentMail ? (
               <>
-                {currentMail.configured ? (
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={disableMail}
-                    disabled={!canWrite}
-                    title={readOnlyHint}
-                  >
-                    Disable
-                  </button>
-                ) : null}
+                <Badge tone={currentMail.configured ? "good" : "neutral"} dot>
+                  {currentMail.configured ? t("Active") : t("Inactive")}
+                </Badge>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={currentMail.configured}
+                  aria-label={t("Alert email")}
+                  className="switch"
+                  onClick={toggleMail}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                />
                 <button
                   type="button"
                   className="ghost small"
-                  disabled={busy || !canWrite}
-                  title={readOnlyHint}
-                  onClick={testAlert}
-                >
-                  {t("Send test alert")}
-                </button>
-                <button
-                  type="button"
-                  className="primary small"
                   onClick={() => {
                     form.reset({});
                     setMailOpen(true);
@@ -872,7 +893,7 @@ export function ConfigurationPage() {
                   disabled={!canWrite}
                   title={readOnlyHint}
                 >
-                  {currentMail.configured ? t("Edit email") : t("Configure email")}
+                  {currentMail.configured ? t("Edit") : t("Configure")}
                 </button>
               </>
             ) : null}
@@ -884,55 +905,72 @@ export function ConfigurationPage() {
         ) : mail.error ? (
           <ErrorNote error={mail.error} />
         ) : (
-          <div className="config-body">
-            <p className="config-lede">
-              {t(
-                "Covers budget thresholds, provider circuits, provider error rates and the daily digest. The webhook channel is separate and stays configured by environment.",
-              )}
-            </p>
-            <p className="config-status muted">
-              {currentMail?.configured ? (
-                <>
-                  <Badge tone="good">on</Badge>
-                  <span>
-                    {currentMail.host}:{currentMail.port ?? 587} → {currentMail.to} · password{" "}
-                    {currentMail.has_password ? "stored" : "not set"}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Badge tone="neutral">off</Badge>
-                  <span>{t("alerts go nowhere until this is configured")}</span>
-                </>
-              )}
-            </p>
-          </div>
-        )}
-        <div className="config-subsection">
-          <div className="config-sub-head">
-            <h3 className="page-section-title">{t("Daily digest")}</h3>
-            <span className="config-sub-actions">
-              <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
+          <>
+            <div className="config-body">
+              <p className="config-lede">
+                {t(
+                  "Dispatches real-time alerts for budget thresholds, provider circuit trips, and elevated error rates. The webhook channel is separate and stays configured by environment.",
+                )}
+              </p>
+              <dl className="fact-rows">
+                <div>
+                  <dt>{t("SMTP host")}</dt>
+                  <dd>{currentMail?.configured ? `${currentMail.host}:${currentMail.port ?? 587}` : "—"}</dd>
+                </div>
+                <div>
+                  <dt>{t("Recipients")}</dt>
+                  <dd>{mailRecipientsLabel}</dd>
+                </div>
+                <div>
+                  <dt>{t("Credentials")}</dt>
+                  <dd className={currentMail?.has_password ? "fact-good" : undefined}>
+                    {currentMail?.has_password ? t("Encrypted (stored)") : t("Not set")}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div className="config-subsection">
+              <div className="config-sub-head">
+                <h3 className="page-section-title">{t("Daily digest")}</h3>
+                <span className="config-sub-actions">
+                  <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    disabled={digestBusy || !canWrite}
+                    title={readOnlyHint}
+                    onClick={testDigest}
+                  >
+                    {digestBusy ? "Working…" : t("Render yesterday's digest")}
+                  </button>
+                </span>
+              </div>
+              <p className="config-lede">
+                {t(
+                  "One email a day with yesterday's requests, spend, tokens, failures and the slowest model. It reuses this mailbox and sends nothing for an empty day.",
+                )}
+              </p>
+              {digest?.text ? (
+                <pre className="digest">{digest.subject ? `${digest.subject}\n\n` : ""}{digest.text}</pre>
+              ) : null}
+            </div>
+            <div className="config-card-foot">
+              <span className="config-foot-source">
+                {t("source: {source}", { source: currentMail?.source ?? "none" })}
+              </span>
               <button
                 type="button"
                 className="ghost small"
-                disabled={digestBusy || !canWrite}
+                disabled={busy || !canWrite}
                 title={readOnlyHint}
-                onClick={testDigest}
+                onClick={testAlert}
               >
-                {digestBusy ? "Working…" : t("Render yesterday's digest")}
+                <Send size={13} aria-hidden="true" />
+                {t("Send test alert")}
               </button>
-            </span>
-          </div>
-          <p className="config-lede">
-            {t(
-              "One email a day with yesterday's requests, spend, tokens, failures and the slowest model. It reuses this mailbox and sends nothing for an empty day.",
-            )}
-          </p>
-          {digest?.text ? (
-            <pre className="digest">{digest.subject ? `${digest.subject}\n\n` : ""}{digest.text}</pre>
-          ) : null}
-        </div>
+            </div>
+          </>
+        )}
       </Panel>
 
       <Panel
