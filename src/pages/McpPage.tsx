@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
-import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
+import { Badge, Empty, Panel, SkeletonTable } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
@@ -40,6 +40,9 @@ export function McpPage() {
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
 
   const [installing, setInstalling] = useState(false);
+  const [installChoice, setInstallChoice] = useState<string | undefined>(undefined);
+  const [query, setQuery] = useState("");
+  const [stateFilter, setStateFilter] = useState<"all" | "enabled" | "disabled" | "new">("all");
   const [catalogueEdit, setCatalogueEdit] = useState<McpCatalogueEntry | "new" | null>(null);
   const [catalogueDelete, setCatalogueDelete] = useState<McpCatalogueEntry | null>(null);
   const [rotating, setRotating] = useState<McpServerRow | null>(null);
@@ -118,6 +121,48 @@ export function McpPage() {
     }
   }
 
+  const serverBySlug = new Map((servers.data ?? []).map((row) => [row.slug, row]));
+  const catalogueSlugs = new Set((catalogue.data ?? []).map((entry) => entry.slug));
+  const unifiedRows = [
+    ...(catalogue.data ?? []).map((entry) => ({
+      slug: entry.slug,
+      name: entry.name,
+      category: entry.category ?? "",
+      endpoint: entry.url,
+      auth: entry.auth_type,
+      authHeader: entry.auth_header ?? "",
+      entry,
+      server: serverBySlug.get(entry.slug) ?? null,
+    })),
+    ...(servers.data ?? [])
+      .filter((row) => !catalogueSlugs.has(row.slug))
+      .map((row) => ({
+        slug: row.slug,
+        name: row.name,
+        category: row.category ?? "custom",
+        endpoint: row.url,
+        auth: row.auth_type,
+        authHeader: row.auth_header ?? "",
+        entry: null as McpCatalogueEntry | null,
+        server: row as McpServerRow | null,
+      })),
+  ];
+  const visibleRows = unifiedRows.filter((row) => {
+    if (stateFilter === "enabled" && !row.server?.enabled) return false;
+    if (stateFilter === "disabled" && !(row.server && !row.server.enabled)) return false;
+    if (stateFilter === "new" && row.server) return false;
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    return `${row.name} ${row.slug} ${row.category} ${row.endpoint}`.toLowerCase().includes(needle);
+  });
+  const hostOf = (url: string) => {
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
+  };
+
   return (
     <>
       <div className="page-head page-head-titled">
@@ -134,6 +179,7 @@ export function McpPage() {
           className="primary"
           onClick={() => {
             setError(null);
+            setInstallChoice(undefined);
             setInstalling(true);
           }}
           disabled={!canWrite}
@@ -225,7 +271,9 @@ export function McpPage() {
         {stats.loading && !stats.data ? (
           <SkeletonTable rows={1} columns={1} />
         ) : stats.error ? (
-          <ErrorNote error={stats.error} />
+          <p className="muted" role="note">
+            Analytics are unavailable right now ({stats.error}).
+          </p>
         ) : (
           <Bars
             data={(stats.data?.series ?? []).map((point) => {
@@ -288,20 +336,59 @@ export function McpPage() {
       </Panel>
 
       <Panel
-        title="Connected servers"
-        hint="credentials are write-only"
+        title="Servers"
+        hint={`${visibleRows.length} shown`}
         actions={
-          servers.loading && servers.data ? <Updating label="Refreshing servers…" /> : undefined
+          <>
+            <input
+              className="dlg-input"
+              style={{ width: 190, height: 30 }}
+              value={query}
+              placeholder="Search servers…"
+              aria-label="Search servers"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="segmented chart-metric" role="group" aria-label="Filter by state">
+              {(
+                [
+                  ["all", "All"],
+                  ["enabled", "Enabled"],
+                  ["disabled", "Disabled"],
+                  ["new", "Not installed"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={stateFilter === id}
+                  className={stateFilter === id ? "is-active" : undefined}
+                  onClick={() => setStateFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setCatalogueEdit("new")}
+              disabled={!canWrite}
+              title={readOnlyHint}
+            >
+              New catalogue entry
+            </button>
+          </>
         }
       >
-        {servers.loading && !servers.data ? (
-          <SkeletonTable rows={3} columns={6} />
-        ) : servers.error ? (
+        {servers.loading && !servers.data && catalogue.loading && !catalogue.data ? (
+          <SkeletonTable rows={5} columns={6} />
+        ) : servers.error && catalogue.error ? (
           <ErrorNote error={servers.error} />
-        ) : (servers.data ?? []).length === 0 ? (
+        ) : visibleRows.length === 0 ? (
           <Empty>
-            No MCP servers yet. Install one from the catalogue — GitHub, GitLab, Cloudflare,
-            Sentry, Linear and more ship with the gateway.
+            {query || stateFilter !== "all"
+              ? "No servers match that filter."
+              : "No MCP servers yet. Install one from the catalogue — entries you add appear here too."}
           </Empty>
         ) : (
           <table>
@@ -311,157 +398,128 @@ export function McpPage() {
                 <th>Endpoint</th>
                 <th>Auth</th>
                 <th>Token</th>
-                <th>Tools</th>
                 <th>State</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {(servers.data ?? []).map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    {row.name}
-                    <div className="muted mono">{row.slug}</div>
-                  </td>
-                  <td className="muted mono">{row.url}</td>
-                  <td className="muted">
-                    {row.auth_type}
-                    {row.auth_header ? ` · ${row.auth_header}` : ""}
-                  </td>
-                  <td className="muted mono">{row.credential_hint ?? "—"}</td>
-                  <td className="muted mono">{row.tool_allowlist || "all"}</td>
-                  <td>
-                    <Badge tone={row.enabled ? "good" : "warn"}>
-                      {row.enabled ? "enabled" : "disabled"}
-                    </Badge>
-                  </td>
-                  <td className="actions">
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => void probeServer(row)}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Probe
-                    </button>
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => void toggle(row)}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      {row.enabled ? "Disable" : "Enable"}
-                    </button>
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => {
-                        setError(null);
-                        setRotating(row);
-                      }}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Rotate
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => {
-                        setError(null);
-                        setPendingDelete(row);
-                      }}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Panel>
-
-      <Panel
-        title="Catalogue"
-        hint="templates in the database"
-        actions={
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => setCatalogueEdit("new")}
-            disabled={!canWrite}
-            title={readOnlyHint}
-          >
-            Add entry
-          </button>
-        }
-      >
-        {catalogue.loading && !catalogue.data ? (
-          <SkeletonTable rows={4} columns={4} />
-        ) : catalogue.error ? (
-          <ErrorNote error={catalogue.error} />
-        ) : (catalogue.data ?? []).length === 0 ? (
-          <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Endpoint</th>
-                <th>Auth</th>
-                <th>Installed</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {(catalogue.data ?? []).map((entry) => (
-                <tr key={entry.slug}>
-                  <td>
-                    {entry.name}
-                    <div className="muted mono">{entry.slug}</div>
-                  </td>
-                  <td className="muted mono">{entry.url}</td>
-                  <td className="muted">
-                    {entry.auth_type}
-                    {entry.auth_header ? ` · ${entry.auth_header}` : ""}
-                  </td>
-                  <td>
-                    {entry.installed ? (
-                      <Badge tone="good">installed</Badge>
-                    ) : (
-                      <Badge tone="warn">not installed</Badge>
-                    )}
-                  </td>
-                  <td className="actions">
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => setCatalogueEdit(entry)}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => {
-                        setError(null);
-                        setCatalogueDelete(entry);
-                      }}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {visibleRows.map((row) => {
+                const server = row.server;
+                return (
+                  <tr key={row.slug}>
+                    <td>
+                      {row.name}
+                      <div className="muted mono">
+                        {row.slug}
+                        {row.category ? ` · ${row.category}` : ""}
+                      </div>
+                    </td>
+                    <td className="muted mono" title={row.endpoint}>
+                      {hostOf(row.endpoint)}
+                    </td>
+                    <td className="muted">
+                      {row.auth}
+                      {row.authHeader ? ` · ${row.authHeader}` : ""}
+                    </td>
+                    <td className="muted mono">{server?.credential_hint ?? "—"}</td>
+                    <td>
+                      {!server ? (
+                        <Badge tone="warn">not installed</Badge>
+                      ) : server.enabled ? (
+                        <Badge tone="good">enabled</Badge>
+                      ) : (
+                        <Badge tone="warn">disabled</Badge>
+                      )}
+                    </td>
+                    <td className="actions">
+                      {!server ? (
+                        <>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => {
+                              setError(null);
+                              setInstallChoice(row.slug);
+                              setInstalling(true);
+                            }}
+                            disabled={!canWrite}
+                            title={readOnlyHint}
+                          >
+                            Install
+                          </button>
+                          {row.entry ? (
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => setCatalogueEdit(row.entry!)}
+                              disabled={!canWrite}
+                              title={readOnlyHint}
+                            >
+                              Edit template
+                            </button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => void probeServer(server)}
+                            disabled={!canWrite}
+                            title={readOnlyHint}
+                          >
+                            Probe
+                          </button>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => void toggle(server)}
+                            disabled={!canWrite}
+                            title={readOnlyHint}
+                          >
+                            {server.enabled ? "Disable" : "Enable"}
+                          </button>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => {
+                              setError(null);
+                              setRotating(server);
+                            }}
+                            disabled={!canWrite}
+                            title={readOnlyHint}
+                          >
+                            Rotate
+                          </button>
+                          {row.entry ? (
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => setCatalogueEdit(row.entry!)}
+                              disabled={!canWrite}
+                              title={readOnlyHint}
+                            >
+                              Template
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() => {
+                              setError(null);
+                              setPendingDelete(server);
+                            }}
+                            disabled={!canWrite}
+                            title={readOnlyHint}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -536,6 +594,7 @@ export function McpPage() {
         <InstallDialog
           catalogue={catalogue.data ?? []}
           installed={installed}
+          initialSlug={installChoice}
           onClose={() => setInstalling(false)}
           onInstalled={async (slug) => {
             setInstalling(false);
@@ -610,15 +669,17 @@ const CUSTOM = "__custom";
 function InstallDialog({
   catalogue,
   installed,
+  initialSlug,
   onClose,
   onInstalled,
 }: {
   catalogue: McpCatalogueEntry[];
   installed: Set<string>;
+  initialSlug?: string;
   onClose: () => void;
   onInstalled: (slug: string) => void | Promise<void>;
 }) {
-  const [choice, setChoice] = useState(CUSTOM);
+  const [choice, setChoice] = useState(initialSlug ?? CUSTOM);
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
