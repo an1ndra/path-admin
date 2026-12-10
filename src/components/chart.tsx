@@ -212,3 +212,126 @@ export function Ranked({
     </div>
   );
 }
+
+/**
+ * A line/area graph of the same bucketed series the bar chart shows. SVG with a stretched
+ * viewBox so it fills the panel at any width; the stroke is kept at a constant weight and
+ * each point carries its own hover title.
+ */
+export function Line({
+  data,
+  height = 148,
+  label,
+  emptyHint,
+}: {
+  data: Bar[];
+  height?: number;
+  /** accessible name for the whole plot */
+  label?: string;
+  emptyHint?: string;
+}) {
+  if (data.length === 0) {
+    return (
+      <div className="dash-chart dash-chart-empty">
+        <div className="dash-chart-plot" style={{ height }}>
+          <div className="dash-chart-area">
+            <div className="dash-chart-grid" aria-hidden="true">
+              <span className="is-base" style={{ bottom: 0 }} />
+            </div>
+            <p className="dash-chart-empty-msg">{emptyHint ?? "No traffic in this window."}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const peak = Math.max(...data.map((d) => d.value));
+  const peakIndex = data.findIndex((d) => d.value === peak);
+  const ticks = axisTicks(peak);
+  const top = Math.max(1, ticks[ticks.length - 1]);
+  const width = 100;
+  const point = (i: number, value: number) => ({
+    x: data.length === 1 ? width / 2 : (i / (data.length - 1)) * width,
+    y: 100 - (value / top) * 100,
+  });
+  const points = data.map((d, i) => point(i, d.value));
+  const line = points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+  const area = `0,100 ${line} ${width},100`;
+  const last = points[points.length - 1];
+
+  return (
+    <div className="dash-chart">
+      <div className="dash-chart-plot" style={{ height }}>
+        <div className="dash-chart-y" aria-hidden="true">
+          {ticks.map((tick) => (
+            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}>
+              {NUMBER.format(tick)}
+            </span>
+          ))}
+        </div>
+        <div className="dash-chart-area" role="img" aria-label={label}>
+          <div className="dash-chart-grid" aria-hidden="true">
+            {ticks.map((tick) => (
+              <span
+                key={tick}
+                className={tick === 0 ? "is-base" : ""}
+                style={{ bottom: `${(tick / top) * 100}%` }}
+              />
+            ))}
+          </div>
+          <svg
+            viewBox={`0 0 ${width} 100`}
+            preserveAspectRatio="none"
+            width="100%"
+            height="100%"
+            aria-hidden="true"
+            focusable="false"
+            style={{ display: "block" }}
+          >
+            <polygon points={area} fill="var(--accent)" opacity="0.16" />
+            <polyline
+              points={line}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {points.map((p, i) =>
+              data[i].title ? (
+                <circle key={i} cx={p.x} cy={p.y} r="1.1" fill="var(--accent)">
+                  <title>{data[i].title}</title>
+                </circle>
+              ) : null,
+            )}
+            <circle cx={last.x} cy={last.y} r="1.6" fill="var(--accent)" stroke="var(--accent-ink, #fff)" strokeWidth="0.6" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="dash-chart-x" aria-hidden="true">
+        {xTickIndices(data.length).map((idx) => {
+          const position = data.length === 1 ? 50 : ((idx + 0.5) / data.length) * 100;
+          const edge = idx === 0 ? " is-first" : idx === data.length - 1 ? " is-last" : "";
+          return (
+            <span
+              key={idx}
+              className={`dash-chart-x-label${edge}`}
+              style={{ left: `${position}%` }}
+            >
+              {data[idx].label}
+            </span>
+          );
+        })}
+      </div>
+
+      <div className="dash-chart-foot">
+        <span>
+          <b>Peak</b> {NUMBER.format(peak)} at {data[peakIndex].label}
+        </span>
+        <span>{data.length} buckets</span>
+      </div>
+    </div>
+  );
+}

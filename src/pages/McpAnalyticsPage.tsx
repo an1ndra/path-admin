@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
-import { Bars, Ranked, type Bar } from "../components/chart";
+import { Bars, Line, Ranked, type Bar } from "../components/chart";
 import { clock, ms, num, when } from "../format";
 import type { McpCallRow, McpStats } from "../types";
 import "../styles/dashboard.css";
@@ -36,6 +36,7 @@ export function McpAnalyticsPage() {
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 6 * DAY_MS)));
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [metric, setMetric] = useState<Metric>("requests");
+  const [view, setView] = useState<"bars" | "line">("bars");
   const stats = useAsync(
     () => api<McpStats>(`/admin/mcp/stats?window=${windowPreset}`),
     [windowPreset],
@@ -187,7 +188,26 @@ export function McpAnalyticsPage() {
         title="MCP calls over time"
         hint={customActive ? `last ${windowPreset} (custom)` : `${windowPreset} window`}
         actions={
-          <div className="segmented chart-metric" role="group" aria-label="Chart metric">
+          <>
+            <div className="segmented chart-metric" role="group" aria-label="Chart type">
+              {(
+                [
+                  ["bars", "Bars"],
+                  ["line", "Graph"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={view === id}
+                  className={view === id ? "on" : undefined}
+                  onClick={() => setView(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="segmented chart-metric" role="group" aria-label="Chart metric">
             {(
               [
                 ["requests", "Requests"],
@@ -205,7 +225,8 @@ export function McpAnalyticsPage() {
                 {label}
               </button>
             ))}
-          </div>
+            </div>
+          </>
         }
       >
         {stats.loading && !stats.data ? (
@@ -215,6 +236,13 @@ export function McpAnalyticsPage() {
             Analytics are unavailable right now ({stats.error}).
           </p>
         ) : (
+          view === "line" ? (
+            <Line
+              data={bars}
+              label={`${metric} over time, ${windowPreset}`}
+              emptyHint="No MCP calls in this window yet."
+            />
+          ) : (
           <Bars
             data={bars}
             format={
@@ -226,6 +254,7 @@ export function McpAnalyticsPage() {
             }
             emptyHint="No MCP calls in this window yet."
           />
+          )
         )}
       </Panel>
 
