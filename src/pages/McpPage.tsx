@@ -31,6 +31,8 @@ export function McpPage() {
   const readOnlyHint = canWrite ? undefined : "This token is read-only";
 
   const [installing, setInstalling] = useState(false);
+  const [catalogueEdit, setCatalogueEdit] = useState<McpCatalogueEntry | "new" | null>(null);
+  const [catalogueDelete, setCatalogueDelete] = useState<McpCatalogueEntry | null>(null);
   const [rotating, setRotating] = useState<McpServerRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<McpServerRow | null>(null);
   const [probe, setProbe] = useState<McpProbe | null>(null);
@@ -65,6 +67,17 @@ export function McpPage() {
     }
   }
 
+  async function toggle(row: McpServerRow) {
+    setError(null);
+    try {
+      await send("PATCH", `/admin/mcp/servers/${row.id}`, { enabled: !row.enabled });
+      setNote(`${row.slug} ${row.enabled ? "disabled" : "enabled"}.`);
+      await reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Could not change the server state");
+    }
+  }
+
   async function remove(row: McpServerRow) {
     setBusy(true);
     setError(null);
@@ -73,6 +86,21 @@ export function McpPage() {
       setNote(`Removed ${row.slug}.`);
       setPendingDelete(null);
       setProbe(null);
+      await reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeCatalogue(entry: McpCatalogueEntry) {
+    setBusy(true);
+    setError(null);
+    try {
+      await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
+      setNote(`Removed catalogue entry ${entry.slug}.`);
+      setCatalogueDelete(null);
       await reload();
     } catch (e) {
       setError(e);
@@ -175,6 +203,15 @@ export function McpPage() {
                     <button
                       type="button"
                       className="ghost"
+                      onClick={() => void toggle(row)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      {row.enabled ? "Disable" : "Enable"}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
                       onClick={() => {
                         setError(null);
                         setRotating(row);
@@ -190,6 +227,87 @@ export function McpPage() {
                       onClick={() => {
                         setError(null);
                         setPendingDelete(row);
+                      }}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      <Panel
+        title="Catalogue"
+        hint="templates in the database"
+        actions={
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => setCatalogueEdit("new")}
+            disabled={!canWrite}
+            title={readOnlyHint}
+          >
+            Add entry
+          </button>
+        }
+      >
+        {catalogue.loading && !catalogue.data ? (
+          <SkeletonTable rows={4} columns={4} />
+        ) : catalogue.error ? (
+          <ErrorNote error={catalogue.error} />
+        ) : (catalogue.data ?? []).length === 0 ? (
+          <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Endpoint</th>
+                <th>Auth</th>
+                <th>Installed</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {(catalogue.data ?? []).map((entry) => (
+                <tr key={entry.slug}>
+                  <td>
+                    {entry.name}
+                    <div className="muted mono">{entry.slug}</div>
+                  </td>
+                  <td className="muted mono">{entry.url}</td>
+                  <td className="muted">
+                    {entry.auth_type}
+                    {entry.auth_header ? ` · ${entry.auth_header}` : ""}
+                  </td>
+                  <td>
+                    {entry.installed ? (
+                      <Badge tone="good">installed</Badge>
+                    ) : (
+                      <Badge tone="warn">not installed</Badge>
+                    )}
+                  </td>
+                  <td className="actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => setCatalogueEdit(entry)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => {
+                        setError(null);
+                        setCatalogueDelete(entry);
                       }}
                       disabled={!canWrite}
                       title={readOnlyHint}
@@ -294,6 +412,35 @@ export function McpPage() {
         />
       ) : null}
 
+      {catalogueEdit ? (
+        <CatalogueDialog
+          entry={catalogueEdit === "new" ? null : catalogueEdit}
+          onClose={() => setCatalogueEdit(null)}
+          onSaved={async () => {
+            const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
+            setCatalogueEdit(null);
+            setNote(`Saved catalogue entry ${slug}.`);
+            await reload();
+          }}
+        />
+      ) : null}
+
+      {catalogueDelete ? (
+        <ConfirmDialog
+          title={`Delete catalogue entry “${catalogueDelete.slug}”?`}
+          lede="Installed servers keep the endpoint they were installed with; only the template goes."
+          confirmLabel="Delete entry"
+          requireText={catalogueDelete.slug}
+          busy={busy}
+          error={error}
+          summary={`${catalogueDelete.slug} will no longer be offered for install.`}
+          onConfirm={() => void removeCatalogue(catalogueDelete)}
+          onClose={() => {
+            if (!busy) setCatalogueDelete(null);
+          }}
+        />
+      ) : null}
+
       {pendingDelete ? (
         <ConfirmDialog
           title={`Remove MCP server “${pendingDelete.slug}”?`}
@@ -339,10 +486,11 @@ function InstallDialog({
 
   const entry = catalogue.find((item) => item.slug === choice) ?? null;
   const custom = choice === CUSTOM;
-  const needsToken = custom ? authType !== "none" : entry?.auth_type !== "none";
+  // A blank token installs the server disabled rather than blocking the install: the whole
+  // catalogue can be connected in one pass and credentials filled in as they arrive.
   const ready = custom
-    ? Boolean(slug.trim() && name.trim() && url.trim() && (!needsToken || token.trim()))
-    : Boolean(entry && (!needsToken || token.trim()));
+    ? Boolean(slug.trim() && name.trim() && url.trim())
+    : Boolean(entry);
 
   async function install() {
     setBusy(true);
@@ -357,11 +505,13 @@ function InstallDialog({
             auth_type: authType,
             auth_header: authHeader.trim() || undefined,
             token: token.trim() || undefined,
+            enabled: token.trim() !== "" || authType === "none",
             tool_allowlist: allowlist.trim() || undefined,
           }
         : {
             catalogue_slug: choice,
             token: token.trim() || undefined,
+            enabled: token.trim() !== "" || entry?.auth_type === "none",
             tool_allowlist: allowlist.trim() || undefined,
           };
       await send("POST", "/admin/mcp/servers", payload);
@@ -374,12 +524,14 @@ function InstallDialog({
   }
 
   const summary = ready
-    ? custom
-      ? `${slug.trim()} → ${url.trim()}`
-      : `${entry?.name} · ${entry?.url}`
+    ? token.trim() || (!custom && entry?.auth_type === "none") || (custom && authType === "none")
+      ? custom
+        ? `${slug.trim()} → ${url.trim()}`
+        : `${entry?.name} · ${entry?.url}`
+      : `${custom ? slug.trim() : entry?.slug} installs disabled — add its token to enable it`
     : custom
-      ? "A slug, name, URL and token are required."
-      : "Choose a server and paste its token.";
+      ? "A slug, name and URL are required."
+      : "Choose a server.";
 
   return (
     <Dialog
@@ -514,9 +666,7 @@ function InstallDialog({
             </>
           ) : null}
           <div className="dlg-field">
-            <label htmlFor="mcp-token">
-              Token {needsToken ? <em>*</em> : null}
-            </label>
+            <label htmlFor="mcp-token">Token</label>
             <input
               id="mcp-token"
               className="dlg-input"
@@ -525,9 +675,19 @@ function InstallDialog({
               placeholder={entry?.token_label ?? "paste the token"}
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
-              disabled={!needsToken}
+              disabled={
+                custom ? authType === "none" : entry?.auth_type === "none"
+              }
             />
-            <small>{needsToken ? "stored encrypted, shown only as ****" : "this server needs none"}</small>
+            <small>
+              {custom
+                ? authType === "none"
+                  ? "this server needs none"
+                  : "blank installs disabled; rotate later to enable"
+                : entry?.auth_type === "none"
+                  ? "this server needs none"
+                  : "blank installs disabled; rotate later to enable"}
+            </small>
           </div>
           <div className="dlg-field">
             <label htmlFor="mcp-allowlist">Tool allowlist</label>
@@ -557,6 +717,7 @@ function RotateDialog({
   onRotated: () => void | Promise<void>;
 }) {
   const [token, setToken] = useState("");
+  const [enable, setEnable] = useState(!server.enabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -565,6 +726,9 @@ function RotateDialog({
     setError(null);
     try {
       await send("POST", `/admin/mcp/servers/${server.id}/rotate`, { token: token.trim() });
+      if (enable && !server.enabled) {
+        await send("PATCH", `/admin/mcp/servers/${server.id}`, { enabled: true });
+      }
       await onRotated();
     } catch (e) {
       setError(e);
@@ -611,6 +775,183 @@ function RotateDialog({
               autoComplete="off"
             />
             <small>current: {server.credential_hint ?? "none"}</small>
+          </div>
+          <label className="dlg-tile">
+            <input
+              type="checkbox"
+              checked={enable}
+              onChange={(e) => setEnable(e.target.checked)}
+            />
+            <span>
+              <strong>Enable this server</strong>
+              <small>it is currently {server.enabled ? "enabled" : "disabled"}</small>
+            </span>
+          </label>
+        </div>
+      </DialogSection>
+    </Dialog>
+  );
+}
+
+/** Add or edit a catalogue template. Stored in the database, seeded from the jar files. */
+function CatalogueDialog({
+  entry,
+  onClose,
+  onSaved,
+}: {
+  entry: McpCatalogueEntry | null;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const [slug, setSlug] = useState(entry?.slug ?? "");
+  const [name, setName] = useState(entry?.name ?? "");
+  const [category, setCategory] = useState(entry?.category ?? "");
+  const [docs, setDocs] = useState(entry?.docs ?? "");
+  const [url, setUrl] = useState(entry?.url ?? "");
+  const [transport, setTransport] = useState(entry?.transport ?? "streamable_http");
+  const [auth, setAuth] = useState(entry?.auth_type ?? "bearer");
+  const [authHeader, setAuthHeader] = useState(entry?.auth_header ?? "");
+  const [tokenLabel, setTokenLabel] = useState(entry?.token_label ?? "");
+  const [notes, setNotes] = useState(entry?.notes ?? "");
+  const [allowlist, setAllowlist] = useState(entry?.tool_allowlist ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const ready = Boolean(slug.trim() && name.trim() && url.trim());
+  const creating = entry === null;
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        slug: slug.trim(),
+        name: name.trim(),
+        category: category.trim() || undefined,
+        docs: docs.trim() || undefined,
+        url: url.trim(),
+        transport,
+        auth,
+        auth_header: authHeader.trim() || undefined,
+        token_label: tokenLabel.trim() || undefined,
+        notes: notes.trim() || undefined,
+        tool_allowlist: allowlist.trim() || undefined,
+      };
+      if (creating) {
+        await send("POST", "/admin/mcp/catalogue", payload);
+      } else {
+        await send("PATCH", `/admin/mcp/catalogue/${entry.slug}`, payload);
+      }
+      await onSaved();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder: string,
+    hint?: string,
+    required = false,
+  ) => (
+    <div className="dlg-field">
+      <label htmlFor={id}>
+        {label} {required ? <em>*</em> : null}
+      </label>
+      <input
+        id={id}
+        className="dlg-input"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => set(e.target.value)}
+        spellCheck={false}
+      />
+      {hint ? <small>{hint}</small> : null}
+    </div>
+  );
+
+  return (
+    <Dialog
+      title={creating ? "New catalogue entry" : `Edit ${entry.slug}`}
+      lede="A template an admin installs servers from. Editing it does not change servers already installed."
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+      summary={ready ? `${slug.trim()} → ${url.trim()}` : "A slug, name and URL are required."}
+      summaryDim={!ready}
+      error={error}
+      actions={
+        <>
+          <button type="button" className="dlg-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="dlg-primary" disabled={busy || !ready}>
+            {busy ? "Saving…" : creating ? "Add entry" : "Save changes"}
+          </button>
+        </>
+      }
+    >
+      <DialogSection label="Server" note="required">
+        <div className="dlg-grid three">
+          {field("cat-slug", "Slug", slug, setSlug, "acme", "prefixes every tool name", true)}
+          {field("cat-name", "Name", name, setName, "Acme tools", undefined, true)}
+          {field("cat-url", "URL", url, setUrl, "https://mcp.example.com/mcp", "https, or http on loopback", true)}
+        </div>
+      </DialogSection>
+      <DialogSection label="Auth" note="how the stored token is sent">
+        <div className="dlg-grid three">
+          <div className="dlg-field">
+            <label htmlFor="cat-transport">Transport</label>
+            <select
+              id="cat-transport"
+              className="dlg-input"
+              value={transport}
+              onChange={(e) => setTransport(e.target.value)}
+            >
+              <option value="streamable_http">streamable_http</option>
+              <option value="sse">sse — legacy, refused by the gateway</option>
+            </select>
+          </div>
+          <div className="dlg-field">
+            <label htmlFor="cat-auth">Auth</label>
+            <select
+              id="cat-auth"
+              className="dlg-input"
+              value={auth}
+              onChange={(e) => setAuth(e.target.value)}
+            >
+              <option value="bearer">bearer — Authorization header</option>
+              <option value="header">header — custom header</option>
+              <option value="none">none — open server</option>
+            </select>
+          </div>
+          {field("cat-header", "Header", authHeader, setAuthHeader, "X-API-Key", "only for the header mode")}
+        </div>
+      </DialogSection>
+      <DialogSection label="Display" note="optional">
+        <div className="dlg-grid three">
+          {field("cat-category", "Category", category, setCategory, "search")}
+          {field("cat-docs", "Docs URL", docs, setDocs, "https://…")}
+          {field("cat-token-label", "Token label", tokenLabel, setTokenLabel, "API key")}
+          {field("cat-allowlist", "Default tool allowlist", allowlist, setAllowlist, "list_*", "blank exposes every tool")}
+        </div>
+        <div className="dlg-grid">
+          <div className="dlg-field">
+            <label htmlFor="cat-notes">Notes</label>
+            <input
+              id="cat-notes"
+              className="dlg-input"
+              value={notes}
+              placeholder="What the token should be scoped to"
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </div>
       </DialogSection>
