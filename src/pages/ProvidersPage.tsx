@@ -341,7 +341,7 @@ export function ProvidersPage() {
         ) : (providers.data ?? []).length === 0 ? (
           <Empty>{t("No providers yet.")}</Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("Slug")}</th>
@@ -356,12 +356,12 @@ export function ProvidersPage() {
             <tbody>
               {(providers.data ?? []).map((p) => (
                 <tr key={p.id}>
-                  <td>{p.slug}</td>
-                  <td className="muted page-col-mid">{p.type}</td>
-                  <td className="muted mono page-trunc" title={p.base_url}>{p.base_url}</td>
-                  <td className="muted page-col-wide">{p.api_version ?? "—"}</td>
-                  <td className="muted mono page-col-wide">{p.credential_hint ?? "—"}</td>
-                  <td>
+                  <td data-label={t("Slug")}>{p.slug}</td>
+                  <td className="muted page-col-mid" data-label={t("Type")}>{p.type}</td>
+                  <td className="muted mono page-trunc" title={p.base_url} data-label={t("Base URL")}>{p.base_url}</td>
+                  <td className="muted page-col-wide" data-label={t("Version")}>{p.api_version ?? "—"}</td>
+                  <td className="muted mono page-col-wide" data-label={t("Credential")}>{p.credential_hint ?? "—"}</td>
+                  <td data-label={t("Circuit")}>
                     <Badge
                       tone={
                         p.circuit_state === "open"

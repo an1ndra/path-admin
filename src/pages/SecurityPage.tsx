@@ -89,7 +89,7 @@ export function SecurityPage() {
             {t("Try a wider window on the Usage page, or clear the filter.")}
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("When")}</th>
@@ -104,19 +104,19 @@ export function SecurityPage() {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="muted" title={row.at}>{when(row.at)}</td>
-                  <td>{row.key_name ?? row.key_id ?? "—"}</td>
-                  <td className="mono">{row.client_ip ?? "—"}</td>
-                  <td className="muted page-trunc" title={row.user_agent ?? ""}>
+                  <td className="muted" title={row.at} data-label={t("When")}>{when(row.at)}</td>
+                  <td data-label={t("Key")}>{row.key_name ?? row.key_id ?? "—"}</td>
+                  <td className="mono" data-label={t("Client IP")}>{row.client_ip ?? "—"}</td>
+                  <td className="muted page-trunc" title={row.user_agent ?? ""} data-label={t("User agent")}>
                     {row.user_agent ?? "—"}
                   </td>
-                  <td className="mono page-col-mid">{row.model ?? "—"}</td>
-                  <td>
+                  <td className="mono page-col-mid" data-label={t("Model")}>{row.model ?? "—"}</td>
+                  <td data-label={t("Status")}>
                     <Badge tone={row.status === "error" ? "bad" : "good"}>
                       {row.status === "error" ? (row.error_code ?? "error") : "ok"}
                     </Badge>
                   </td>
-                  <td className="muted mono page-col-wide" title={row.request_id ?? ""}>
+                  <td className="muted mono page-col-wide" title={row.request_id ?? ""} data-label={t("Request")}>
                     {row.request_id ? row.request_id.slice(0, 8) : "—"}
                   </td>
                 </tr>

@@ -243,11 +243,11 @@ export function McpPage() {
               : "No MCP servers yet. Install one from the catalogue — entries you add appear here too."}
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("Server")}</th>
-                <th>{t("Endpoint")}</th>
+                <th className="page-col-wide">{t("Endpoint")}</th>
                 <th className="page-col-mid">{t("Auth")}</th>
                 <th className="page-col-wide">{t("Token")}</th>
                 <th>{t("State")}</th>
@@ -259,22 +259,22 @@ export function McpPage() {
                 const server = row.server;
                 return (
                   <tr key={row.slug}>
-                    <td>
+                    <td data-label={t("Server")}>
                       {row.name}
                       <div className="muted mono">
                         {row.slug}
                         {row.category ? ` · ${row.category}` : ""}
                       </div>
                     </td>
-                    <td className="muted mono page-trunc" title={row.endpoint}>
+                    <td className="muted mono page-trunc page-col-wide" title={row.endpoint} data-label={t("Endpoint")}>
                       {hostOf(row.endpoint)}
                     </td>
-                    <td className="muted page-col-mid">
+                    <td className="muted page-col-mid" data-label={t("Auth")}>
                       {row.auth}
                       {row.authHeader ? ` · ${row.authHeader}` : ""}
                     </td>
-                    <td className="muted mono page-col-wide">{server?.credential_hint ?? "—"}</td>
-                    <td>
+                    <td className="muted mono page-col-wide" data-label={t("Token")}>{server?.credential_hint ?? "—"}</td>
+                    <td data-label={t("State")}>
                       {!server ? (
                         <Badge tone="warn">{t("not installed")}</Badge>
                       ) : server.enabled ? (

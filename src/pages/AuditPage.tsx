@@ -143,7 +143,7 @@ export function AuditPage() {
           </Empty>
         ) : (
           <>
-            <table>
+            <table className="rc-table">
               <thead>
                 <tr>
                   <th>{t("When")}</th>
@@ -156,11 +156,11 @@ export function AuditPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="muted" title={row.at}>{when(row.at)}</td>
-                    <td>{row.actor}</td>
-                    <td className="mono">{row.action}</td>
-                    <td className="muted page-col-mid">{row.target ?? "—"}</td>
-                    <td className="page-col-wide">
+                    <td className="muted" title={row.at} data-label={t("When")}>{when(row.at)}</td>
+                    <td data-label={t("Actor")}>{row.actor}</td>
+                    <td className="mono" data-label={t("Action")}>{row.action}</td>
+                    <td className="muted page-col-mid" data-label={t("Target")}>{row.target ?? "—"}</td>
+                    <td className="page-col-wide" data-label={t("Details")}>
                       {row.details ? (
                         <details>
                           <summary className="muted mono">{preview(row.details)}</summary>

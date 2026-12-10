@@ -194,6 +194,23 @@ export function Layout() {
         </nav>
 
         <button
+          type="button"
+          className="shell-search-icon"
+          onClick={() => setPaletteOpen(true)}
+          aria-label={t("Search the console")}
+        >
+          <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true" focusable="false">
+            <path
+              d="M10.5 10.5 14 14M11.5 6.75a4.75 4.75 0 1 1-9.5 0 4.75 4.75 0 0 1 9.5 0Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+
+        <button
           ref={toggleRef}
           type="button"
           className="shell-menu-toggle"

@@ -112,13 +112,13 @@ export function AccessPage() {
             {t("Create one token per person. The bootstrap")} <code>GATEWAY_ADMIN_TOKEN</code> {t("is separate and always has full access.")}
           </Empty>
         ) : (
-          <table className="page-table">
+          <table className="page-table rc-table">
             <thead>
               <tr>
                 <th scope="col">{t("Name")}</th>
                 <th scope="col" className="page-col-mid">{t("Role")}</th>
                 <th scope="col">{t("Scopes")}</th>
-                <th scope="col">{t("Masked token")}</th>
+                <th scope="col" className="page-col-wide">{t("Masked token")}</th>
                 <th scope="col">{t("State")}</th>
                 <th scope="col" className="page-col-wide">{t("Expires")}</th>
                 <th scope="col" className="page-col-wide">{t("Created")}</th>
@@ -128,21 +128,21 @@ export function AccessPage() {
             <tbody>
               {rows.map((token) => (
                 <tr key={token.id}>
-                  <td>{token.name}</td>
-                  <td className="page-col-mid"><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
-                  <td>
+                  <td data-label={t("Name")}>{token.name}</td>
+                  <td className="page-col-mid" data-label={t("Role")}><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
+                  <td data-label={t("Scopes")}>
                     <Badge tone={token.scopes.includes("write") ? "info" : "neutral"}>
                       {token.scopes}
                     </Badge>
                   </td>
-                  <td className="muted mono">{token.masked_token}</td>
-                  <td>
+                  <td className="muted mono page-col-wide" data-label={t("Masked token")}>{token.masked_token}</td>
+                  <td data-label={t("State")}>
                     <Badge tone={token.expired ? "neutral" : token.enabled ? "good" : "neutral"}>
                       {token.expired ? "expired" : token.enabled ? "active" : "revoked"}
                     </Badge>
                   </td>
-                  <td className="muted page-col-wide">{token.expires_at ? when(token.expires_at) : "never"}</td>
-                  <td className="muted page-col-wide">{when(token.created_at)}</td>
+                  <td className="muted page-col-wide" data-label={t("Expires")}>{token.expires_at ? when(token.expires_at) : "never"}</td>
+                  <td className="muted page-col-wide" data-label={t("Created")}>{when(token.created_at)}</td>
                   <td className="actions">
                     <button
                       type="button"

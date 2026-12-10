@@ -165,7 +165,7 @@ export function UsersPage() {
         ) : rows.length === 0 ? (
           <Empty title={t("No users yet")}>{t("Reload after the first-run setup creates the owner.")}</Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("Username")}</th>
@@ -180,12 +180,12 @@ export function UsersPage() {
             <tbody>
               {rows.map((user) => (
                 <tr key={user.id}>
-                  <td>{user.username}</td>
-                  <td><Badge tone="neutral">{user.role}</Badge></td>
-                  <td className="muted page-col-mid">{user.github_login ?? "—"}</td>
-                  <td className="muted page-col-mid">{user.email ?? "—"}</td>
-                  <td><Badge tone={user.enabled ? "good" : "neutral"}>{user.enabled ? "active" : t("disabled")}</Badge></td>
-                  <td className="muted page-col-wide">{when(user.last_login_at)}</td>
+                  <td data-label={t("Username")}>{user.username}</td>
+                  <td data-label={t("Role")}><Badge tone="neutral">{user.role}</Badge></td>
+                  <td className="muted page-col-mid" data-label={t("GitHub")}>{user.github_login ?? "—"}</td>
+                  <td className="muted page-col-mid" data-label={t("Email")}>{user.email ?? "—"}</td>
+                  <td data-label={t("State")}><Badge tone={user.enabled ? "good" : "neutral"}>{user.enabled ? "active" : t("disabled")}</Badge></td>
+                  <td className="muted page-col-wide" data-label={t("Last login")}>{when(user.last_login_at)}</td>
                   <td className="actions">
                     <button type="button" className="ghost" onClick={() => openEdit(user)} disabled={!canWrite}>
                       Edit

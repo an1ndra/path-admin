@@ -116,7 +116,7 @@ export function RoutesPage() {
             Add a model to start serving traffic.
           </Empty>
         ) : (
-          <table className="page-table">
+          <table className="page-table rc-table">
             <thead>
               <tr>
                 <th scope="col">{t("Public model")}</th>
@@ -136,20 +136,20 @@ export function RoutesPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <th scope="row" className="page-model">
+                  <th scope="row" className="page-model" data-label={t("Public model")}>
                     {r.public_model_id}
                   </th>
-                  <td className="muted page-trunc page-col-mid" title={r.provider}>
+                  <td className="muted page-trunc page-col-mid" title={r.provider} data-label={t("Provider")}>
                     {r.provider}
                   </td>
-                  <td className="muted page-trunc page-col-wide" title={r.upstream_model_id}>
+                  <td className="muted page-trunc page-col-wide" title={r.upstream_model_id} data-label={t("Upstream")}>
                     {r.upstream_model_id}
                   </td>
-                  <td className="page-col-optional">
+                  <td className="page-col-optional" data-label={t("Strategy")}>
                     <Badge tone={r.strategy === "priority" ? "neutral" : "info"}>{r.strategy}</Badge>
                   </td>
-                  <td className="page-num page-col-optional">{r.ewma_latency_ms ? ms(r.ewma_latency_ms) : "—"}</td>
-                  <td
+                  <td className="page-num page-col-optional" data-label={t("EWMA")}>{r.ewma_latency_ms ? ms(r.ewma_latency_ms) : "—"}</td>
+                  <td data-label={t("Errors")}
                     className={
                       (r.ewma_error_rate ?? 0) >= 0.05
                         ? "page-num page-error-high page-col-optional"
@@ -160,8 +160,8 @@ export function RoutesPage() {
                   >
                     {r.ewma_error_rate ? `${Math.round(r.ewma_error_rate * 100)}%` : "0%"}
                   </td>
-                  <td className="page-num page-col-optional">{usd(r.input_price_per_million)}</td>
-                  <td className="page-col-optional">
+                  <td className="page-num page-col-optional" data-label={t("In $/M")}>{usd(r.input_price_per_million)}</td>
+                  <td className="page-col-optional" data-label={t("Cache")}>
                     {r.cache_enabled ? (
                       <Badge tone={r.semantic_cache_enabled ? "info" : "neutral"}>
                         {r.semantic_cache_enabled ? t("semantic") : t("exact")}
@@ -170,7 +170,7 @@ export function RoutesPage() {
                       <span className="muted">off</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label={t("State")}>
                     <Badge tone={r.enabled ? "good" : "neutral"} dot>
                       {r.enabled ? t("enabled") : t("disabled")}
                     </Badge>

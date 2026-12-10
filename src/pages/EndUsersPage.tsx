@@ -147,7 +147,7 @@ export function EndUsersPage() {
             {t("field) to attribute spend. The id is stored on the usage row.")}
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th className="row-check">
@@ -160,7 +160,7 @@ export function EndUsersPage() {
                   />
                 </th>
                 <th>{t("End user")}</th>
-                <th className="right">{t("Requests")}</th>
+                <th className="right page-col-wide">{t("Requests")}</th>
                 <th className="right page-col-mid">{t("Tokens")}</th>
                 <th className="right">{t("Spend")}</th>
                 <th className="page-col-wide">{t("Last seen")}</th>
@@ -180,16 +180,16 @@ export function EndUsersPage() {
                       aria-label={t("Select {name}", { name: row.end_user })}
                     />
                   </td>
-                  <td className="mono page-trunc" title={row.end_user}>
+                  <td className="mono page-trunc" title={row.end_user} data-label={t("End user")}>
                     <Link to="/usage" search={{ endUser: row.end_user }} className="link">
                       {row.end_user}
                     </Link>
                   </td>
-                  <td className="right">{num(row.requests)}</td>
-                  <td className="right page-col-mid">{num(row.total_tokens)}</td>
-                  <td className="right">{usd(row.cost_usd)}</td>
-                  <td className="muted page-col-wide">{when(row.last_seen)}</td>
-                  <td>
+                  <td className="right page-col-wide" data-label={t("Requests")}>{num(row.requests)}</td>
+                  <td className="right page-col-mid" data-label={t("Tokens")}>{num(row.total_tokens)}</td>
+                  <td className="right" data-label={t("Spend")}>{usd(row.cost_usd)}</td>
+                  <td className="muted page-col-wide" data-label={t("Last seen")}>{when(row.last_seen)}</td>
+                  <td data-label={t("State")}>
                     <Badge tone={row.blocked ? "bad" : "good"}>{row.blocked ? "blocked" : "allowed"}</Badge>
                   </td>
                   <td className="actions">

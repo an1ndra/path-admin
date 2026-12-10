@@ -210,11 +210,11 @@ export function IpAccessPage() {
             )}
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("CIDR")}</th>
-                <th>{t("Scope")}</th>
+                <th className="page-col-wide">{t("Scope")}</th>
                 <th>{t("Action")}</th>
                 <th className="page-col-mid">{t("Note")}</th>
                 <th>{t("State")}</th>
@@ -226,17 +226,17 @@ export function IpAccessPage() {
             <tbody>
               {ruleRows.map((row) => (
                 <tr key={row.id}>
-                  <td className="mono">{row.cidr}</td>
-                  <td><Badge tone="neutral">{row.scope}</Badge></td>
-                  <td><Badge tone={row.action === "deny" ? "bad" : "good"}>{row.action}</Badge></td>
-                  <td className="muted page-col-mid">{row.note ?? "—"}</td>
-                  <td>
+                  <td className="mono page-trunc" title={row.cidr} data-label={t("CIDR")}>{row.cidr}</td>
+                  <td className="page-col-wide" data-label={t("Scope")}><Badge tone="neutral">{row.scope}</Badge></td>
+                  <td data-label={t("Action")}><Badge tone={row.action === "deny" ? "bad" : "good"}>{row.action}</Badge></td>
+                  <td className="muted page-col-mid" data-label={t("Note")}>{row.note ?? "—"}</td>
+                  <td data-label={t("State")}>
                     <Badge tone={row.expired ? "neutral" : row.enabled ? "good" : "neutral"} dot>
                       {row.expired ? "expired" : row.enabled ? "active" : t("disabled")}
                     </Badge>
                   </td>
-                  <td className="muted page-col-wide">{row.expires_at ? when(row.expires_at) : "never"}</td>
-                  <td className="muted page-col-wide">{row.created_by ?? "—"}</td>
+                  <td className="muted page-col-wide" data-label={t("Expires")}>{row.expires_at ? when(row.expires_at) : "never"}</td>
+                  <td className="muted page-col-wide" data-label={t("Created by")}>{row.created_by ?? "—"}</td>
                   <td className="actions">
                     <button
                       type="button"
@@ -297,16 +297,16 @@ export function IpAccessPage() {
               : "No addresses seen yet."}
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("IP")}</th>
                 <th>{t("Scope")}</th>
                 <th className="page-col-mid">{t("Country")}</th>
-                <th>{t("User agent")}</th>
+                <th className="page-col-wide">{t("User agent")}</th>
                 <th className="page-col-wide">{t("First seen")}</th>
                 <th className="page-col-mid">{t("Last seen")}</th>
-                <th className="right">{t("Requests")}</th>
+                <th className="right page-col-wide">{t("Requests")}</th>
                 <th>{t("State")}</th>
                 <th />
               </tr>
@@ -314,19 +314,19 @@ export function IpAccessPage() {
             <tbody>
               {observedRows.map((row) => (
                 <tr key={row.ip}>
-                  <td className="mono">
+                  <td className="mono" data-label={t("IP")}>
                     {row.ip}
                     {isInternal(row.ip) ? <Badge tone="neutral">internal</Badge> : null}
                   </td>
-                  <td><Badge tone="neutral">{row.scope}</Badge></td>
-                  <td className="page-col-mid">{row.country ?? "—"}</td>
-                  <td className="muted page-trunc" title={row.user_agent ?? ""}>
+                  <td data-label={t("Scope")}><Badge tone="neutral">{row.scope}</Badge></td>
+                  <td className="page-col-mid" data-label={t("Country")}>{row.country ?? "—"}</td>
+                  <td className="muted page-trunc page-col-wide" title={row.user_agent ?? ""} data-label={t("User agent")}>
                     {row.user_agent ?? "—"}
                   </td>
-                  <td className="muted page-col-wide">{when(row.first_seen)}</td>
-                  <td className="muted page-col-mid">{when(row.last_seen)}</td>
-                  <td className="right">{num(row.requests)}</td>
-                  <td>
+                  <td className="muted page-col-wide" data-label={t("First seen")}>{when(row.first_seen)}</td>
+                  <td className="muted page-col-mid" data-label={t("Last seen")}>{when(row.last_seen)}</td>
+                  <td className="right page-col-wide" data-label={t("Requests")}>{num(row.requests)}</td>
+                  <td data-label={t("State")}>
                     <Badge tone={row.blocked ? "bad" : "good"} title={row.block_reason ?? undefined}>
                       {row.blocked ? "blocked" : "allowed"}
                     </Badge>

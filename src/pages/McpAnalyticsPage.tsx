@@ -343,7 +343,7 @@ export function McpAnalyticsPage() {
         ) : (calls.data?.data ?? []).length === 0 ? (
           <Empty>{t("No tool calls yet.")}</Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("When")}</th>
@@ -356,11 +356,11 @@ export function McpAnalyticsPage() {
             <tbody>
               {(calls.data?.data ?? []).map((row, index) => (
                 <tr key={`${row.at}-${index}`}>
-                  <td className="muted">{when(row.at)}</td>
-                  <td className="muted page-col-mid">{row.key_name ?? "—"}</td>
-                  <td className="muted mono">{row.server ?? "—"}</td>
-                  <td className="muted mono">{row.tool ?? "—"}</td>
-                  <td>
+                  <td className="muted" data-label={t("When")}>{when(row.at)}</td>
+                  <td className="muted page-col-mid" data-label={t("Key")}>{row.key_name ?? "—"}</td>
+                  <td className="muted mono" data-label={t("Server")}>{row.server ?? "—"}</td>
+                  <td className="muted mono" data-label={t("Tool")}>{row.tool ?? "—"}</td>
+                  <td data-label={t("Result")}>
                     {row.ok ? (
                       <Badge tone="good">{row.latency_ms ?? 0}ms</Badge>
                     ) : (

@@ -85,7 +85,7 @@ export function McpConfigurationPage() {
         ) : (servers.data ?? []).length === 0 ? (
           <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("Server")}</th>
@@ -99,20 +99,20 @@ export function McpConfigurationPage() {
             <tbody>
               {(servers.data ?? []).map((row) => (
                 <tr key={row.id}>
-                  <td>
+                  <td data-label={t("Server")}>
                     {row.name}
                     <div className="muted mono">{row.slug}</div>
                   </td>
-                  <td className="muted mono page-trunc" title={row.url}>
+                  <td className="muted mono page-trunc" title={row.url} data-label={t("Endpoint")}>
                     {hostOf(row.url)}
                   </td>
-                  <td className="muted page-col-mid">
+                  <td className="muted page-col-mid" data-label={t("Auth")}>
                     {row.auth_type}
                     {row.auth_header ? ` · ${row.auth_header}` : ""}
                     <div className="muted mono">{row.credential_hint ?? "no token"}</div>
                   </td>
-                  <td className="muted mono page-col-wide">{row.tool_allowlist || "all"}</td>
-                  <td>
+                  <td className="muted mono page-col-wide" data-label={t("Tool")}>{row.tool_allowlist || "all"}</td>
+                  <td data-label={t("State")}>
                     <Badge tone={row.enabled ? "good" : "warn"}>
                       {row.enabled ? t("enabled") : t("disabled")}
                     </Badge>
@@ -159,7 +159,7 @@ export function McpConfigurationPage() {
         ) : (catalogue.data ?? []).length === 0 ? (
           <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th>{t("Name")}</th>
@@ -172,18 +172,18 @@ export function McpConfigurationPage() {
             <tbody>
               {(catalogue.data ?? []).map((entry) => (
                 <tr key={entry.slug}>
-                  <td>
+                  <td data-label={t("Name")}>
                     {entry.name}
                     <div className="muted mono">{entry.slug}</div>
                   </td>
-                  <td className="muted mono page-trunc" title={entry.url}>
+                  <td className="muted mono page-trunc" title={entry.url} data-label={t("Endpoint")}>
                     {hostOf(entry.url)}
                   </td>
-                  <td className="muted page-col-mid">
+                  <td className="muted page-col-mid" data-label={t("Auth")}>
                     {entry.auth_type}
                     {entry.auth_header ? ` · ${entry.auth_header}` : ""}
                   </td>
-                  <td>
+                  <td data-label={t("Installed")}>
                     {entry.installed ? (
                       <Badge tone="good">{t("installed")}</Badge>
                     ) : (

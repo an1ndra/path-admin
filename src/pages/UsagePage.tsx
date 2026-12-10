@@ -161,7 +161,7 @@ export function UsagePage() {
           </Empty>
         ) : (
           <>
-            <table>
+            <table className="rc-table">
               <thead>
                 <tr>
                   <th>{t("When")}</th>
@@ -169,7 +169,7 @@ export function UsagePage() {
                   <th className="page-col-wide">{t("End user")}</th>
                   <th>{t("Model")}</th>
                   <th className="page-col-mid">{t("Provider")}</th>
-                  <th className="right">{t("Tokens")}</th>
+                  <th className="right page-col-wide">{t("Tokens")}</th>
                   <th className="right">{t("Cost")}</th>
                   <th className="right page-col-mid">{t("Latency")}</th>
                   <th>{t("Status")}</th>
@@ -178,9 +178,9 @@ export function UsagePage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="muted" title={row.at}>{when(row.at)}</td>
-                    <td>{row.key_name ?? row.key_id ?? "—"}</td>
-                    <td className="muted page-col-wide">
+                    <td className="muted" title={row.at} data-label={t("When")}>{when(row.at)}</td>
+                    <td data-label={t("Key")}>{row.key_name ?? row.key_id ?? "—"}</td>
+                    <td className="muted page-col-wide" data-label={t("End user")}>
                       {row.end_user ? (
                         <a className="link" href={`/usage?endUser=${encodeURIComponent(row.end_user)}`}>
                           {row.end_user}
@@ -189,12 +189,12 @@ export function UsagePage() {
                         "—"
                       )}
                     </td>
-                    <td className="mono page-trunc" title={row.model ?? ""}>{row.model ?? "—"}</td>
-                    <td className="muted page-col-mid">{row.provider ?? "—"}</td>
-                    <td className="right">{num(row.total_tokens)}</td>
-                    <td className="right">{usd(row.cost_usd)}</td>
-                    <td className="right page-col-mid">{ms(row.latency_ms)}</td>
-                    <td>
+                    <td className="mono page-trunc" title={row.model ?? ""} data-label={t("Model")}>{row.model ?? "—"}</td>
+                    <td className="muted page-col-mid" data-label={t("Provider")}>{row.provider ?? "—"}</td>
+                    <td className="right page-col-wide" data-label={t("Tokens")}>{num(row.total_tokens)}</td>
+                    <td className="right" data-label={t("Cost")}>{usd(row.cost_usd)}</td>
+                    <td className="right page-col-mid" data-label={t("Latency")}>{ms(row.latency_ms)}</td>
+                    <td data-label={t("Status")}>
                       <Badge
                         tone={row.status === "error" ? "bad" : "good"}
                         title={row.error_message ?? row.request_id ?? undefined}

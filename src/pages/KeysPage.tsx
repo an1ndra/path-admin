@@ -415,7 +415,7 @@ export function KeysPage() {
             </button>
           </Empty>
         ) : (
-          <table>
+          <table className="rc-table">
             <thead>
               <tr>
                 <th className="row-check">
@@ -429,13 +429,13 @@ export function KeysPage() {
                 </th>
                 <th>{t("Name")}</th>
                 <th className="page-col-wide">{t("Masked key")}</th>
-                <th className="right">{t("Credit")}</th>
+                <th className="right page-col-wide">{t("Credit")}</th>
                 <th className="right">{t("Used")}</th>
                 <th className="right page-col-mid">{t("Daily")}</th>
                 <th className="right page-col-mid">{t("End user/day")}</th>
                 <th className="right page-col-wide">{t("RPM")}</th>
                 <th className="page-col-wide">{t("Last used")}</th>
-                <th>{t("State")}</th>
+                <th className="page-col-wide">{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -453,14 +453,14 @@ export function KeysPage() {
                       aria-label={t("Select {name}", { name: k.name })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t("Name")}>
                     <Link to="/usage" search={{ keyId: String(k.id) }} className="link">
                       {k.name}
                     </Link>
                   </td>
-                  <td className="muted mono page-col-wide">{k.masked_key ?? k.prefix ?? "—"}</td>
-                  <td className="right">{usd(k.credit_limit_usd)}</td>
-                  <td className="right">
+                  <td className="muted mono page-col-wide" data-label={t("Masked key")}>{k.masked_key ?? k.prefix ?? "—"}</td>
+                  <td className="right page-col-wide" data-label={t("Credit")}>{usd(k.credit_limit_usd)}</td>
+                  <td className="right" data-label={t("Used")}>
                     {ratio !== null ? (
                       <span className="budget" title={t("{used} of {cap} credit used", { used: usd(k.used_usd), cap: usd(k.credit_limit_usd) })}>
                         <span className="budget-value">{usd(k.used_usd)}</span>
@@ -480,11 +480,11 @@ export function KeysPage() {
                       usd(k.used_usd)
                     )}
                   </td>
-                  <td className="right page-col-mid">{usd(k.daily_limit_usd)}</td>
-                  <td className="right page-col-mid">{usd(k.end_user_daily_limit_usd)}</td>
-                  <td className="right page-col-wide">{k.rpm_limit ?? "—"}</td>
-                  <td className="muted page-col-wide">{when(k.last_used_at)}</td>
-                  <td>
+                  <td className="right page-col-mid" data-label={t("Daily")}>{usd(k.daily_limit_usd)}</td>
+                  <td className="right page-col-mid" data-label={t("End user/day")}>{usd(k.end_user_daily_limit_usd)}</td>
+                  <td className="right page-col-wide" data-label={t("RPM")}>{k.rpm_limit ?? "—"}</td>
+                  <td className="muted page-col-wide" data-label={t("Last used")}>{when(k.last_used_at)}</td>
+                  <td className="page-col-wide" data-label={t("State")}>
                     <Badge tone={k.enabled ? "good" : "neutral"}>{k.enabled ? "active" : "revoked"}</Badge>
                   </td>
                   <td className="actions">
