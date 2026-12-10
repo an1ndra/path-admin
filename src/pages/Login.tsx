@@ -31,7 +31,7 @@ export function Login() {
       return;
     }
     if (setup && password.length < 10) {
-      setError("Use at least 10 characters for the password.");
+      setError(t("Use at least 10 characters for the password."));
       return;
     }
     setBusy(true);
@@ -75,12 +75,12 @@ export function Login() {
           <span className="login-tag">admin</span>
         </div>
 
-        <h1>{setup ? "Create the first administrator" : "Sign in to the gateway console"}</h1>
+        <h1>{setup ? t("Create the first administrator") : t("Sign in to the gateway console")}</h1>
         <p className="login-lede">
           {setup ? (
-            <>Set the owner account for <code>{origin}</code>. You can add more users later.</>
+            <>{t("Set the owner account for")} <code>{origin}</code>{t(". You can add more users later.")}</>
           ) : (
-            <>Sign in with your console account or GitHub. The session stays in this tab.</>
+            <>{t("Sign in with your console account or GitHub. The session stays in this tab.")}</>
           )}
         </p>
 
@@ -107,7 +107,7 @@ export function Login() {
               autoComplete={setup ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={setup ? "at least 10 characters" : "your password"}
+              placeholder={setup ? t("at least 10 characters") : t("your password")}
             />
           </div>
 
@@ -121,7 +121,7 @@ export function Login() {
                   autoComplete="new-password"
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="repeat the password"
+                  placeholder={t("repeat the password")}
                 />
               </div>
             </>
@@ -134,23 +134,23 @@ export function Login() {
           ) : null}
 
           <button type="submit" className="login-submit" disabled={busy}>
-            {busy ? "Signing in…" : setup ? "Create owner and sign in" : t("Sign in")}
+            {busy ? t("Signing in…") : setup ? t("Create owner and sign in") : t("Sign in")}
           </button>
         </form>
 
         {githubEnabled ? (
           <>
-            <p className="login-or">or</p>
+            <p className="login-or">{t("or")}</p>
             <button type="button" className="login-github" onClick={github} disabled={busy}>
-              {setup ? "Create the owner with GitHub" : t("Sign in with GitHub")}
+              {setup ? t("Create the owner with GitHub") : t("Sign in with GitHub")}
             </button>
           </>
         ) : null}
 
         <p className="login-foot">
           {setup
-            ? "The owner can create admin and viewer accounts from Access after signing in."
-            : "GitHub login is available when GATEWAY_GITHUB_CLIENT_ID and its secret are set on the gateway."}
+            ? t("The owner can create admin and viewer accounts from Access after signing in.")
+            : t("GitHub login is available when GATEWAY_GITHUB_CLIENT_ID and its secret are set on the gateway.")}
         </p>
       </div>
     </div>
