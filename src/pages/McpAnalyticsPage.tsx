@@ -3,16 +3,25 @@ import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { Bars, Ranked, type Bar } from "../components/chart";
-import { ms, num, when } from "../format";
+import { clock, ms, num, when } from "../format";
 import type { McpCallRow, McpStats } from "../types";
 import "../styles/dashboard.css";
 
 const WINDOWS = [
   ["24h", "24h"],
+  ["48h", "48h"],
   ["3d", "3d"],
   ["7d", "7d"],
   ["30d", "30d"],
 ] as const;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** yyyy-mm-dd in local time, the format a date input speaks. */
+function isoDay(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
 
 type Metric = "requests" | "failures" | "latency";
 
@@ -22,6 +31,10 @@ type Metric = "requests" | "failures" | "latency";
  */
 export function McpAnalyticsPage() {
   const [windowPreset, setWindowPreset] = useState<string>("24h");
+  const [customActive, setCustomActive] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 6 * DAY_MS)));
+  const [to, setTo] = useState(() => isoDay(new Date()));
   const [metric, setMetric] = useState<Metric>("requests");
   const stats = useAsync(
     () => api<McpStats>(`/admin/mcp/stats?window=${windowPreset}`),
@@ -59,18 +72,93 @@ export function McpAnalyticsPage() {
             calls, so a server nobody has called yet still shows an empty chart.
           </p>
         </div>
-        <div className="segmented chart-metric" role="group" aria-label="Window">
-          {WINDOWS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={windowPreset === id}
-              className={windowPreset === id ? "on" : undefined}
-              onClick={() => setWindowPreset(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="dashboard-controls">
+          <span
+            className={
+              stats.updatedAt && Date.now() - stats.updatedAt < 120_000
+                ? "data-age"
+                : "data-age is-stale"
+            }
+            title={`Last successful load: ${stats.updatedAt ? new Date(stats.updatedAt).toLocaleString() : "never"}`}
+            aria-live="polite"
+          >
+            <span className="dot-live" aria-hidden="true" />
+            {stats.updatedAt ? `as of ${clock(stats.updatedAt)}` : "loading"}
+          </span>
+          <button
+            type="button"
+            className="ghost small refresh-btn"
+            onClick={() => stats.reload()}
+            disabled={stats.loading}
+          >
+            Refresh
+          </button>
+          <div className="range-wrap">
+            <div className="range dashboard-range" role="group" aria-label="Time range">
+              {WINDOWS.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={!customActive && windowPreset === id ? "on" : ""}
+                  aria-pressed={!customActive && windowPreset === id}
+                  title={`Last ${label}`}
+                  onClick={() => {
+                    setCustomActive(false);
+                    setCustomOpen(false);
+                    setWindowPreset(id);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={customActive ? "on" : ""}
+                aria-pressed={customActive}
+                aria-expanded={customOpen}
+                aria-controls="mcp-custom-range"
+                aria-haspopup="dialog"
+                title="Choose a date range"
+                onClick={() => setCustomOpen((open) => !open)}
+              >
+                Custom
+              </button>
+            </div>
+            {customOpen ? (
+              <div
+                className="custom-pop dashboard-pop"
+                id="mcp-custom-range"
+                role="group"
+                aria-label="Custom date range"
+              >
+                <label className="range-field">
+                  <span>From</span>
+                  <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+                </label>
+                <label className="range-field">
+                  <span>To</span>
+                  <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+                </label>
+                <button
+                  type="button"
+                  className="primary small"
+                  disabled={!from || !to || from > to}
+                  onClick={() => {
+                    const span =
+                      Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / DAY_MS) + 1;
+                    setCustomActive(true);
+                    setCustomOpen(false);
+                    setWindowPreset(`${Math.max(1, span)}d`);
+                  }}
+                >
+                  Apply
+                </button>
+                <span className="muted" style={{ fontSize: 11 }}>
+                  Counts the last N days ending now.
+                </span>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -97,7 +185,7 @@ export function McpAnalyticsPage() {
 
       <Panel
         title="MCP calls over time"
-        hint={`${windowPreset} window`}
+        hint={customActive ? `last ${windowPreset} (custom)` : `${windowPreset} window`}
         actions={
           <div className="segmented chart-metric" role="group" aria-label="Chart metric">
             {(
@@ -141,6 +229,7 @@ export function McpAnalyticsPage() {
         )}
       </Panel>
 
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
       <Panel
         title="Calls by server"
         hint="top 8"
@@ -174,6 +263,8 @@ export function McpAnalyticsPage() {
           <Empty>Nothing called yet.</Empty>
         )}
       </Panel>
+
+      </div>
 
       <Panel title="Recent tool calls" hint="last 20">
         {calls.loading && !calls.data ? (
