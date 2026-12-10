@@ -776,6 +776,9 @@ button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-heigh
   height: 36px; padding: 0 16px; border-radius: 6px;
   font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
 }
+.dlg-actions button.dlg-primary,
+.dlg-actions button.dlg-secondary,
+.dlg-actions button.dlg-danger { height: 36px; padding: 0 16px; }
 .dlg-secondary { background: transparent; border: 1px solid var(--d-border); color: var(--d-muted); }
 .dlg-secondary:hover { color: var(--d-text); border-color: var(--line-strong); }
 .dlg-primary { background: var(--d-accent); border: 1px solid transparent; color: var(--d-accent-ink); }
