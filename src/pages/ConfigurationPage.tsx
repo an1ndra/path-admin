@@ -14,6 +14,7 @@ import {
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { when } from "../format";
+import { Check, Copy, FileText } from "lucide-react";
 import type { GatewaySettings, SystemPromptSettings } from "../types";
 
 interface MailSettings {
@@ -242,6 +243,8 @@ export function ConfigurationPage() {
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [promptExpanded, setPromptExpanded] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
   const [backupDbOpen, setBackupDbOpen] = useState(false);
   const [s3Open, setS3Open] = useState(false);
   const [s3Busy, setS3Busy] = useState(false);
@@ -540,6 +543,42 @@ export function ConfigurationPage() {
     }
   }
 
+  async function enablePrompt() {
+    if (!currentPrompt?.text.trim()) return;
+    promptForm.setBusy(true);
+    setNote(null);
+    try {
+      await send("PUT", "/admin/system-prompt", {
+        enabled: true,
+        text: currentPrompt.text,
+        translations: currentPrompt.translations ?? {},
+      });
+      setNote("Default system prompt on. Path now prepends it to every chat request.");
+      await prompt.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    } finally {
+      promptForm.setBusy(false);
+    }
+  }
+
+  function togglePrompt() {
+    if (!currentPrompt) return;
+    if (currentPrompt.enabled) void disablePrompt();
+    else void enablePrompt();
+  }
+
+  async function copyPrompt() {
+    if (!currentPrompt?.text) return;
+    try {
+      await navigator.clipboard.writeText(currentPrompt.text);
+      setPromptCopied(true);
+      window.setTimeout(() => setPromptCopied(false), 2000);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
   async function loadPromptFile(file: File | undefined) {
     if (!file) return;
     promptForm.setError(null);
@@ -646,11 +685,11 @@ export function ConfigurationPage() {
       {t("{count}/{max} characters", { count: promptDraft.length, max: promptMax })}
     </>
   );
-  const promptPreview = currentPrompt?.text
-    ? currentPrompt.text.length > 240
-      ? `${currentPrompt.text.slice(0, 240)}…`
-      : currentPrompt.text
-    : t("No prompt stored yet.");
+  const promptUpdatedLabel = currentPrompt?.updated_at
+    ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(
+        new Date(currentPrompt.updated_at),
+      )
+    : null;
 
   const { server: mailServer, delivery: mailDelivery } = mailSections(currentMail);
 
@@ -700,31 +739,34 @@ export function ConfigurationPage() {
 
       <Panel
         title={t("Default system prompt")}
-        hint={currentPrompt?.enabled ? "prepended to every chat request" : undefined}
         actions={
           <>
             {prompt.loading && prompt.data ? <Updating label={t("Refreshing…")} /> : null}
             {currentPrompt ? (
               <>
-                {currentPrompt.enabled ? (
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={disablePrompt}
-                    disabled={promptForm.busy || !canWrite}
-                    title={readOnlyHint}
-                  >
-                    Disable
-                  </button>
-                ) : null}
+                <Badge tone={currentPrompt.enabled ? "good" : "neutral"} dot>
+                  {currentPrompt.enabled ? t("Active") : t("Inactive")}
+                </Badge>
                 <button
                   type="button"
-                  className="primary small"
+                  role="switch"
+                  aria-checked={currentPrompt.enabled}
+                  aria-label={t("Apply default system prompt")}
+                  className="switch"
+                  onClick={togglePrompt}
+                  disabled={
+                    promptForm.busy || !canWrite || (!currentPrompt.enabled && !currentPrompt.text.trim())
+                  }
+                  title={readOnlyHint}
+                />
+                <button
+                  type="button"
+                  className="ghost small"
                   onClick={openPrompt}
                   disabled={!canWrite}
                   title={readOnlyHint}
                 >
-                  {t("Edit prompt")}
+                  {t("Edit")}
                 </button>
               </>
             ) : null}
@@ -736,33 +778,59 @@ export function ConfigurationPage() {
         ) : prompt.error ? (
           <ErrorNote error={prompt.error} />
         ) : (
-          <div className="config-body">
-            <p className="config-lede">
-              {t("Path sends this prompt first, then the caller's messages. A caller's own system prompt is kept, not replaced.")}
-            </p>
-            <p className="config-status muted">
-              {currentPrompt?.enabled ? (
-                <>
-                  <Badge tone="good">{t("on")}</Badge>
-                  <span>
-                    {t("{count} characters · ~{tokens} tokens", {
-                      count: currentPrompt.text.length.toLocaleString(),
-                      tokens: Math.ceil(currentPrompt.text.length / 4).toLocaleString(),
-                    })}
-                    {currentPrompt?.updated_at ? (
-                      <> · {t("updated {when}", { when: when(currentPrompt.updated_at) })}</>
-                    ) : null}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Badge tone="neutral">off</Badge>
-                  <span>{t("callers still send their own prompts")}</span>
-                </>
-              )}
-            </p>
-            <pre className="digest">{promptPreview}</pre>
-          </div>
+          <>
+            <div className="config-body">
+              <p className="config-lede">
+                {t("Prepended to every incoming chat request before caller messages; caller system prompts are preserved.")}
+              </p>
+              <dl className="fact-rows">
+                <div>
+                  <dt>{t("Injection")}</dt>
+                  <dd>{t("Prepend (non-destructive)")}</dd>
+                </div>
+                <div>
+                  <dt>{t("Length")}</dt>
+                  <dd>
+                    {currentPrompt?.text
+                      ? t("{count} chars · ~{tokens} tokens", {
+                          count: currentPrompt.text.length.toLocaleString(),
+                          tokens: Math.ceil(currentPrompt.text.length / 4).toLocaleString(),
+                        })
+                      : "—"}
+                  </dd>
+                </div>
+                {promptUpdatedLabel ? (
+                  <div>
+                    <dt>{t("Last updated")}</dt>
+                    <dd>{promptUpdatedLabel}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              {promptExpanded && currentPrompt?.text ? (
+                <pre className="digest fact-preview">{currentPrompt.text}</pre>
+              ) : null}
+            </div>
+            <div className="config-card-foot">
+              <button
+                type="button"
+                className="config-foot-btn"
+                onClick={() => setPromptExpanded((v) => !v)}
+                disabled={!currentPrompt?.text}
+              >
+                <FileText size={14} aria-hidden="true" />
+                {promptExpanded ? t("Show less") : t("Preview full prompt")}
+              </button>
+              <button
+                type="button"
+                className="config-foot-btn quiet"
+                onClick={() => void copyPrompt()}
+                disabled={!currentPrompt?.text}
+              >
+                {promptCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {promptCopied ? t("Copied") : t("Copy")}
+              </button>
+            </div>
+          </>
         )}
       </Panel>
 
