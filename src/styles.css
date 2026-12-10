@@ -520,6 +520,7 @@ button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-heigh
 .fact-preview { max-height: 260px; overflow: auto; }
 .config-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--input) 55%, transparent); margin-top: auto; }
 .config-stack .panel { display: flex; flex-direction: column; }
+.shell .config-stack .panel > header { align-items: center; }
 .config-stack .panel > .scroll { flex: 1; display: flex; flex-direction: column; }
 .config-foot-btn { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent); cursor: pointer; border-radius: 6px; }
 .config-foot-btn:hover:not(:disabled) { text-decoration: underline; }
@@ -775,6 +776,7 @@ button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-heigh
 .dlg-actions button {
   height: 36px; padding: 0 16px; border-radius: 6px;
   font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
 }
 .dlg-actions button.dlg-primary,
 .dlg-actions button.dlg-secondary,

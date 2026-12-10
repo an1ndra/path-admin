@@ -1537,6 +1537,7 @@ export function ConfigurationPage() {
                 Cancel
               </button>
               <button type="button" className="dlg-secondary" onClick={() => void testBackupDb()}>
+                <Activity size={14} aria-hidden="true" />
                 {t("Test connection")}
               </button>
               <button type="submit" className="dlg-primary" disabled={backupForm.busy}>
@@ -1585,6 +1586,7 @@ export function ConfigurationPage() {
                 Cancel
               </button>
               <button type="button" className="dlg-secondary" onClick={() => void testS3()}>
+                <Activity size={14} aria-hidden="true" />
                 {t("Test connection")}
               </button>
               <button type="submit" className="dlg-primary" disabled={s3Form.busy}>
