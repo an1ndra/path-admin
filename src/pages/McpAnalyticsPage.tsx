@@ -4,6 +4,7 @@ import { useAsync } from "../useAsync";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { Bars, Line, MultiLine, Ranked, type Bar } from "../components/chart";
 import { clock, ms, num, when } from "../format";
+import { useI18n } from "../i18n";
 import type { McpCallRow, McpStats } from "../types";
 import "../styles/dashboard.css";
 
@@ -30,6 +31,7 @@ type Metric = "requests" | "failures" | "latency" | "all";
  * and the most recent calls. Reads GET /admin/mcp/stats and /admin/mcp/calls.
  */
 export function McpAnalyticsPage() {
+  const { t } = useI18n();
   const [windowPreset, setWindowPreset] = useState<string>("24h");
   const [customActive, setCustomActive] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
@@ -67,7 +69,7 @@ export function McpAnalyticsPage() {
     <>
       <div className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>MCP analytics</h1>
+          <h1>{t("MCP analytics")}</h1>
           <p className="page-sub">
             Every tool call through the gateway, bucketed over time. Probes are not recorded as
             calls, so a server nobody has called yet still shows an empty chart.
@@ -92,7 +94,7 @@ export function McpAnalyticsPage() {
             onClick={() => stats.reload()}
             disabled={stats.loading}
           >
-            Refresh
+            {t("Refresh")}
           </button>
           <div className="range-wrap">
             <div className="range dashboard-range" role="group" aria-label="Time range">
@@ -165,11 +167,11 @@ export function McpAnalyticsPage() {
 
       <div className="dashboard-kpis">
         {[
-          ["Calls", data ? num(data.requests) : "—"],
-          ["Errors", data ? `${num(data.errors)} (${(data.error_rate * 100).toFixed(1)}%)` : "—"],
-          ["p95 latency", data ? ms(data.p95_latency_ms) : "—"],
+          [t("Calls"), data ? num(data.requests) : "—"],
+          [t("Errors"), data ? `${num(data.errors)} (${(data.error_rate * 100).toFixed(1)}%)` : "—"],
+          [t("p95 latency"), data ? ms(data.p95_latency_ms) : "—"],
           [
-            "Data",
+            t("Data"),
             data
               ? `${num(Math.round((data.request_bytes + data.response_bytes) / 1024))} KiB`
               : "—",
@@ -185,15 +187,15 @@ export function McpAnalyticsPage() {
       </div>
 
       <Panel
-        title="MCP calls over time"
+        title={t("MCP calls over time")}
         hint={customActive ? `last ${windowPreset} (custom)` : `${windowPreset} window`}
         actions={
           <>
             <div className="segmented chart-metric" role="group" aria-label="Chart type">
               {(
                 [
-                  ["bars", "Bars"],
-                  ["line", "Graph"],
+                  ["bars", t("Bars")],
+                  ["line", t("Graph")],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -210,10 +212,10 @@ export function McpAnalyticsPage() {
             <div className="segmented chart-metric" role="group" aria-label="Chart metric">
             {(
               [
-                ["requests", "Requests"],
-                ["failures", "Errors"],
-                ["latency", "Latency"],
-                ["all", "All"],
+                ["requests", t("Requests")],
+                ["failures", t("Errors")],
+                ["latency", t("Latency")],
+                ["all", t("All")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -293,7 +295,7 @@ export function McpAnalyticsPage() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
       <Panel
-        title="Calls by server"
+        title={t("Calls by server")}
         hint="top 8"
         actions={stats.loading && stats.data ? <Updating label="Refreshing…" /> : undefined}
       >
@@ -311,7 +313,7 @@ export function McpAnalyticsPage() {
         )}
       </Panel>
 
-      <Panel title="Top tools" hint="top 8">
+      <Panel title={t("Top tools")} hint="top 8">
         {data && data.by_tool.length > 0 ? (
           <Ranked
             data={data.by_tool.slice(0, 8).map((row) => ({
@@ -328,7 +330,7 @@ export function McpAnalyticsPage() {
 
       </div>
 
-      <Panel title="Recent tool calls" hint="last 20">
+      <Panel title={t("Recent tool calls")} hint="last 20">
         {calls.loading && !calls.data ? (
           <SkeletonTable rows={3} columns={5} />
         ) : calls.error ? (
@@ -341,11 +343,11 @@ export function McpAnalyticsPage() {
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Key</th>
-                <th>Server</th>
-                <th>Tool</th>
-                <th>Result</th>
+                <th>{t("When")}</th>
+                <th>{t("Key")}</th>
+                <th>{t("Server")}</th>
+                <th>{t("Tool")}</th>
+                <th>{t("Result")}</th>
               </tr>
             </thead>
             <tbody>

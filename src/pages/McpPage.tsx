@@ -6,6 +6,7 @@ import { Badge, Empty, Panel, SkeletonTable } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { useI18n } from "../i18n";
 import type { McpCatalogueEntry, McpProbe, McpServerRow } from "../types";
 
 /**
@@ -14,6 +15,7 @@ import type { McpCatalogueEntry, McpProbe, McpServerRow } from "../types";
  * never reaches a user's machine.
  */
 export function McpPage() {
+  const { t } = useI18n();
   const catalogue = useAsync(
     () => api<McpCatalogueEntry[]>("/admin/mcp/catalogue"),
     [],
@@ -151,7 +153,7 @@ export function McpPage() {
     <>
       <div className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>MCP servers</h1>
+          <h1>{t("MCP servers")}</h1>
           <p className="page-sub">
             Remote MCP servers connected once and shared with every client key. Path holds the
             vendor token; users call <span className="mono">/mcp</span> with their own key and
@@ -169,7 +171,7 @@ export function McpPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-          Install server
+            {t("Install server")}
         </button>
       </div>
 
@@ -182,7 +184,7 @@ export function McpPage() {
       {note ? <p className="note">{note}</p> : null}
 
       <Panel
-        title="Servers"
+        title={t("Servers")}
         hint={`${visibleRows.length} shown`}
         actions={
           <>
@@ -190,17 +192,17 @@ export function McpPage() {
               className="dlg-input"
               style={{ width: 190, height: 30 }}
               value={query}
-              placeholder="Search servers…"
+              placeholder={t("Search servers…")}
               aria-label="Search servers"
               onChange={(e) => setQuery(e.target.value)}
             />
             <div className="segmented chart-metric" role="group" aria-label="Filter by state">
               {(
                 [
-                  ["all", "All"],
-                  ["enabled", "Enabled"],
-                  ["disabled", "Disabled"],
-                  ["new", "Not installed"],
+                  ["all", t("All")],
+                  ["enabled", t("Enabled")],
+                  ["disabled", t("Disabled")],
+                  ["new", t("Not installed")],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -221,7 +223,7 @@ export function McpPage() {
               disabled={!canWrite}
               title={readOnlyHint}
             >
-              New catalogue entry
+                {t("New catalogue entry")}
             </button>
           </>
         }
@@ -240,11 +242,11 @@ export function McpPage() {
           <table>
             <thead>
               <tr>
-                <th>Server</th>
-                <th>Endpoint</th>
-                <th>Auth</th>
-                <th>Token</th>
-                <th>State</th>
+                <th>{t("Server")}</th>
+                <th>{t("Endpoint")}</th>
+                <th>{t("Auth")}</th>
+                <th>{t("Token")}</th>
+                <th>{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -260,7 +262,7 @@ export function McpPage() {
                         {row.category ? ` · ${row.category}` : ""}
                       </div>
                     </td>
-                    <td className="muted mono" title={row.endpoint}>
+                    <td className="muted mono" title={row.endpoint} style={{ wordBreak: "break-all" }}>
                       {hostOf(row.endpoint)}
                     </td>
                     <td className="muted">
@@ -270,11 +272,11 @@ export function McpPage() {
                     <td className="muted mono">{server?.credential_hint ?? "—"}</td>
                     <td>
                       {!server ? (
-                        <Badge tone="warn">not installed</Badge>
+                        <Badge tone="warn">{t("not installed")}</Badge>
                       ) : server.enabled ? (
-                        <Badge tone="good">enabled</Badge>
+                        <Badge tone="good">{t("enabled")}</Badge>
                       ) : (
-                        <Badge tone="warn">disabled</Badge>
+                        <Badge tone="warn">{t("disabled")}</Badge>
                       )}
                     </td>
                     <td className="actions">
@@ -291,7 +293,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
-                            Install
+                            {t("Install")}
                           </button>
                           {row.entry ? (
                             <button
@@ -301,7 +303,7 @@ export function McpPage() {
                               disabled={!canWrite}
                               title={readOnlyHint}
                             >
-                              Edit template
+                              {t("Edit template")}
                             </button>
                           ) : null}
                         </>
@@ -314,7 +316,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
-                            Probe
+                            {t("Probe")}
                           </button>
                           <button
                             type="button"
@@ -323,7 +325,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
-                            {server.enabled ? "Disable" : "Enable"}
+                            {server.enabled ? t("Disable") : t("Enable")}
                           </button>
                           <button
                             type="button"
@@ -335,7 +337,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
-                            Rotate
+                            {t("Rotate")}
                           </button>
                           {row.entry ? (
                             <button
@@ -345,7 +347,7 @@ export function McpPage() {
                               disabled={!canWrite}
                               title={readOnlyHint}
                             >
-                              Template
+                              {t("Template")}
                             </button>
                           ) : null}
                           <button
@@ -358,7 +360,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
-                            Delete
+                            {t("Delete")}
                           </button>
                         </>
                       )}

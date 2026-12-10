@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { usePolling } from "../hooks";
@@ -9,7 +9,7 @@ import { dashboardHref, type DashboardSearch } from "../lib/search";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { Bars, Ranked, Spark, type Bar } from "../components/chart";
 import { ErrorNote } from "../components/ErrorNote";
-import type { ProviderRow, Stats, UsageRow } from "../types";
+import type { McpServerRow, McpStats, ProviderRow, Stats, UsageRow } from "../types";
 import "../styles/dashboard.css";
 
 type Preset = {
@@ -253,10 +253,23 @@ export function Dashboard() {
     `admin:usage:${window}`,
   );
 
+  const mcpStats = useAsync(
+    () => api<McpStats>("/admin/mcp/stats?window=24h"),
+    [],
+    "admin:mcp:stats:24h",
+  );
+  const mcpServers = useAsync(
+    () => api<McpServerRow[]>("/admin/mcp/servers"),
+    [],
+    "admin:mcp:servers",
+  );
+
   function refreshAll() {
     stats.reload();
     providers.reload();
     usage.reload();
+    mcpStats.reload();
+    mcpServers.reload();
   }
 
   // A monitoring screen that silently shows five-minute-old numbers is worse than one
@@ -522,6 +535,25 @@ export function Dashboard() {
             </>
           }
         />
+        {mcpStats.data ? (
+          <Kpi
+            label="MCP calls"
+            value={num(mcpStats.data.requests)}
+            hint="last 24h"
+            warn={mcpStats.data.errors > 0}
+            foot={
+              <>
+                <span>{num(mcpStats.data.errors)} errors</span>
+                <span>p95 {ms(mcpStats.data.p95_latency_ms)}</span>
+                <span>
+                  {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} of{" "}
+                  {num((mcpServers.data ?? []).length)} servers enabled
+                </span>
+                <Link to="/mcp/analytics">View analytics</Link>
+              </>
+            }
+          />
+        ) : null}
         <Kpi
           label="Fallbacks"
           value={num(fallbacks)}

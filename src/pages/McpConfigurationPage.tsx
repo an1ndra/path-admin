@@ -7,6 +7,7 @@ import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { CatalogueDialog } from "./McpPage";
+import { useI18n } from "../i18n";
 import type { McpCatalogueEntry, McpServerRow } from "../types";
 
 /**
@@ -15,6 +16,7 @@ import type { McpCatalogueEntry, McpServerRow } from "../types";
  * connects. Day-to-day server listing lives on the MCP servers page.
  */
 export function McpConfigurationPage() {
+  const { t } = useI18n();
   const servers = useAsync(() => api<McpServerRow[]>("/admin/mcp/servers"), [], "admin:mcp:servers");
   const catalogue = useAsync(
     () => api<McpCatalogueEntry[]>("/admin/mcp/catalogue"),
@@ -58,7 +60,7 @@ export function McpConfigurationPage() {
     <>
       <div className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>MCP configuration</h1>
+          <h1>{t("MCP configuration")}</h1>
           <p className="page-sub">
             Settings for connected MCP servers and the catalogue they are installed from. The
             day-to-day list lives under MCP servers; usage charts under Analytics.
@@ -73,7 +75,7 @@ export function McpConfigurationPage() {
       ) : null}
       {note ? <p className="note">{note}</p> : null}
 
-      <Panel title="Installed servers" hint="endpoint, auth and limits">
+      <Panel title={t("Installed servers")} hint="endpoint, auth and limits">
         {servers.loading && !servers.data ? (
           <SkeletonTable rows={3} columns={5} />
         ) : servers.error ? (
@@ -84,11 +86,11 @@ export function McpConfigurationPage() {
           <table>
             <thead>
               <tr>
-                <th>Server</th>
-                <th>Endpoint</th>
-                <th>Auth</th>
-                <th>Tools</th>
-                <th>State</th>
+                <th>{t("Server")}</th>
+                <th>{t("Endpoint")}</th>
+                <th>{t("Auth")}</th>
+                <th>{t("Tool")}</th>
+                <th>{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -99,7 +101,7 @@ export function McpConfigurationPage() {
                     {row.name}
                     <div className="muted mono">{row.slug}</div>
                   </td>
-                  <td className="muted mono" title={row.url}>
+                  <td className="muted mono" title={row.url} style={{ wordBreak: "break-all" }}>
                     {hostOf(row.url)}
                   </td>
                   <td className="muted">
@@ -110,7 +112,7 @@ export function McpConfigurationPage() {
                   <td className="muted mono">{row.tool_allowlist || "all"}</td>
                   <td>
                     <Badge tone={row.enabled ? "good" : "warn"}>
-                      {row.enabled ? "enabled" : "disabled"}
+                      {row.enabled ? t("enabled") : t("disabled")}
                     </Badge>
                   </td>
                   <td className="actions">
@@ -121,7 +123,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      Edit
+                      {t("Edit")}
                     </button>
                   </td>
                 </tr>
@@ -132,7 +134,7 @@ export function McpConfigurationPage() {
       </Panel>
 
       <Panel
-        title="Catalogue templates"
+        title={t("Catalogue templates")}
         hint="stored in the database"
         actions={
           <button
@@ -142,7 +144,7 @@ export function McpConfigurationPage() {
             disabled={!canWrite}
             title={readOnlyHint}
           >
-            Add entry
+            {t("Add entry")}
           </button>
         }
       >
@@ -156,10 +158,10 @@ export function McpConfigurationPage() {
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Endpoint</th>
-                <th>Auth</th>
-                <th>Installed</th>
+                <th>{t("Name")}</th>
+                <th>{t("Endpoint")}</th>
+                <th>{t("Auth")}</th>
+                <th>{t("Installed")}</th>
                 <th />
               </tr>
             </thead>
@@ -170,7 +172,7 @@ export function McpConfigurationPage() {
                     {entry.name}
                     <div className="muted mono">{entry.slug}</div>
                   </td>
-                  <td className="muted mono" title={entry.url}>
+                  <td className="muted mono" title={entry.url} style={{ wordBreak: "break-all" }}>
                     {hostOf(entry.url)}
                   </td>
                   <td className="muted">
@@ -179,9 +181,9 @@ export function McpConfigurationPage() {
                   </td>
                   <td>
                     {entry.installed ? (
-                      <Badge tone="good">installed</Badge>
+                      <Badge tone="good">{t("installed")}</Badge>
                     ) : (
-                      <Badge tone="warn">not installed</Badge>
+                      <Badge tone="warn">{t("not installed")}</Badge>
                     )}
                   </td>
                   <td className="actions">
@@ -192,7 +194,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      Edit
+                      {t("Edit")}
                     </button>
                     <button
                       type="button"
@@ -204,7 +206,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </td>
                 </tr>
@@ -214,7 +216,7 @@ export function McpConfigurationPage() {
         )}
       </Panel>
 
-      <Panel title="Client setup" hint="one endpoint for every client">
+      <Panel title={t("Client setup")} hint="one endpoint for every client">
         <div style={{ padding: "12px 16px", display: "grid", gap: 10 }}>
           <p className="muted" style={{ margin: 0 }}>
             Clients authenticate with their own <span className="mono">sk-gw-…</span> key; the
