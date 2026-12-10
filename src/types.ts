@@ -286,3 +286,33 @@ export interface McpCallRow {
   error_code?: string | null;
   request_id?: string | null;
 }
+
+/** One bucket of the MCP call series, as GET /admin/mcp/stats returns it. */
+export interface McpSeriesPoint {
+  from: string;
+  requests: number;
+  failures: number;
+  p95_latency_ms: number;
+}
+
+export interface McpNameRow {
+  requests: number;
+  errors: number;
+}
+
+/** Windowed MCP analytics: totals, a bucketed series and per-server/per-tool rows. */
+export interface McpStats {
+  window: string;
+  bucket_seconds: number;
+  requests: number;
+  ok: number;
+  errors: number;
+  error_rate: number;
+  p50_latency_ms: number;
+  p95_latency_ms: number;
+  request_bytes: number;
+  response_bytes: number;
+  series: McpSeriesPoint[];
+  by_server: (McpNameRow & { server: string })[];
+  by_tool: (McpNameRow & { tool: string })[];
+}
