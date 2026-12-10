@@ -16,6 +16,7 @@ export const NAV: { label: string; items: { to: string; label: string }[] }[] = 
     label: "Configure",
     items: [
       { to: "/providers", label: "Providers" },
+      { to: "/mcp", label: "MCP servers" },
       { to: "/ip-access", label: "IP access" },
       { to: "/users", label: "Users" },
       { to: "/configuration", label: "Configuration" },

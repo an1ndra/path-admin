@@ -226,3 +226,63 @@ export interface CreatedAdminToken {
   token: string;
   warning: string;
 }
+
+/** One vendor in the gateway's shipped MCP catalogue, as the admin API returns it. */
+export interface McpCatalogueEntry {
+  slug: string;
+  name: string;
+  category?: string | null;
+  docs?: string | null;
+  url: string;
+  transport: string;
+  auth_type: string;
+  auth_header?: string | null;
+  token_label?: string | null;
+  notes?: string | null;
+  tool_allowlist?: string | null;
+  installed: boolean;
+}
+
+/** A remote MCP server this installation connected. The credential is never returned. */
+export interface McpServerRow {
+  id: number;
+  slug: string;
+  name: string;
+  category?: string | null;
+  docs_url?: string | null;
+  url: string;
+  transport: string;
+  auth_type: string;
+  auth_header?: string | null;
+  credential_configured: boolean;
+  credential_hint?: string | null;
+  tool_allowlist?: string | null;
+  max_response_bytes?: number | null;
+  timeout_ms?: number | null;
+  enabled: boolean;
+  tool_endpoint: string;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+export interface McpProbe {
+  server: string;
+  ok: boolean;
+  status: number;
+  latency_ms: number;
+  tool_count: number;
+  server_name?: string | null;
+  tools: string[];
+  error?: string;
+}
+
+export interface McpCallRow {
+  at: string;
+  key_name?: string | null;
+  server?: string | null;
+  tool?: string | null;
+  ok: boolean;
+  latency_ms?: number | null;
+  error_code?: string | null;
+  request_id?: string | null;
+}

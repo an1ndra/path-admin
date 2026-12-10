@@ -10,6 +10,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { RoutesPage } from "./pages/RoutesPage";
 import { KeysPage } from "./pages/KeysPage";
 import { ProvidersPage } from "./pages/ProvidersPage";
+import { McpPage } from "./pages/McpPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { AccessPage } from "./pages/AccessPage";
@@ -97,6 +98,7 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: "/routes", component: RoutesPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/keys", component: KeysPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/providers", component: ProvidersPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/mcp", component: McpPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/configuration", component: ConfigurationPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/access", component: AccessPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
