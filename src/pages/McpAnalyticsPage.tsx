@@ -88,7 +88,7 @@ export function McpAnalyticsPage() {
             aria-live="polite"
           >
             <span className="dot-live" aria-hidden="true" />
-            {stats.updatedAt ? `as of ${clock(stats.updatedAt)}` : "loading"}
+            {stats.updatedAt ? `${t("as of")} ${clock(stats.updatedAt)}` : t("Loading…")}
           </span>
           <button
             type="button"
@@ -138,11 +138,11 @@ export function McpAnalyticsPage() {
                 aria-label="Custom date range"
               >
                 <label className="range-field">
-                  <span>From</span>
+                  <span>{t("From")}</span>
                   <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
                 </label>
                 <label className="range-field">
-                  <span>To</span>
+                  <span>{t("To")}</span>
                   <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
                 </label>
                 <button
@@ -157,10 +157,10 @@ export function McpAnalyticsPage() {
                     setWindowPreset(`${Math.max(1, span)}d`);
                   }}
                 >
-                  Apply
+                  {t("Apply")}
                 </button>
                 <span className="muted" style={{ fontSize: 11 }}>
-                  Counts the last N days ending now.
+                  {t("Counts the last N days ending now.")}
                 </span>
               </div>
             ) : null}
@@ -191,7 +191,7 @@ export function McpAnalyticsPage() {
 
       <Panel
         title={t("MCP calls over time")}
-        hint={customActive ? `last ${windowPreset} (custom)` : `${windowPreset} window`}
+        hint={customActive ? `${t("last")} ${windowPreset} (${t("custom")})` : t(`${windowPreset} window`)}
         actions={
           <>
             <div className="segmented chart-metric" role="group" aria-label="Chart type">

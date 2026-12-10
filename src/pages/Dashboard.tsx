@@ -395,7 +395,7 @@ export function Dashboard() {
             aria-live="polite"
           >
             <span className="dot-live" aria-hidden="true" />
-            {dataAge ? `as of ${clock(dataAge)}` : "loading"}
+            {dataAge ? `${t("as of")} ${clock(dataAge)}` : t("Loading…")}
           </span>
           <button
             type="button"
