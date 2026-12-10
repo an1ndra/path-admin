@@ -515,7 +515,7 @@ button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-heigh
 .fact-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .fact-rows dt { color: var(--muted); font-size: 12.5px; flex: none; }
 .fact-rows dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; text-align: right; overflow-wrap: anywhere; }
-.fact-rows dd.fact-good { color: var(--good); }
+.fact-rows dd.fact-good { color: var(--accent); }
 .config-foot-source { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
 .fact-preview { max-height: 260px; overflow: auto; }
 .config-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--input) 55%, transparent); margin-top: auto; }
