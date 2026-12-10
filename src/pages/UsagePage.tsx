@@ -4,6 +4,7 @@ import { api, download } from "../api";
 import { useAsync } from "../useAsync";
 import { useDebounced } from "../hooks";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { ms, num, usd, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
@@ -21,6 +22,7 @@ const RANGES = ["1h", "24h", "48h", "3d", "7d", "30d"];
  */
 export function UsagePage() {
   const { t } = useI18n();
+  const toast = useToast();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as UsageSearch;
 
@@ -33,8 +35,7 @@ export function UsagePage() {
   // The text box is local and debounced; the URL is written once the typing settles.
   const [endUserDraft, setEndUserDraft] = useState(endUser);
   const debouncedEndUser = useDebounced(endUserDraft, 350);
-  const [note, setNote] = useState<string | null>(null);
-
+  
   function update(patch: Partial<UsageSearch>) {
     const merged = { window: range, keyId, endUser, ...patch };
     const params = new URLSearchParams();
@@ -70,15 +71,14 @@ export function UsagePage() {
   );
 
   async function exportCsv() {
-    setNote(null);
+    
     const exportParams = new URLSearchParams({ window: range });
     if (keyId) exportParams.set("keyId", keyId);
     if (endUser.trim()) exportParams.set("endUser", endUser.trim());
     try {
       await download(`/admin/usage/export?${exportParams.toString()}`);
-      setNote("CSV export started.");
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t("Export failed"));
+      toast.error(e instanceof Error ? e.message : t("Export failed"));
     }
   }
 
@@ -108,7 +108,7 @@ export function UsagePage() {
           </button>
         ) : null}
       </header>
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <div className="page-toolbar">
         <label>

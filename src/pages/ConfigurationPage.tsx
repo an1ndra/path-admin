@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { translate, useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { api, download, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -230,6 +231,7 @@ function formatBytes(bytes?: number | null): string {
 /** Gateway switches and delivery. Account and token live on Settings. */
 export function ConfigurationPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const settings = useAsync(() => api<GatewaySettings>("/admin/settings"), [], "admin:settings");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -245,8 +247,7 @@ export function ConfigurationPage() {
   const promptForm = useForm({});
   const backupForm = useForm({});
   const s3Form = useForm({});
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [digestBusy, setDigestBusy] = useState(false);
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
@@ -257,8 +258,6 @@ export function ConfigurationPage() {
   const [s3Open, setS3Open] = useState(false);
   const [s3Busy, setS3Busy] = useState(false);
   const [inspectRun, setInspectRun] = useState<BackupRunView | null>(null);
-  const [backupTestMsg, setBackupTestMsg] = useState<string | null>(null);
-  const [s3TestMsg, setS3TestMsg] = useState<string | null>(null);
   const promptFile = useRef<HTMLInputElement>(null);
 
   const currentMail = mail.data;
@@ -288,7 +287,7 @@ export function ConfigurationPage() {
 
     form.setBusy(true);
     form.setError(null);
-    setNote(null);
+    
     try {
       const payload: Record<string, unknown> = {};
       for (const field of MAIL_SPEC) {
@@ -299,7 +298,7 @@ export function ConfigurationPage() {
       payload.enabled = true;
       const saved = await send<MailSettings>("PUT", "/admin/mail-settings", payload);
       form.reset({});
-      setNote(
+      toast.success(
         saved.configured
           ? t("Saved. Alert email goes to {to} via {host}:{port}.", { to: saved.to ?? "", host: saved.host ?? "", port: saved.port ?? 587 })
           : "Saved, but email alerting is off.",
@@ -318,20 +317,20 @@ export function ConfigurationPage() {
   async function disableMail() {
     try {
       await send("PUT", "/admin/mail-settings", { enabled: false });
-      setNote("Email alerting disabled. The configuration is kept.");
+      toast.success("Email alerting disabled. The configuration is kept.");
       await mail.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
   async function enableMail() {
     try {
       await send("PUT", "/admin/mail-settings", { enabled: true });
-      setNote("Email alerting enabled.");
+      toast.success("Email alerting enabled.");
       await mail.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -350,17 +349,17 @@ export function ConfigurationPage() {
     if (!cur) return;
     if (!cur.configured) {
       backupForm.reset({});
-      setBackupTestMsg(null);
+      
       setBackupDbOpen(true);
       return;
     }
-    setNote(null);
+    
     try {
       const saved = await send<BackupDbView>("PUT", "/admin/backup-db", { enabled: !cur.enabled });
-      setNote(saved.enabled ? "Backup database on." : "Backup database off. Snapshots stay in this database.");
+      toast.success(saved.enabled ? "Backup database on." : "Backup database off. Snapshots stay in this database.");
       await backupDb.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -369,17 +368,17 @@ export function ConfigurationPage() {
     if (!cur) return;
     if (!cur.configured) {
       s3Form.reset({});
-      setS3TestMsg(null);
+      
       setS3Open(true);
       return;
     }
-    setNote(null);
+    
     try {
       const saved = await send<S3BackupView>("PUT", "/admin/backup/settings", { enabled: !cur.enabled });
-      setNote(saved.enabled ? "Scheduled backups on." : "Scheduled backups off.");
+      toast.success(saved.enabled ? "Scheduled backups on." : "Scheduled backups off.");
       await backupS3.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -400,12 +399,12 @@ export function ConfigurationPage() {
   async function saveBackupDb(): Promise<boolean> {
     backupForm.setBusy(true);
     backupForm.setError(null);
-    setNote(null);
+    
     try {
       const saved = await send<BackupDbView>("PUT", "/admin/backup-db",
         draftPayload(backupForm, BACKUP_DB_FIELDS, ["port"]));
       backupForm.reset({});
-      setNote(saved.configured && saved.enabled
+      toast.success(saved.configured && saved.enabled
         ? `Saved. Deleted-record snapshots go to ${saved.host}:${saved.port ?? 5432}/${saved.database}.`
         : "Saved. Snapshots stay in this database.");
       await backupDb.reload();
@@ -420,25 +419,25 @@ export function ConfigurationPage() {
   }
 
   async function testBackupDb() {
-    setBackupTestMsg(null);
+    
     try {
       const r = await send<{ latency_ms: number; message: string }>("POST", "/admin/backup-db/test",
         draftPayload(backupForm, BACKUP_DB_FIELDS, ["port"]));
-      setBackupTestMsg(`Connected in ${r.latency_ms}ms. ${r.message}`);
+      toast.success(`Connected in ${r.latency_ms}ms. ${r.message}`);
     } catch (e) {
-      setBackupTestMsg(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
   async function saveS3(): Promise<boolean> {
     s3Form.setBusy(true);
     s3Form.setError(null);
-    setNote(null);
+    
     try {
       const saved = await send<S3BackupView>("PUT", "/admin/backup/settings",
         draftPayload(s3Form, S3_FIELDS, ["retention_days"]));
       s3Form.reset({});
-      setNote(saved.configured
+      toast.success(saved.configured
         ? `Saved. Backups go to the “${saved.bucket}” bucket.`
         : "Saved. No bucket configured yet.");
       await backupS3.reload();
@@ -453,25 +452,25 @@ export function ConfigurationPage() {
   }
 
   async function testS3() {
-    setS3TestMsg(null);
+    
     try {
       const r = await send<{ latency_ms: number; message: string }>("POST", "/admin/backup/settings/test",
         draftPayload(s3Form, S3_FIELDS, ["retention_days"]));
-      setS3TestMsg(`Connected in ${r.latency_ms}ms. ${r.message}`);
+      toast.success(`Connected in ${r.latency_ms}ms. ${r.message}`);
     } catch (e) {
-      setS3TestMsg(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
   async function runS3Now() {
     setS3Busy(true);
-    setNote(null);
+    
     try {
       const run = await send<BackupRunView>("POST", "/admin/backup/run");
-      setNote(`Backup complete: ${run.object_key} (${run.size_bytes} bytes, ${run.row_count} rows).`);
+      toast.success(`Backup complete: ${run.object_key} (${run.size_bytes} bytes, ${run.row_count} rows).`);
       await backupRuns.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       setS3Busy(false);
     }
@@ -482,22 +481,22 @@ export function ConfigurationPage() {
       await download(`/admin/backup/runs/${run.id}/download`,
         run.object_key?.split("/").pop() ?? "path-backup.zip");
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
   async function testAlert() {
     setBusy(true);
-    setNote("Sending…");
+    
     try {
       const result = await send<{ email: boolean; webhook: boolean }>("POST", "/admin/alerts/test");
-      setNote(
+      toast.success(
         result.email
           ? "Test email sent — check the mailbox."
           : "No email channel is configured yet, so nothing was sent.",
       );
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       setBusy(false);
     }
@@ -505,7 +504,7 @@ export function ConfigurationPage() {
 
   async function testDigest() {
     setDigestBusy(true);
-    setNote(null);
+    
     setDigest(null);
     try {
       const result = await send<{ sent: boolean; subject?: string; text?: string; reason?: string }>(
@@ -513,7 +512,7 @@ export function ConfigurationPage() {
         "/admin/digest/test",
       );
       setDigest(result);
-      setNote(
+      toast.success(
         result.sent
           ? "Digest sent — the rendered text is below."
           : result.reason === "no_traffic"
@@ -521,7 +520,7 @@ export function ConfigurationPage() {
             : t("Digest not sent ({reason}).", { reason: result.reason ?? "unknown" }),
       );
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       setDigestBusy(false);
     }
@@ -578,11 +577,11 @@ export function ConfigurationPage() {
 
     promptForm.setBusy(true);
     promptForm.setError(null);
-    setNote(null);
+    
     try {
       const saved = await send<SystemPromptSettings>("PUT", "/admin/system-prompt",
         { enabled, text, translations: { hi, bn, zh, ko, ja } });
-      setNote(
+      toast.success(
         saved.enabled
           ? t("Saved. Path now prepends {count} characters to every chat request.", { count: text.length })
           : "Saved, but the default prompt is off. The text is kept.",
@@ -598,13 +597,13 @@ export function ConfigurationPage() {
 
   async function disablePrompt() {
     promptForm.setBusy(true);
-    setNote(null);
+    
     try {
       await send("PUT", "/admin/system-prompt", { enabled: false });
-      setNote("Default system prompt disabled. The text is kept.");
+      toast.success("Default system prompt disabled. The text is kept.");
       await prompt.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       promptForm.setBusy(false);
     }
@@ -613,17 +612,17 @@ export function ConfigurationPage() {
   async function enablePrompt() {
     if (!currentPrompt?.text.trim()) return;
     promptForm.setBusy(true);
-    setNote(null);
+    
     try {
       await send("PUT", "/admin/system-prompt", {
         enabled: true,
         text: currentPrompt.text,
         translations: currentPrompt.translations ?? {},
       });
-      setNote("Default system prompt on. Path now prepends it to every chat request.");
+      toast.success("Default system prompt on. Path now prepends it to every chat request.");
       await prompt.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       promptForm.setBusy(false);
     }
@@ -642,7 +641,7 @@ export function ConfigurationPage() {
       setPromptCopied(true);
       window.setTimeout(() => setPromptCopied(false), 2000);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -811,7 +810,7 @@ export function ConfigurationPage() {
           </p>
         </div>
       </header>
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <Panel
         title={t("Default system prompt")}
@@ -1071,7 +1070,7 @@ export function ConfigurationPage() {
                   type="button"
                   className="ghost small"
                   onClick={() => {
-                    setBackupTestMsg(null);
+                    
                     backupForm.reset({});
                     setBackupDbOpen(true);
                   }}
@@ -1126,10 +1125,10 @@ export function ConfigurationPage() {
                 disabled={!canWrite}
                 title={readOnlyHint}
                 onClick={() => {
-                  setNote(null);
+                  
                   void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
-                    .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
-                    .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
+                    .then((r) => toast.success(`Backup database test: connected in ${r.latency_ms}ms.`))
+                    .catch((e) => toast.error(e instanceof Error ? e.message : "Failed"));
                 }}
               >
                 <Activity size={13} aria-hidden="true" />
@@ -1165,7 +1164,7 @@ export function ConfigurationPage() {
                   type="button"
                   className="ghost small"
                   onClick={() => {
-                    setS3TestMsg(null);
+                    
                     s3Form.reset({});
                     setS3Open(true);
                   }}
@@ -1551,7 +1550,7 @@ export function ConfigurationPage() {
             note={backupDb.data?.configured ? "saved values shown in hints" : "not configured yet"}
           >
             <Fields spec={backupDbFields(backupDb.data)} form={backupForm} />
-            {backupTestMsg ? <p className="dlg-inline-note">{backupTestMsg}</p> : null}
+            
             <p className="dlg-inline-note">
               {t(
                 "If this database is unreachable when a delete happens, the snapshot falls back to this database so the delete stays recoverable.",
@@ -1611,7 +1610,7 @@ export function ConfigurationPage() {
               spec={s3Fields(backupS3.data).filter((f) => ["schedule_cron", "retention_days", "enabled"].includes(f.name))}
               form={s3Form}
             />
-            {s3TestMsg ? <p className="dlg-inline-note">{s3TestMsg}</p> : null}
+            
           </DialogSection>
         </Dialog>
       ) : null}

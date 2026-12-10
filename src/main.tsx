@@ -17,6 +17,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { AccessPage } from "./pages/AccessPage";
 import { DeletedPage } from "./pages/DeletedPage";
+import { ToastProvider } from "./components/Toast";
 import { UsagePage } from "./pages/UsagePage";
 import { AuditPage } from "./pages/AuditPage";
 import { IpAccessPage } from "./pages/IpAccessPage";
@@ -65,7 +66,9 @@ const rootRoute = createRootRoute({
       <I18nProvider>
         <ThemeProvider>
           <AuthProvider>
-            <Layout />
+            <ToastProvider>
+              <Layout />
+            </ToastProvider>
           </AuthProvider>
         </ThemeProvider>
       </I18nProvider>

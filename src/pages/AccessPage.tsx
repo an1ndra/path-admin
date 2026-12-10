@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { useAuth } from "../auth";
 import { when } from "../format";
@@ -18,14 +19,14 @@ import type { AdminTokenRow, CreatedAdminToken } from "../types";
  */
 export function AccessPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const tokens = useAsync((signal) => api<AdminTokenRow[]>("/admin/tokens", { signal }), [], "admin:tokens");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const { mode } = useAuth();
   const canWrite = caps.data?.can_write !== false;
   const [creating, setCreating] = useState(false);
   const [issued, setIssued] = useState<CreatedAdminToken | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [pendingRevoke, setPendingRevoke] = useState<AdminTokenRow | null>(null);
+    const [pendingRevoke, setPendingRevoke] = useState<AdminTokenRow | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<unknown>(null);
 
@@ -36,7 +37,7 @@ export function AccessPage() {
     setRevokeError(null);
     try {
       await send("POST", `/admin/tokens/${row.id}/revoke`);
-      setNote(t("Revoked {name}.", { name: row.name }));
+      toast.success(t("Revoked {name}.", { name: row.name }));
       setPendingRevoke(null);
       await tokens.reload();
     } catch (e) {
@@ -79,11 +80,7 @@ export function AccessPage() {
           <code>/admin/**</code>; access is controlled by the proxy's identity and scope settings.
         </p>
       ) : null}
-      {note ? (
-        <p className="note page-note" role="status">
-          {note}
-        </p>
-      ) : null}
+      
 
       {issued ? (
         <Panel title={t("New token")} hint={t("shown once")}>
@@ -169,7 +166,7 @@ export function AccessPage() {
           onCreated={(created) => {
             setCreating(false);
             setIssued(created);
-            setNote(t("Created {name} with scope {scope}.", { name: created.name, scope: created.scopes }));
+            toast.success(t("Created {name} with scope {scope}.", { name: created.name, scope: created.scopes }));
             tokens.reload();
           }}
         />

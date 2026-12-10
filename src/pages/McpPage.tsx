@@ -8,6 +8,7 @@ import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import type { McpCatalogueEntry, McpProbe, McpServerRow } from "../types";
 
 /**
@@ -17,6 +18,7 @@ import type { McpCatalogueEntry, McpProbe, McpServerRow } from "../types";
  */
 export function McpPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const catalogue = useAsync(
     () => api<McpCatalogueEntry[]>("/admin/mcp/catalogue"),
     [],
@@ -36,8 +38,7 @@ export function McpPage() {
   const [rotating, setRotating] = useState<McpServerRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<McpServerRow | null>(null);
   const [probe, setProbe] = useState<McpProbe | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const installed = useMemo(
@@ -51,12 +52,12 @@ export function McpPage() {
   }
 
   async function probeServer(row: McpServerRow) {
-    setNote(t("Probing {slug}…", { slug: row.slug }));
+    toast.info(t("Probing {slug}…", { slug: row.slug }));
     setProbe(null);
     try {
       const result = await send<McpProbe>("POST", `/admin/mcp/servers/${row.id}/probe`);
       setProbe(result);
-      setNote(
+      toast.success(
         result.ok
           ? (result.tool_count === 1
               ? t("{slug}: {count} tool in {ms}ms", { slug: row.slug, count: result.tool_count, ms: result.latency_ms })
@@ -64,7 +65,7 @@ export function McpPage() {
           : t("{slug}: {error}", { slug: row.slug, error: result.error ?? t("Probe failed") }),
       );
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t("Probe failed"));
+      toast.error(e instanceof Error ? e.message : t("Probe failed"));
     }
   }
 
@@ -72,10 +73,10 @@ export function McpPage() {
     setError(null);
     try {
       await send("PATCH", `/admin/mcp/servers/${row.id}`, { enabled: !row.enabled });
-      setNote(t("{slug} {state}.", { slug: row.slug, state: row.enabled ? t("enabled") : t("disabled") }));
+      toast.success(t("{slug} {state}.", { slug: row.slug, state: row.enabled ? t("enabled") : t("disabled") }));
       await reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t("Could not change the server state"));
+      toast.error(e instanceof Error ? e.message : t("Could not change the server state"));
     }
   }
 
@@ -84,7 +85,7 @@ export function McpPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/servers/${row.id}`);
-      setNote(t("Removed {slug}.", { slug: row.slug }));
+      toast.success(t("Removed {slug}.", { slug: row.slug }));
       setPendingDelete(null);
       setProbe(null);
       await reload();
@@ -100,7 +101,7 @@ export function McpPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
-      setNote(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
+      toast.success(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
       setCatalogueDelete(null);
       await reload();
     } catch (e) {
@@ -185,7 +186,7 @@ export function McpPage() {
           disabled.
         </p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <Panel
         title={t("Servers")}
@@ -418,7 +419,7 @@ export function McpPage() {
           onClose={() => setInstalling(false)}
           onInstalled={async (slug) => {
             setInstalling(false);
-            setNote(t("Installed {slug}. Probe it to confirm the token works.", { slug }));
+            toast.success(t("Installed {slug}. Probe it to confirm the token works.", { slug }));
             await reload();
           }}
         />
@@ -430,7 +431,7 @@ export function McpPage() {
           onClose={() => setRotating(null)}
           onRotated={async () => {
             setRotating(null);
-            setNote(t("Rotated the token for {slug}.", { slug: rotating.slug }));
+            toast.success(t("Rotated the token for {slug}.", { slug: rotating.slug }));
             await reload();
           }}
         />
@@ -443,7 +444,7 @@ export function McpPage() {
           onSaved={async () => {
             const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
             setCatalogueEdit(null);
-            setNote(t("Saved catalogue entry {slug}.", { slug }));
+            toast.success(t("Saved catalogue entry {slug}.", { slug }));
             await reload();
           }}
         />

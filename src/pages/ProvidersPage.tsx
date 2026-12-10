@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -104,6 +105,7 @@ const FIELDS: FieldSpec[] = [...IDENTITY, ...ENDPOINT, ...VERTEX, ...CREDENTIAL]
 
 export function ProvidersPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -111,8 +113,7 @@ export function ProvidersPage() {
   const form = useForm({ type: "openai" });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ProviderRow | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<ProviderRow | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<ProviderRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
 
@@ -164,7 +165,7 @@ export function ProvidersPage() {
       await send("POST", "/admin/providers", toPayload(FIELDS, form.values));
       form.reset({ type: "openai" });
       setCreating(false);
-      setNote("Provider created.");
+      toast.success("Provider created.");
       await reload();
     } catch (e) {
       form.setError(e);
@@ -185,7 +186,7 @@ export function ProvidersPage() {
       await send("PATCH", `/admin/providers/${editing.id}`, toPayload(FIELDS, form.values));
       setEditing(null);
       form.reset({ type: "openai" });
-      setNote("Provider updated.");
+      toast.success("Provider updated.");
       await reload();
     } catch (e) {
       form.setError(e);
@@ -195,17 +196,17 @@ export function ProvidersPage() {
   }
 
   async function probe(row: ProviderRow) {
-    setNote(t("Probing {slug}…", { slug: row.slug }));
+    toast.info(t("Probing {slug}…", { slug: row.slug }));
     try {
       const result = await send<{ ok: boolean; status: number; latency_ms: number }>(
         "POST",
         `/admin/providers/${row.id}/probe`,
       );
-      setNote(
+      toast.success(
         t("{slug}: {result} (HTTP {status}, {ms}ms)", { slug: row.slug, result: result.ok ? "ok" : t("failed"), status: result.status, ms: result.latency_ms }),
       );
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Probe failed");
+      toast.error(e instanceof Error ? e.message : "Probe failed");
     }
   }
 
@@ -214,7 +215,7 @@ export function ProvidersPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/providers/${row.id}`);
-      setNote(t("Deleted {slug}.", { slug: row.slug }));
+      toast.success(t("Deleted {slug}.", { slug: row.slug }));
       setPendingDelete(null);
       await reload();
     } catch (e) {
@@ -328,7 +329,7 @@ export function ProvidersPage() {
           This token is read-only. Creating, editing, probing and deleting providers are disabled.
         </p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
       <Panel
         title={t("Upstreams")}
         hint={t("circuit state is per JVM")}

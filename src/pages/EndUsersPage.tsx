@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { num, usd, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -13,6 +14,7 @@ import type { EndUserRow } from "../types";
 /** End users are the caller's own customer ids, attributed through the end_user field. */
 export function EndUsersPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const endUsers = useAsync(
     () => api<EndUserRow[]>("/admin/end-users?limit=200"),
     [],
@@ -26,8 +28,7 @@ export function EndUsersPage() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-
+  
   const rows = endUsers.data ?? [];
 
   function toggleOne(id: string) {
@@ -54,7 +55,7 @@ export function EndUsersPage() {
     const ids = target ? [target.end_user] : [...selected];
     if (ids.length === 0) return;
     setBusy(true);
-    setNote(null);
+    
     let failed = 0;
     try {
       for (const id of ids) {
@@ -67,7 +68,7 @@ export function EndUsersPage() {
           failed += 1;
         }
       }
-      setNote(
+      toast.success(
         failed === 0
           ? `${ids.length === 1 ? ids[0] : `${ids.length} end users`} blocked. Their requests now fail with end_user_blocked.`
           : t("Blocked {done} of {total}; {failed} failed.", { done: ids.length - failed, total: ids.length, failed }),
@@ -83,13 +84,13 @@ export function EndUsersPage() {
   }
 
   async function unblock(row: EndUserRow) {
-    setNote(null);
+    
     try {
       await send("DELETE", `/admin/end-users/block?endUser=${encodeURIComponent(row.end_user)}`);
-      setNote(t("{name} unblocked.", { name: row.end_user }));
+      toast.success(t("{name} unblocked.", { name: row.end_user }));
       await endUsers.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t("Could not unblock the end user."));
+      toast.error(e instanceof Error ? e.message : t("Could not unblock the end user."));
     }
   }
 
@@ -108,7 +109,7 @@ export function EndUsersPage() {
       {!canWrite ? (
         <p className="note" role="note">This token is read-only. Blocking and unblocking are disabled.</p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
 
       {selected.size > 0 ? (
         <div className="sel-bar" role="status">

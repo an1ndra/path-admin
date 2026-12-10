@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { translate, useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { api, gatewayOrigin, setToken } from "../api";
 import { useAsync } from "../useAsync";
 import { useAuth } from "../auth";
@@ -24,19 +25,19 @@ function describeScope(scope: string): string {
 /** Who you are and which token this console is using. Gateway switches live on Configuration. */
 export function SettingsPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const { mode, signIn, signOut } = useAuth();
   const { mode: themeMode, colorBlind, resolved, setMode: setThemeMode, setColorBlind } = useTheme();
   const settings = useAsync(() => api<GatewaySettings>("/admin/settings"), [], "admin:settings");
   const [token, setTokenValue] = useState("");
-  const [note, setNote] = useState<string | null>(null);
-
+  
   function applyToken() {
     const trimmed = token.trim();
     if (!trimmed) return;
     setToken(trimmed);
     signIn(trimmed);
     setTokenValue("");
-    setNote("Token replaced for this tab.");
+    toast.success("Token replaced for this tab.");
     settings.reload();
   }
 
@@ -164,11 +165,7 @@ export function SettingsPage() {
                     {t("Use token")}
                   </button>
                 </div>
-                {note ? (
-                  <p className="page-feedback" role="status">
-                    {note}
-                  </p>
-                ) : null}
+                
               </section>
             ) : (
               <p className="page-muted-line">

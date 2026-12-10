@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { ms, usd } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -12,24 +13,24 @@ import type { ProviderRow, RouteRow } from "../types";
 
 export function RoutesPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const routes = useAsync((signal) => api<RouteRow[]>("/admin/routes", { signal }), [], "admin:routes");
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : t("This token is read-only");
   const [creating, setCreating] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<RouteRow | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<RouteRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
 
   async function toggle(row: RouteRow) {
     try {
       await send("PATCH", `/admin/routes/${row.id}`, { enabled: !row.enabled });
-      setNote(t("{model} on {provider}: {state}.", { model: row.public_model_id, provider: row.provider, state: row.enabled ? t("enabled") : t("disabled") }));
+      toast.success(t("{model} on {provider}: {state}.", { model: row.public_model_id, provider: row.provider, state: row.enabled ? t("enabled") : t("disabled") }));
       await routes.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -38,7 +39,7 @@ export function RoutesPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/routes/${row.id}`);
-      setNote("Route deleted.");
+      toast.success("Route deleted.");
       setPendingDelete(null);
       await routes.reload();
     } catch (e) {
@@ -78,11 +79,7 @@ export function RoutesPage() {
           This token is read-only. Adding, enabling, disabling and deleting routes are disabled.
         </p>
       ) : null}
-      {note ? (
-        <p className="note page-note" role="status">
-          {note}
-        </p>
-      ) : null}
+      
 
       <Panel
         title={t("Model routing")}
@@ -213,7 +210,7 @@ export function RoutesPage() {
           onClose={() => setCreating(false)}
           onCreated={async () => {
             setCreating(false);
-            setNote("Model added.");
+            toast.success("Model added.");
             await routes.reload();
           }}
         />

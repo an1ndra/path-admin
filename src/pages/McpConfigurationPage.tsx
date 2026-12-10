@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { CatalogueDialog } from "./McpPage";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import type { McpCatalogueEntry, McpServerRow } from "../types";
 
 /**
@@ -18,6 +19,7 @@ import type { McpCatalogueEntry, McpServerRow } from "../types";
  */
 export function McpConfigurationPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const servers = useAsync(() => api<McpServerRow[]>("/admin/mcp/servers"), [], "admin:mcp:servers");
   const catalogue = useAsync(
     () => api<McpCatalogueEntry[]>("/admin/mcp/catalogue"),
@@ -31,8 +33,7 @@ export function McpConfigurationPage() {
   const [editing, setEditing] = useState<McpServerRow | null>(null);
   const [catalogueEdit, setCatalogueEdit] = useState<McpCatalogueEntry | "new" | null>(null);
   const [catalogueDelete, setCatalogueDelete] = useState<McpCatalogueEntry | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   async function reload() {
@@ -45,7 +46,7 @@ export function McpConfigurationPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
-      setNote(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
+      toast.success(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
       setCatalogueDelete(null);
       await reload();
     } catch (e) {
@@ -75,7 +76,7 @@ export function McpConfigurationPage() {
           This token is read-only. Editing servers and catalogue entries is disabled.
         </p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <Panel title={t("Installed servers")} hint={t("endpoint, auth and limits")}>
         {servers.loading && !servers.data ? (
@@ -261,7 +262,7 @@ export function McpConfigurationPage() {
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
-            setNote(t("Updated {name}.", { name: editing.slug }));
+            toast.success(t("Updated {name}.", { name: editing.slug }));
             await reload();
           }}
         />
@@ -274,7 +275,7 @@ export function McpConfigurationPage() {
           onSaved={async () => {
             const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
             setCatalogueEdit(null);
-            setNote(t("Saved catalogue entry {slug}.", { slug }));
+            toast.success(t("Saved catalogue entry {slug}.", { slug }));
             await reload();
           }}
         />

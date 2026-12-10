@@ -1,3 +1,5 @@
+import { toastEvent } from "./components/Toast";
+
 export class Unauthorized extends Error {}
 
 /** Everything an operator needs to report or grep for a failing call. */
@@ -269,6 +271,7 @@ export async function download(path: string, fallbackName = "export.csv"): Promi
   link.download = name;
   link.click();
   URL.revokeObjectURL(objectUrl);
+  toastEvent("success", `Downloaded ${name}`);
 }
 
 /** A thrown fetch is usually not a code bug; say which one it is. */

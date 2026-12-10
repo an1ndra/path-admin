@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { usd, when } from "../format";
 import { creditRatio } from "../lib/dashboard";
@@ -132,6 +133,7 @@ function keyValues(row: KeyRow, name: string): Record<string, string> {
 
 export function KeysPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const keys = useAsync((signal) => api<KeyRow[]>("/admin/keys", { signal }), [], "admin:keys");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -144,8 +146,7 @@ export function KeysPage() {
   const [amount, setAmount] = useState("10");
   const [amountError, setAmountError] = useState<string | null>(null);
   const [topUpError, setTopUpError] = useState<unknown>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [issued, setIssued] = useState<string | null>(null);
+    const [issued, setIssued] = useState<string | null>(null);
   const [pendingRevoke, setPendingRevoke] = useState<KeyRow | "bulk" | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<unknown>(null);
@@ -169,7 +170,7 @@ export function KeysPage() {
       setIssued(created.key);
       setCreating(false);
       form.reset({});
-      setNote("Key created. Copy it now — it is shown once.");
+      toast.success("Key created. Copy it now — it is shown once.");
       await keys.reload();
     } catch (e) {
       form.setError(e);
@@ -197,7 +198,7 @@ export function KeysPage() {
     setTopUpError(null);
     try {
       await send("POST", `/admin/keys/${topUp.id}/topup`, { amount_usd: Number(amount) });
-      setNote(t("Topped up {name} by {amount}.", { name: topUp.name, amount: usd(Number(amount)) }));
+      toast.success(t("Topped up {name} by {amount}.", { name: topUp.name, amount: usd(Number(amount)) }));
       setTopUp(null);
       await keys.reload();
     } catch (e) {
@@ -227,7 +228,7 @@ export function KeysPage() {
           failed.push(`${row.name}: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
-      setNote(
+      toast.success(
         failed.length === 0
           ? `${targets.length} key${targets.length === 1 ? "" : "s"} revoked.`
           : t("Revoked {done} of {total}. {failed} failed.", { done: targets.length - failed.length, total: targets.length, failed: failed.length }),
@@ -272,7 +273,7 @@ export function KeysPage() {
       if (!editForm.values.allowed_models?.trim()) payload.allowed_models = "";
       if (!editForm.values.allowed_ips?.trim()) payload.allowed_ips = "";
       await send("PATCH", `/admin/keys/${editing.id}`, payload);
-      setNote(t("Updated {name}.", { name: editForm.values.name?.trim() || editing.name }));
+      toast.success(t("Updated {name}.", { name: editForm.values.name?.trim() || editing.name }));
       await keys.reload();
       setEditing(null);
     } catch (e) {
@@ -355,7 +356,7 @@ export function KeysPage() {
           This token is read-only. Creating keys, topping up and revoking are disabled.
         </p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
       {issued ? (
         <p className="note">
           <Secret value={issued} label={t("client key")} />

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -46,6 +47,7 @@ const EDIT_FIELDS: FieldSpec[] = [
 /** Console accounts: password or GitHub, with owner/admin/viewer roles. */
 export function UsersPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const users = useAsync(() => api<AdminUserRow[]>("/admin/users"), [], "admin:users");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -53,8 +55,7 @@ export function UsersPage() {
   const editForm = useForm({});
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminUserRow | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<AdminUserRow | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<AdminUserRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
 
@@ -77,7 +78,7 @@ export function UsersPage() {
         role: createForm.values.role,
         email: createForm.values.email?.trim() || null,
       });
-      setNote(t("Created {username}.", { username: createForm.values.username }));
+      toast.success(t("Created {username}.", { username: createForm.values.username }));
       await users.reload();
       setCreating(false);
     } catch (e) {
@@ -108,7 +109,7 @@ export function UsersPage() {
         password: editForm.values.password?.trim() || null,
         enabled: editForm.values.enabled !== "false",
       });
-      setNote(t("Updated {name}.", { name: editing.username }));
+      toast.success(t("Updated {name}.", { name: editing.username }));
       await users.reload();
       setEditing(null);
     } catch (e) {
@@ -123,7 +124,7 @@ export function UsersPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/users/${user.id}`);
-      setNote(t("Deleted {username}.", { username: user.username }));
+      toast.success(t("Deleted {username}.", { username: user.username }));
       setPendingDelete(null);
       await users.reload();
     } catch (e) {
@@ -151,7 +152,7 @@ export function UsersPage() {
         </button>
       </header>
       {!canWrite ? <p className="note">This token is read-only. Creating and editing users is disabled.</p> : null}
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <Panel
         title={t("Console users")}

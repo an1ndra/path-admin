@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -43,14 +44,14 @@ const TYPE_LABELS: Record<string, string> = {
  */
 export function DeletedPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : t("This token is read-only");
 
   const [typeFilter, setTypeFilter] = useState("");
   const [includeRestored, setIncludeRestored] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [restoreTarget, setRestoreTarget] = useState<DeletedRow | null>(null);
+    const [restoreTarget, setRestoreTarget] = useState<DeletedRow | null>(null);
   const [purgeTarget, setPurgeTarget] = useState<DeletedRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
@@ -68,7 +69,7 @@ export function DeletedPage() {
     setActionError(null);
     try {
       await send(`POST`, `/admin/deleted/${row.id}/restore`);
-      setNote(t("Restored {label}.", { label: row.entity_label ?? row.entity_id }));
+      toast.success(t("Restored {label}.", { label: row.entity_label ?? row.entity_id }));
       setRestoreTarget(null);
       await rows.reload();
     } catch (e) {
@@ -83,7 +84,7 @@ export function DeletedPage() {
     setActionError(null);
     try {
       await send(`DELETE`, `/admin/deleted/${row.id}`);
-      setNote(t("Purged {label} permanently.", { label: row.entity_label ?? row.entity_id }));
+      toast.success(t("Purged {label} permanently.", { label: row.entity_label ?? row.entity_id }));
       setPurgeTarget(null);
       await rows.reload();
     } catch (e) {
@@ -120,7 +121,7 @@ export function DeletedPage() {
           </p>
         </div>
       </header>
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <div className="page-toolbar">
         <label>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
+import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { num, when } from "../format";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -73,6 +74,7 @@ function isInternal(ip: string): boolean {
 /** IP allow/deny rules and the addresses that have reached the gateway. */
 export function IpAccessPage() {
   const { t } = useI18n();
+  const toast = useToast();
   const rules = useAsync(() => api<IpRuleRow[]>("/admin/ip-rules"), [], "admin:ip-rules");
   const observed = useAsync(
     () => api<IpObservationRow[]>("/admin/ip-observations?limit=200"),
@@ -85,8 +87,7 @@ export function IpAccessPage() {
   const form = useForm({ scope: "all", action: "deny" });
   const [open, setOpen] = useState(false);
   const [publicOnly, setPublicOnly] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<IpRuleRow | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<IpRuleRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<unknown>(null);
 
@@ -123,7 +124,7 @@ export function IpAccessPage() {
         note: form.values.note?.trim() || null,
         expires_at: form.values.expires_at?.trim() || null,
       });
-      setNote(
+      toast.success(
         `${saved.action === "deny" ? "Blocked" : "Allowed"} ${saved.cidr} for ${
           saved.scope === "all" ? "the console and API" : saved.scope === "admin" ? "the console" : "the API"
         }.`,
@@ -141,10 +142,10 @@ export function IpAccessPage() {
   async function toggle(row: IpRuleRow) {
     try {
       await send("PATCH", `/admin/ip-rules/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.cidr} ${row.enabled ? t("disabled") : t("enabled")}.`);
+      toast.success(`${row.cidr} ${row.enabled ? t("disabled") : t("enabled")}.`);
       await rules.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Failed");
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -153,7 +154,7 @@ export function IpAccessPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/ip-rules/${row.id}`);
-      setNote(t("{cidr} deleted.", { cidr: row.cidr }));
+      toast.success(t("{cidr} deleted.", { cidr: row.cidr }));
       setPendingDelete(null);
       await rules.reload();
       await observed.reload();
@@ -192,7 +193,7 @@ export function IpAccessPage() {
       {!canWrite ? (
         <p className="note" role="note">This token is read-only. Adding, enabling and deleting rules are disabled.</p>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      
 
       <Panel
         title={t("Rules")}
