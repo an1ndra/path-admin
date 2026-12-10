@@ -35,6 +35,7 @@ export const NAV: { label: string; items: NavItem[] }[] = [
       { to: "/users", label: "Users" },
       { to: "/configuration", label: "Configuration" },
       { to: "/access", label: "Access" },
+      { to: "/trash", label: "Trash" },
       { to: "/settings", label: "Settings" },
     ],
   },

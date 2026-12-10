@@ -493,6 +493,8 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 .config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 button.primary.small { padding: 4px 10px; font-size: 12px; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
+.config-runs { display: flex; flex-direction: column; gap: 8px; }
+.config-run-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
 .config-facts { margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 24px; }
 .config-facts > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

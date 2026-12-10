@@ -16,6 +16,7 @@ import { McpConfigurationPage } from "./pages/McpConfigurationPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { AccessPage } from "./pages/AccessPage";
+import { DeletedPage } from "./pages/DeletedPage";
 import { UsagePage } from "./pages/UsagePage";
 import { AuditPage } from "./pages/AuditPage";
 import { IpAccessPage } from "./pages/IpAccessPage";
@@ -113,6 +114,7 @@ const routes = [
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/configuration", component: ConfigurationPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/access", component: AccessPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/trash", component: DeletedPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginRoute }),
 ];

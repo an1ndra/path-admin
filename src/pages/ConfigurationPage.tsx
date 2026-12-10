@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { translate, useI18n } from "../i18n";
-import { api, send } from "../api";
+import { api, download, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
 import { Badge, Panel, SkeletonFacts, Updating } from "../components/ui";
@@ -37,6 +37,129 @@ const MAIL_SPEC: FieldSpec[] = [
   { name: "from", label: "From address", type: "email" },
   { name: "to", label: "Recipients" },
 ];
+
+interface BackupDbView {
+  configured: boolean;
+  enabled: boolean;
+  host?: string | null;
+  port?: number | null;
+  database?: string | null;
+  username?: string | null;
+  has_password: boolean;
+}
+
+interface S3BackupView {
+  configured: boolean;
+  enabled: boolean;
+  endpoint?: string | null;
+  region?: string | null;
+  bucket?: string | null;
+  prefix?: string | null;
+  has_access_key: boolean;
+  has_secret_key: boolean;
+  schedule_cron?: string | null;
+  retention_days?: number | null;
+}
+
+interface BackupRunView {
+  id: number;
+  started_at: string;
+  status: string;
+  object_key?: string | null;
+  size_bytes?: number | null;
+  table_count?: number | null;
+  row_count?: number | null;
+  error?: string | null;
+}
+
+const BACKUP_DB_FIELDS = ["host", "port", "database", "username", "password"];
+const S3_FIELDS = ["endpoint", "region", "bucket", "prefix", "access_key", "secret_key", "schedule_cron", "retention_days"];
+
+/** Backup-database fields, with any stored value named in its hint (password stays write-only). */
+function backupDbFields(current: BackupDbView | null | undefined): FieldSpec[] {
+  return [
+    {
+      name: "host", label: "Host", wide: true, required: !current?.host,
+      placeholder: "db.internal",
+      hint: current?.host ? `stored: ${current.host}` : "not set yet",
+    },
+    {
+      name: "port", label: "Port", type: "number", inputMode: "numeric",
+      placeholder: "5432",
+      hint: current?.port ? `stored: ${current.port}` : "blank uses 5432",
+    },
+    {
+      name: "database", label: "Database", required: !current?.database,
+      placeholder: "path_backup",
+      hint: current?.database ? `stored: ${current.database}` : "database on that server to hold snapshots",
+    },
+    {
+      name: "username", label: "Username",
+      placeholder: "backup",
+      hint: current?.username ? `stored: ${current.username}` : "optional",
+    },
+    {
+      name: "password", label: "Password", type: "password", autoComplete: "new-password",
+      placeholder: current?.has_password ? "stored — leave blank to keep" : "not set",
+      hint: "blank keeps it; - clears it",
+    },
+    {
+      name: "enabled", label: "Use backup database for snapshots", type: "checkbox",
+      hint: "Off keeps snapshots in this database instead.",
+    },
+  ];
+}
+
+function s3Fields(current: S3BackupView | null | undefined): FieldSpec[] {
+  return [
+    {
+      name: "endpoint", label: "Endpoint", wide: true, required: !current?.endpoint,
+      placeholder: "https://<account>.r2.cloudflarestorage.com",
+      hint: current?.endpoint ? `stored: ${current.endpoint}` : "S3-compatible endpoint (R2, AWS, MinIO…)",
+    },
+    {
+      name: "region", label: "Region",
+      placeholder: "auto",
+      hint: current?.region ? `stored: ${current.region}` : "blank uses auto (R2 default)",
+    },
+    {
+      name: "bucket", label: "Bucket", required: !current?.bucket,
+      placeholder: "path-backups",
+      hint: current?.bucket ? `stored: ${current.bucket}` : "bucket backups are written to",
+    },
+    {
+      name: "prefix", label: "Prefix",
+      placeholder: "path-backups",
+      hint: current?.prefix ? `stored: ${current.prefix}` : "folder inside the bucket",
+    },
+    {
+      name: "access_key", label: "Access key", type: "password", autoComplete: "off",
+      placeholder: current?.has_access_key ? "stored — leave blank to keep" : "not set",
+      hint: "blank keeps it; - clears it",
+    },
+    {
+      name: "secret_key", label: "Secret key", type: "password", autoComplete: "new-password",
+      placeholder: current?.has_secret_key ? "stored — leave blank to keep" : "not set",
+      hint: "blank keeps it; - clears it",
+    },
+    {
+      name: "schedule_cron", label: "Schedule (cron)",
+      placeholder: "0 0 3 * * *",
+      hint: current?.schedule_cron
+        ? `stored: ${current.schedule_cron}`
+        : "second minute hour day month weekday — blank means manual runs only",
+    },
+    {
+      name: "retention_days", label: "Retention (days)", type: "number", inputMode: "numeric",
+      placeholder: "30",
+      hint: current?.retention_days ? `stored: ${current.retention_days}` : "blank keeps every backup",
+    },
+    {
+      name: "enabled", label: "Scheduled backups on", type: "checkbox",
+      hint: "Off stops the schedule; manual runs still work.",
+    },
+  ];
+}
 
 /** What the form shows: same field names, with the stored value in each hint. */
 function mailSections(current: MailSettings | null | undefined): {
@@ -106,14 +229,24 @@ export function ConfigurationPage() {
   const prompt = useAsync(
     () => api<SystemPromptSettings>("/admin/system-prompt"), [], "admin:system-prompt",
   );
+  const backupDb = useAsync(() => api<BackupDbView>("/admin/backup-db"), [], "admin:backup-db");
+  const backupS3 = useAsync(() => api<S3BackupView>("/admin/backup/settings"), [], "admin:backup-s3");
+  const backupRuns = useAsync(() => api<BackupRunView[]>("/admin/backup/runs?limit=5"), [], "admin:backup-runs");
   const form = useForm({});
   const promptForm = useForm({});
+  const backupForm = useForm({});
+  const s3Form = useForm({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [digestBusy, setDigestBusy] = useState(false);
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [backupDbOpen, setBackupDbOpen] = useState(false);
+  const [s3Open, setS3Open] = useState(false);
+  const [s3Busy, setS3Busy] = useState(false);
+  const [backupTestMsg, setBackupTestMsg] = useState<string | null>(null);
+  const [s3TestMsg, setS3TestMsg] = useState<string | null>(null);
   const promptFile = useRef<HTMLInputElement>(null);
 
   const currentMail = mail.data;
@@ -175,6 +308,109 @@ export function ConfigurationPage() {
       await send("PUT", "/admin/mail-settings", { enabled: false });
       setNote("Email alerting disabled. The configuration is kept.");
       await mail.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  function draftPayload(
+    f: ReturnType<typeof useForm>, names: string[], numeric: string[],
+  ): Record<string, unknown> {
+    const payload: Record<string, unknown> = {};
+    for (const name of names) {
+      const raw = f.values[name];
+      if (raw === undefined || raw === "") continue;
+      payload[name] = numeric.includes(name) ? Number(raw) : raw;
+    }
+    if (f.values.enabled === "true") payload.enabled = true;
+    else if (f.values.enabled === "false") payload.enabled = false;
+    return payload;
+  }
+
+  async function saveBackupDb(): Promise<boolean> {
+    backupForm.setBusy(true);
+    backupForm.setError(null);
+    setNote(null);
+    try {
+      const saved = await send<BackupDbView>("PUT", "/admin/backup-db",
+        draftPayload(backupForm, BACKUP_DB_FIELDS, ["port"]));
+      backupForm.reset({});
+      setNote(saved.configured && saved.enabled
+        ? `Saved. Deleted-record snapshots go to ${saved.host}:${saved.port ?? 5432}/${saved.database}.`
+        : "Saved. Snapshots stay in this database.");
+      await backupDb.reload();
+      setBackupDbOpen(false);
+      return true;
+    } catch (e) {
+      backupForm.setError(e);
+      return false;
+    } finally {
+      backupForm.setBusy(false);
+    }
+  }
+
+  async function testBackupDb() {
+    setBackupTestMsg(null);
+    try {
+      const r = await send<{ latency_ms: number; message: string }>("POST", "/admin/backup-db/test",
+        draftPayload(backupForm, BACKUP_DB_FIELDS, ["port"]));
+      setBackupTestMsg(`Connected in ${r.latency_ms}ms. ${r.message}`);
+    } catch (e) {
+      setBackupTestMsg(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  async function saveS3(): Promise<boolean> {
+    s3Form.setBusy(true);
+    s3Form.setError(null);
+    setNote(null);
+    try {
+      const saved = await send<S3BackupView>("PUT", "/admin/backup/settings",
+        draftPayload(s3Form, S3_FIELDS, ["retention_days"]));
+      s3Form.reset({});
+      setNote(saved.configured
+        ? `Saved. Backups go to the “${saved.bucket}” bucket.`
+        : "Saved. No bucket configured yet.");
+      await backupS3.reload();
+      setS3Open(false);
+      return true;
+    } catch (e) {
+      s3Form.setError(e);
+      return false;
+    } finally {
+      s3Form.setBusy(false);
+    }
+  }
+
+  async function testS3() {
+    setS3TestMsg(null);
+    try {
+      const r = await send<{ latency_ms: number; message: string }>("POST", "/admin/backup/settings/test",
+        draftPayload(s3Form, S3_FIELDS, ["retention_days"]));
+      setS3TestMsg(`Connected in ${r.latency_ms}ms. ${r.message}`);
+    } catch (e) {
+      setS3TestMsg(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  async function runS3Now() {
+    setS3Busy(true);
+    setNote(null);
+    try {
+      const run = await send<BackupRunView>("POST", "/admin/backup/run");
+      setNote(`Backup complete: ${run.object_key} (${run.size_bytes} bytes, ${run.row_count} rows).`);
+      await backupRuns.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setS3Busy(false);
+    }
+  }
+
+  async function downloadRun(run: BackupRunView) {
+    try {
+      await download(`/admin/backup/runs/${run.id}/download`,
+        run.object_key?.split("/").pop() ?? "path-backup.zip");
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
     }
@@ -632,6 +868,198 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
+        title={t("Backup database")}
+        hint={t("recycle-bin snapshots")}
+        actions={
+          <>
+            {backupDb.loading && backupDb.data ? <Updating label={t("Refreshing…")} /> : null}
+            {backupDb.data ? (
+              <>
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                  onClick={() => {
+                    setNote(null);
+                    void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
+                      .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
+                      .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
+                  }}
+                >
+                  {t("Test connection")}
+                </button>
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    setBackupTestMsg(null);
+                    backupForm.reset({});
+                    setBackupDbOpen(true);
+                  }}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  {backupDb.data.configured ? t("Edit backup DB") : t("Configure backup DB")}
+                </button>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        {backupDb.loading && !backupDb.data ? (
+          <SkeletonFacts rows={3} />
+        ) : backupDb.error ? (
+          <ErrorNote error={backupDb.error} />
+        ) : (
+          <div className="config-body">
+            <p className="config-lede">
+              {t(
+                "Deleted and revoked records are snapshotted before removal, so they can be restored from Trash. Point snapshots at a spare database to keep them off this one; the password is encrypted at rest and never shown.",
+              )}
+            </p>
+            <p className="config-status muted">
+              {backupDb.data?.configured && backupDb.data.enabled ? (
+                <>
+                  <Badge tone="good">on</Badge>
+                  <span>
+                    {backupDb.data.host}:{backupDb.data.port ?? 5432}/{backupDb.data.database} · password{" "}
+                    {backupDb.data.has_password ? "stored" : "not set"}
+                  </span>
+                </>
+              ) : backupDb.data?.configured ? (
+                <>
+                  <Badge tone="neutral">off</Badge>
+                  <span>{t("configured but off — snapshots stay in this database")}</span>
+                </>
+              ) : (
+                <>
+                  <Badge tone="neutral">off</Badge>
+                  <span>{t("snapshots are kept in this database")}</span>
+                </>
+              )}
+            </p>
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        title={t("Off-site backup")}
+        hint={backupS3.data?.configured ? backupS3.data.bucket ?? undefined : t("S3 / R2 bucket")}
+        actions={
+          <>
+            {backupS3.loading && backupS3.data ? <Updating label={t("Refreshing…")} /> : null}
+            {backupS3.data ? (
+              <>
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={s3Busy || !canWrite}
+                  title={readOnlyHint}
+                  onClick={() => void runS3Now()}
+                >
+                  {s3Busy ? "Working…" : t("Run backup now")}
+                </button>
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    setS3TestMsg(null);
+                    s3Form.reset({});
+                    setS3Open(true);
+                  }}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  {backupS3.data.configured ? t("Edit bucket") : t("Configure bucket")}
+                </button>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        {backupS3.loading && !backupS3.data ? (
+          <SkeletonFacts rows={3} />
+        ) : backupS3.error ? (
+          <ErrorNote error={backupS3.error} />
+        ) : (
+          <>
+            <div className="config-body">
+              <p className="config-lede">
+                {t(
+                  "Scheduled snapshots of the whole database — except prompt logs and the response cache — uploaded to an S3-compatible bucket such as Cloudflare R2. A download unzips to a SQL dump you can restore with psql.",
+                )}
+              </p>
+              <p className="config-status muted">
+                {backupS3.data?.configured && backupS3.data.enabled ? (
+                  <>
+                    <Badge tone="good">on</Badge>
+                    <span>
+                      {backupS3.data.bucket} ·{" "}
+                      {backupS3.data.schedule_cron
+                        ? t("cron {cron}", { cron: backupS3.data.schedule_cron })
+                        : t("manual runs only")}
+                      {backupS3.data.retention_days
+                        ? ` · ${t("keeps {days} days", { days: backupS3.data.retention_days })}`
+                        : ""}
+                    </span>
+                  </>
+                ) : backupS3.data?.configured ? (
+                  <>
+                    <Badge tone="neutral">off</Badge>
+                    <span>{t("configured but off — no scheduled backups")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="neutral">off</Badge>
+                    <span>{t("no bucket configured — backups stay on this server only")}</span>
+                  </>
+                )}
+              </p>
+            </div>
+            <div className="config-subsection">
+              <div className="config-sub-head">
+                <h3 className="page-section-title">{t("Recent runs")}</h3>
+              </div>
+              {backupRuns.loading && !backupRuns.data ? (
+                <SkeletonFacts rows={2} />
+              ) : backupRuns.error ? (
+                <ErrorNote error={backupRuns.error} />
+              ) : (backupRuns.data ?? []).length === 0 ? (
+                <p className="config-lede">{t("No runs yet.")}</p>
+              ) : (
+                <div className="config-runs">
+                  {(backupRuns.data ?? []).map((run) => (
+                    <div className="config-run-row" key={run.id}>
+                      <span className="muted">{when(run.started_at)}</span>
+                      <Badge tone={run.status === "success" ? "good" : run.status === "failed" ? "bad" : "info"}>
+                        {run.status}
+                      </Badge>
+                      <span className="muted">
+                        {run.size_bytes ? `${run.size_bytes.toLocaleString()} bytes` : "—"}
+                      </span>
+                      {run.status === "failed" && run.error ? (
+                        <span className="muted" title={run.error}>{run.error}</span>
+                      ) : null}
+                      {run.object_key ? (
+                        <button
+                          type="button"
+                          className="ghost small"
+                          onClick={() => void downloadRun(run)}
+                        >
+                          {t("Download")}
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </Panel>
+
+      <Panel
         className="config-wide"
         title={t("Gateway")}
         hint={t("read-only — set by environment")}
@@ -826,6 +1254,109 @@ export function ConfigurationPage() {
             note="selected by the caller's Accept-Language"
           >
             <Fields spec={translationFields} form={promptForm} />
+          </DialogSection>
+        </Dialog>
+      ) : null}
+
+      {backupDbOpen ? (
+        <Dialog
+          title={backupDb.data?.configured ? t("Backup database") : t("Configure backup database")}
+          lede="Deleted-record snapshots are stored in this database instead of the primary one, so Trash restores survive even if this database is rebuilt. Blank fields keep the stored value; the password is write-only, and a single '-' clears it."
+          onClose={() => setBackupDbOpen(false)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveBackupDb();
+          }}
+          summary={
+            <>
+              <span className={`dlg-flag${(backupForm.values.host?.trim() || backupDb.data?.host) ? "" : " quiet"}`}>
+                {backupForm.values.enabled === "false" ? "off" : "on"}
+              </span>
+              {`${backupForm.values.host?.trim() || backupDb.data?.host || "host"}:${backupForm.values.port?.trim() || backupDb.data?.port || 5432}/${backupForm.values.database?.trim() || backupDb.data?.database || "database"}`}
+            </>
+          }
+          summaryDim={!((backupForm.values.host?.trim() || backupDb.data?.host) && (backupForm.values.database?.trim() || backupDb.data?.database))}
+          error={backupForm.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setBackupDbOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="dlg-secondary" onClick={() => void testBackupDb()}>
+                {t("Test connection")}
+              </button>
+              <button type="submit" className="dlg-primary" disabled={backupForm.busy}>
+                {backupForm.busy ? "Saving…" : t("Save")}
+              </button>
+            </>
+          }
+        >
+          <DialogSection
+            label={t("Connection")}
+            note={backupDb.data?.configured ? "saved values shown in hints" : "not configured yet"}
+          >
+            <Fields spec={backupDbFields(backupDb.data)} form={backupForm} />
+            {backupTestMsg ? <p className="dlg-inline-note">{backupTestMsg}</p> : null}
+            <p className="dlg-inline-note">
+              {t(
+                "If this database is unreachable when a delete happens, the snapshot falls back to this database so the delete stays recoverable.",
+              )}
+            </p>
+          </DialogSection>
+        </Dialog>
+      ) : null}
+
+      {s3Open ? (
+        <Dialog
+          title={backupS3.data?.configured ? t("Off-site backup") : t("Configure off-site backup")}
+          lede="Scheduled snapshots of the whole database (except prompt logs and the response cache) are uploaded to this bucket as zip archives. Credentials are encrypted at rest and never shown; blank fields keep the stored value, and a single '-' clears a key."
+          onClose={() => setS3Open(false)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveS3();
+          }}
+          summary={
+            <>
+              <span className={`dlg-flag${(s3Form.values.bucket?.trim() || backupS3.data?.bucket) ? "" : " quiet"}`}>
+                {s3Form.values.enabled === "false" ? "off" : "on"}
+              </span>
+              {`${s3Form.values.bucket?.trim() || backupS3.data?.bucket || "bucket"}${s3Form.values.schedule_cron?.trim() || backupS3.data?.schedule_cron ? ` · ${s3Form.values.schedule_cron?.trim() || backupS3.data?.schedule_cron}` : ""}`}
+            </>
+          }
+          summaryDim={!((s3Form.values.bucket?.trim() || backupS3.data?.bucket) && (s3Form.values.endpoint?.trim() || backupS3.data?.endpoint))}
+          error={s3Form.error}
+          actions={
+            <>
+              <button type="button" className="dlg-secondary" onClick={() => setS3Open(false)}>
+                Cancel
+              </button>
+              <button type="button" className="dlg-secondary" onClick={() => void testS3()}>
+                {t("Test connection")}
+              </button>
+              <button type="submit" className="dlg-primary" disabled={s3Form.busy}>
+                {s3Form.busy ? "Saving…" : t("Save")}
+              </button>
+            </>
+          }
+        >
+          <DialogSection label={t("Bucket")} note={backupS3.data?.configured ? "saved values shown in hints" : "not configured yet"}>
+            <Fields
+              spec={s3Fields(backupS3.data).filter((f) => ["endpoint", "region", "bucket", "prefix"].includes(f.name))}
+              form={s3Form}
+            />
+          </DialogSection>
+          <DialogSection label={t("Credentials")} note="encrypted at rest, never shown">
+            <Fields
+              spec={s3Fields(backupS3.data).filter((f) => ["access_key", "secret_key"].includes(f.name))}
+              form={s3Form}
+            />
+          </DialogSection>
+          <DialogSection label={t("Schedule")} note="Spring cron: second minute hour day month weekday">
+            <Fields
+              spec={s3Fields(backupS3.data).filter((f) => ["schedule_cron", "retention_days", "enabled"].includes(f.name))}
+              form={s3Form}
+            />
+            {s3TestMsg ? <p className="dlg-inline-note">{s3TestMsg}</p> : null}
           </DialogSection>
         </Dialog>
       ) : null}
