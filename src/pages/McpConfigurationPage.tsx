@@ -1,0 +1,451 @@
+import { useState } from "react";
+import { api, gatewayOrigin, send } from "../api";
+import { useAsync } from "../useAsync";
+import { capabilities } from "../capabilities";
+import { Badge, Empty, Panel, SkeletonTable } from "../components/ui";
+import { ErrorNote } from "../components/ErrorNote";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Dialog, DialogSection } from "../components/Dialog";
+import { CatalogueDialog } from "./McpPage";
+import type { McpCatalogueEntry, McpServerRow } from "../types";
+
+/**
+ * MCP configuration: the settings of servers already installed (endpoint, auth, allowlist,
+ * timeouts), the database catalogue templates they were installed from, and how a client
+ * connects. Day-to-day server listing lives on the MCP servers page.
+ */
+export function McpConfigurationPage() {
+  const servers = useAsync(() => api<McpServerRow[]>("/admin/mcp/servers"), [], "admin:mcp:servers");
+  const catalogue = useAsync(
+    () => api<McpCatalogueEntry[]>("/admin/mcp/catalogue"),
+    [],
+    "admin:mcp:catalogue",
+  );
+  const caps = useAsync(capabilities, [], "admin:capabilities");
+  const canWrite = caps.data?.can_write !== false;
+  const readOnlyHint = canWrite ? undefined : "This token is read-only";
+
+  const [editing, setEditing] = useState<McpServerRow | null>(null);
+  const [catalogueEdit, setCatalogueEdit] = useState<McpCatalogueEntry | "new" | null>(null);
+  const [catalogueDelete, setCatalogueDelete] = useState<McpCatalogueEntry | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function reload() {
+    servers.reload();
+    catalogue.reload();
+  }
+
+  async function removeCatalogue(entry: McpCatalogueEntry) {
+    setBusy(true);
+    setError(null);
+    try {
+      await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
+      setNote(`Removed catalogue entry ${entry.slug}.`);
+      setCatalogueDelete(null);
+      await reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const endpoint = `${gatewayOrigin.replace(/\/$/, "")}/mcp`;
+
+  return (
+    <>
+      <div className="page-head page-head-titled">
+        <div className="page-head-titles">
+          <h1>MCP configuration</h1>
+          <p className="page-sub">
+            Settings for connected MCP servers and the catalogue they are installed from. The
+            day-to-day list lives under MCP servers; usage charts under Analytics.
+          </p>
+        </div>
+      </div>
+
+      {!canWrite ? (
+        <p className="note" role="note">
+          This token is read-only. Editing servers and catalogue entries is disabled.
+        </p>
+      ) : null}
+      {note ? <p className="note">{note}</p> : null}
+
+      <Panel title="Installed servers" hint="endpoint, auth and limits">
+        {servers.loading && !servers.data ? (
+          <SkeletonTable rows={3} columns={5} />
+        ) : servers.error ? (
+          <ErrorNote error={servers.error} />
+        ) : (servers.data ?? []).length === 0 ? (
+          <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Server</th>
+                <th>Endpoint</th>
+                <th>Auth</th>
+                <th>Tools</th>
+                <th>State</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {(servers.data ?? []).map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    {row.name}
+                    <div className="muted mono">{row.slug}</div>
+                  </td>
+                  <td className="muted mono" title={row.url}>
+                    {hostOf(row.url)}
+                  </td>
+                  <td className="muted">
+                    {row.auth_type}
+                    {row.auth_header ? ` · ${row.auth_header}` : ""}
+                    <div className="muted mono">{row.credential_hint ?? "no token"}</div>
+                  </td>
+                  <td className="muted mono">{row.tool_allowlist || "all"}</td>
+                  <td>
+                    <Badge tone={row.enabled ? "good" : "warn"}>
+                      {row.enabled ? "enabled" : "disabled"}
+                    </Badge>
+                  </td>
+                  <td className="actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => setEditing(row)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      <Panel
+        title="Catalogue templates"
+        hint="stored in the database"
+        actions={
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => setCatalogueEdit("new")}
+            disabled={!canWrite}
+            title={readOnlyHint}
+          >
+            Add entry
+          </button>
+        }
+      >
+        {catalogue.loading && !catalogue.data ? (
+          <SkeletonTable rows={4} columns={4} />
+        ) : catalogue.error ? (
+          <ErrorNote error={catalogue.error} />
+        ) : (catalogue.data ?? []).length === 0 ? (
+          <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Endpoint</th>
+                <th>Auth</th>
+                <th>Installed</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {(catalogue.data ?? []).map((entry) => (
+                <tr key={entry.slug}>
+                  <td>
+                    {entry.name}
+                    <div className="muted mono">{entry.slug}</div>
+                  </td>
+                  <td className="muted mono" title={entry.url}>
+                    {hostOf(entry.url)}
+                  </td>
+                  <td className="muted">
+                    {entry.auth_type}
+                    {entry.auth_header ? ` · ${entry.auth_header}` : ""}
+                  </td>
+                  <td>
+                    {entry.installed ? (
+                      <Badge tone="good">installed</Badge>
+                    ) : (
+                      <Badge tone="warn">not installed</Badge>
+                    )}
+                  </td>
+                  <td className="actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => setCatalogueEdit(entry)}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => {
+                        setError(null);
+                        setCatalogueDelete(entry);
+                      }}
+                      disabled={!canWrite}
+                      title={readOnlyHint}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+
+      <Panel title="Client setup" hint="one endpoint for every client">
+        <div style={{ padding: "12px 16px", display: "grid", gap: 10 }}>
+          <p className="muted" style={{ margin: 0 }}>
+            Clients authenticate with their own <span className="mono">sk-gw-…</span> key; the
+            vendor credential never leaves the gateway. Restrict a key with{" "}
+            <span className="mono">allowed_mcp_servers</span> and{" "}
+            <span className="mono">allowed_mcp_tools</span> on the client key.
+          </p>
+          <pre className="mono" style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12 }}>
+            {`claude mcp add --transport http path ${endpoint} \\
+  --header "Authorization: Bearer sk-gw-..."`}
+          </pre>
+          <pre className="mono" style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12 }}>
+            {JSON.stringify(
+              {
+                mcp: {
+                  path: {
+                    type: "remote",
+                    url: endpoint,
+                    headers: { Authorization: "Bearer sk-gw-..." },
+                  },
+                },
+              },
+              null,
+              2,
+            )}
+          </pre>
+          <p className="muted" style={{ margin: 0 }}>
+            On <span className="mono">/mcp</span> tools arrive namespaced as{" "}
+            <span className="mono">slug__tool</span>; on <span className="mono">/mcp/{"{slug}"}</span>{" "}
+            a single server keeps its own tool names.
+          </p>
+        </div>
+      </Panel>
+
+      {editing ? (
+        <EditServerDialog
+          server={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            setNote(`Updated ${editing.slug}.`);
+            await reload();
+          }}
+        />
+      ) : null}
+
+      {catalogueEdit ? (
+        <CatalogueDialog
+          entry={catalogueEdit === "new" ? null : catalogueEdit}
+          onClose={() => setCatalogueEdit(null)}
+          onSaved={async () => {
+            const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
+            setCatalogueEdit(null);
+            setNote(`Saved catalogue entry ${slug}.`);
+            await reload();
+          }}
+        />
+      ) : null}
+
+      {catalogueDelete ? (
+        <ConfirmDialog
+          title={`Delete catalogue entry “${catalogueDelete.slug}”?`}
+          lede="Installed servers keep the endpoint they were installed with; only the template goes."
+          confirmLabel="Delete entry"
+          requireText={catalogueDelete.slug}
+          busy={busy}
+          error={error}
+          summary={`${catalogueDelete.slug} will no longer be offered for install.`}
+          onConfirm={() => void removeCatalogue(catalogueDelete)}
+          onClose={() => {
+            if (!busy) setCatalogueDelete(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+function EditServerDialog({
+  server,
+  onClose,
+  onSaved,
+}: {
+  server: McpServerRow;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const [name, setName] = useState(server.name);
+  const [url, setUrl] = useState(server.url);
+  const [transport, setTransport] = useState(server.transport);
+  const [authType, setAuthType] = useState(server.auth_type);
+  const [authHeader, setAuthHeader] = useState(server.auth_header ?? "");
+  const [allowlist, setAllowlist] = useState(server.tool_allowlist ?? "");
+  const [maxBytes, setMaxBytes] = useState(server.max_response_bytes ? String(server.max_response_bytes) : "");
+  const [timeoutMs, setTimeoutMs] = useState(server.timeout_ms ? String(server.timeout_ms) : "");
+  const [enabled, setEnabled] = useState(server.enabled);
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const ready = Boolean(name.trim() && url.trim());
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        name: name.trim(),
+        url: url.trim(),
+        transport,
+        auth_type: authType,
+        auth_header: authHeader.trim() || "",
+        tool_allowlist: allowlist.trim() || "",
+        max_response_bytes: maxBytes.trim() ? Number(maxBytes) : null,
+        timeout_ms: timeoutMs.trim() ? Number(timeoutMs) : null,
+        enabled,
+      };
+      if (token.trim()) {
+        payload.token = token.trim();
+      }
+      await send("PATCH", `/admin/mcp/servers/${server.id}`, payload);
+      await onSaved();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder: string,
+    hint?: string,
+  ) => (
+    <div className="dlg-field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className="dlg-input"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => set(e.target.value)}
+        spellCheck={false}
+      />
+      {hint ? <small>{hint}</small> : null}
+    </div>
+  );
+
+  return (
+    <Dialog
+      title={`Edit ${server.slug}`}
+      lede="Changes apply to the next call. The stored credential is write-only; leave the token blank to keep it."
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+      summary={ready ? `${server.slug} → ${url.trim()}` : "A name and URL are required."}
+      summaryDim={!ready}
+      error={error}
+      actions={
+        <>
+          <button type="button" className="dlg-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="dlg-primary" disabled={busy || !ready}>
+            {busy ? "Saving…" : "Save changes"}
+          </button>
+        </>
+      }
+    >
+      <DialogSection label="Endpoint" note="required">
+        <div className="dlg-grid three">
+          {field("srv-name", "Name", name, setName, "GitHub")}
+          {field("srv-url", "URL", url, setUrl, "https://…", "https, or http on loopback")}
+          <div className="dlg-field">
+            <label htmlFor="srv-transport">Transport</label>
+            <select
+              id="srv-transport"
+              className="dlg-input"
+              value={transport}
+              onChange={(e) => setTransport(e.target.value)}
+            >
+              <option value="streamable_http">streamable_http</option>
+              <option value="sse">sse — legacy, refused by the gateway</option>
+            </select>
+          </div>
+        </div>
+      </DialogSection>
+      <DialogSection label="Auth and limits" note="write-only credential">
+        <div className="dlg-grid three">
+          <div className="dlg-field">
+            <label htmlFor="srv-auth">Auth</label>
+            <select
+              id="srv-auth"
+              className="dlg-input"
+              value={authType}
+              onChange={(e) => setAuthType(e.target.value)}
+            >
+              <option value="bearer">bearer — Authorization header</option>
+              <option value="header">header — custom header</option>
+              <option value="none">none — open server</option>
+            </select>
+          </div>
+          {field("srv-header", "Header", authHeader, setAuthHeader, "X-API-Key")}
+          {field("srv-token", "New token", token, setToken, server.credential_hint ?? "paste to replace", "blank keeps the stored secret")}
+          {field("srv-allowlist", "Tool allowlist", allowlist, setAllowlist, "list_*", "blank exposes every tool")}
+          {field("srv-maxbytes", "Max response", maxBytes, setMaxBytes, "4194304", "bytes per call")}
+          {field("srv-timeout", "Timeout", timeoutMs, setTimeoutMs, "20000", "milliseconds per call")}
+        </div>
+        <div className="dlg-grid">
+          <label className="dlg-tile">
+            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+            <span>
+              <strong>Enabled</strong>
+              <small>disabled servers are hidden from every client</small>
+            </span>
+          </label>
+        </div>
+      </DialogSection>
+    </Dialog>
+  );
+}

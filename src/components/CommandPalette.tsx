@@ -16,14 +16,24 @@ interface Entry {
 }
 
 const PAGE_ENTRIES: Entry[] = NAV.flatMap((group) =>
-  group.items.map((item) => ({
-    id: `page:${item.to}`,
-    group: "Pages",
-    label: item.label,
-    hint: group.label,
-    href: item.to,
-    keywords: group.label,
-  })),
+  group.items.flatMap((item) => [
+    {
+      id: `page:${item.to}`,
+      group: "Pages",
+      label: item.label,
+      hint: group.label,
+      href: item.to,
+      keywords: group.label,
+    },
+    ...(item.children ?? []).map((child) => ({
+      id: `page:${child.to}`,
+      group: "Pages",
+      label: `${item.label} — ${child.label}`,
+      hint: group.label,
+      href: child.to,
+      keywords: `${group.label} ${item.label} ${child.label}`,
+    })),
+  ]),
 );
 
 /**

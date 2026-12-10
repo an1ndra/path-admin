@@ -147,15 +147,33 @@ export function Layout() {
               <p className="shell-nav-label">{t(group.label)}</p>
               {group.items.map((item) => {
                 const active = path === item.to;
+                const sectionActive = path === item.to || path.startsWith(item.to + "/");
                 return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={active ? "nav shell-nav-link active" : "nav shell-nav-link"}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {t(item.label)}
-                  </Link>
+                  <div key={item.to}>
+                    <Link
+                      to={item.to}
+                      className={active ? "nav shell-nav-link active" : "nav shell-nav-link"}
+                      aria-current={active ? "page" : undefined}
+                    >
+                      {t(item.label)}
+                    </Link>
+                    {item.children && sectionActive
+                      ? item.children.map((child) => (
+                          <Link
+                            key={child.to}
+                            to={child.to}
+                            className={
+                              path === child.to
+                                ? "nav shell-nav-link shell-nav-sublink active"
+                                : "nav shell-nav-link shell-nav-sublink"
+                            }
+                            aria-current={path === child.to ? "page" : undefined}
+                          >
+                            {t(child.label)}
+                          </Link>
+                        ))
+                      : null}
+                  </div>
                 );
               })}
             </div>
@@ -267,15 +285,33 @@ export function Layout() {
               <p className="shell-nav-label">{t(group.label)}</p>
               {group.items.map((item) => {
                 const active = path === item.to;
+                const sectionActive = path === item.to || path.startsWith(item.to + "/");
                 return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={active ? "shell-mobile-link active" : "shell-mobile-link"}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {t(item.label)}
-                  </Link>
+                  <div key={item.to}>
+                    <Link
+                      to={item.to}
+                      className={active ? "shell-mobile-link active" : "shell-mobile-link"}
+                      aria-current={active ? "page" : undefined}
+                    >
+                      {t(item.label)}
+                    </Link>
+                    {item.children && sectionActive
+                      ? item.children.map((child) => (
+                          <Link
+                            key={child.to}
+                            to={child.to}
+                            className={
+                              path === child.to
+                                ? "shell-mobile-link shell-nav-sublink active"
+                                : "shell-mobile-link shell-nav-sublink"
+                            }
+                            aria-current={path === child.to ? "page" : undefined}
+                          >
+                            {t(child.label)}
+                          </Link>
+                        ))
+                      : null}
+                  </div>
                 );
               })}
             </div>

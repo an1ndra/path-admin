@@ -1,5 +1,12 @@
 /** The sidebar structure, shared by the shell and the command palette. */
-export const NAV: { label: string; items: { to: string; label: string }[] }[] = [
+export interface NavItem {
+  to: string;
+  label: string;
+  /** Indented sub-pages shown under this item while one of them is open. */
+  children?: { to: string; label: string }[];
+}
+
+export const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: "Operate",
     items: [
@@ -16,7 +23,14 @@ export const NAV: { label: string; items: { to: string; label: string }[] }[] = 
     label: "Configure",
     items: [
       { to: "/providers", label: "Providers" },
-      { to: "/mcp", label: "MCP servers" },
+      {
+        to: "/mcp",
+        label: "MCP servers",
+        children: [
+          { to: "/mcp/analytics", label: "Analytics" },
+          { to: "/mcp/configuration", label: "Configuration" },
+        ],
+      },
       { to: "/ip-access", label: "IP access" },
       { to: "/users", label: "Users" },
       { to: "/configuration", label: "Configuration" },
