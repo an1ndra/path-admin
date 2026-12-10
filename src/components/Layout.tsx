@@ -8,6 +8,19 @@ import { CommandPalette } from "./CommandPalette";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../styles/shell.css";
 
+/**
+ * Indeterminate progress bar pinned to the top of the viewport. Used while the
+ * auth mode is still being detected — before the shell (and its sidebar) exists —
+ * so there is no visible text, only the bar; `label` is for assistive tech.
+ */
+export function TopProgress({ label }: { label: string }) {
+  return (
+    <div className="top-progress" role="progressbar" aria-label={label} aria-busy="true">
+      <span className="top-progress-bar" aria-hidden="true" />
+    </div>
+  );
+}
+
 /** How this tab authenticated: the footer used to say "Admin token" even for a session. */
 function authLabel(mode: string, t: (key: string) => string): string {
   if (mode === "proxy") return t("SSO proxy");
@@ -104,7 +117,7 @@ export function Layout() {
   } else if (mode === "login" || mode === "setup") {
     return <Login />;
   } else {
-    return <p className="empty">{t("Checking how this console is authenticated…")}</p>;
+    return <TopProgress label={t("Checking how this console is authenticated…")} />;
   }
 
   return (
@@ -118,7 +131,7 @@ export function Layout() {
           <span className="dot" aria-hidden="true" />
           <div className="shell-brand-text">
             <span className="shell-brand-name">Path</span>
-            <span className="shell-brand-sub">LLM gateway</span>
+            <span className="shell-brand-sub">{t("LLM gateway")}</span>
           </div>
         </div>
 
@@ -141,7 +154,7 @@ export function Layout() {
           <kbd className="palette-kbd">⌘K</kbd>
         </button>
 
-        <nav className="shell-nav" aria-label="Primary">
+        <nav className="shell-nav" aria-label={t("Primary")}>
           {NAV.map((group) => (
             <div className="shell-nav-group" key={group.label}>
               <p className="shell-nav-label">{t(group.label)}</p>
@@ -279,7 +292,7 @@ export function Layout() {
           </button>
         </div>
 
-        <nav className="shell-mobile-nav" aria-label="Primary">
+        <nav className="shell-mobile-nav" aria-label={t("Primary")}>
           {NAV.map((group) => (
             <div className="shell-mobile-group" key={group.label}>
               <p className="shell-nav-label">{t(group.label)}</p>

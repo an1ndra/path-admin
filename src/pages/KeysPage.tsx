@@ -197,7 +197,7 @@ export function KeysPage() {
     setTopUpError(null);
     try {
       await send("POST", `/admin/keys/${topUp.id}/topup`, { amount_usd: Number(amount) });
-      setNote(`Topped up ${topUp.name} by ${usd(Number(amount))}.`);
+      setNote(t("Topped up {name} by {amount}.", { name: topUp.name, amount: usd(Number(amount)) }));
       setTopUp(null);
       await keys.reload();
     } catch (e) {
@@ -272,7 +272,7 @@ export function KeysPage() {
       if (!editForm.values.allowed_models?.trim()) payload.allowed_models = "";
       if (!editForm.values.allowed_ips?.trim()) payload.allowed_ips = "";
       await send("PATCH", `/admin/keys/${editing.id}`, payload);
-      setNote(`Updated ${editForm.values.name?.trim() || editing.name}.`);
+      setNote(t("Updated {name}.", { name: editForm.values.name?.trim() || editing.name }));
       await keys.reload();
       setEditing(null);
     } catch (e) {
@@ -400,7 +400,7 @@ export function KeysPage() {
       ) : null}
       <Panel
         title={t("Client keys")}
-        hint={`${rows.length} of ${allRows.length} keys`}
+        hint={t("{count} of {total} keys", { count: rows.length, total: allRows.length })}
         actions={keys.loading && keys.data ? <Updating label={t("Refreshing keys…")} /> : undefined}
       >
         {keys.loading && !keys.data ? (
@@ -410,7 +410,7 @@ export function KeysPage() {
         ) : allRows.length === 0 ? (
           <Empty>{t("No keys yet.")}</Empty>
         ) : rows.length === 0 ? (
-          <Empty title={`No ${filter} keys`}>
+          <Empty title={t("No {filter} keys", { filter })}>
             <button type="button" className="ghost" onClick={() => setFilter("all")}>
               Show all keys
             </button>
@@ -430,11 +430,11 @@ export function KeysPage() {
                 </th>
                 <th>{t("Name")}</th>
                 <th>{t("Masked key")}</th>
-                <th className="right">Credit</th>
+                <th className="right">{t("Credit")}</th>
                 <th className="right">{t("Used")}</th>
                 <th className="right">{t("Daily")}</th>
                 <th className="right">{t("End user/day")}</th>
-                <th className="right">RPM</th>
+                <th className="right">{t("RPM")}</th>
                 <th>{t("Last used")}</th>
                 <th>{t("State")}</th>
                 <th />
@@ -451,7 +451,7 @@ export function KeysPage() {
                       checked={selected.has(k.id)}
                       onChange={() => toggleOne(k.id)}
                       disabled={!k.enabled}
-                      aria-label={`Select ${k.name}`}
+                      aria-label={t("Select {name}", { name: k.name })}
                     />
                   </td>
                   <td>
@@ -463,12 +463,12 @@ export function KeysPage() {
                   <td className="right">{usd(k.credit_limit_usd)}</td>
                   <td className="right">
                     {ratio !== null ? (
-                      <span className="budget" title={`${usd(k.used_usd)} of ${usd(k.credit_limit_usd)} credit used`}>
+                      <span className="budget" title={t("{used} of {cap} credit used", { used: usd(k.used_usd), cap: usd(k.credit_limit_usd) })}>
                         <span className="budget-value">{usd(k.used_usd)}</span>
                         <span
                           className="budget-track"
                           role="img"
-                          aria-label={`${Math.round(ratio * 100)}% of credit cap used`}
+                          aria-label={t("{pct}% of credit cap used", { pct: Math.round(ratio * 100) })}
                         >
                           <span
                             className={`budget-fill${ratio >= 1 ? " is-bad" : ratio >= 0.8 ? " is-warn" : ""}`}
@@ -512,7 +512,7 @@ export function KeysPage() {
                       className="ghost"
                       onClick={() => duplicate(k)}
                       disabled={!canWrite}
-                      title="Create a new key with the same limits and a fresh secret"
+                      title={t("Create a new key with the same limits and a fresh secret")}
                     >
                       Copy
                     </button>
@@ -576,7 +576,7 @@ export function KeysPage() {
 
       {topUp ? (
         <Dialog
-          title={`Top up ${topUp.name}`}
+          title={t("Top up {name}", { name: topUp.name })}
           lede="Credit is added to the key immediately. Spend history and limits are unchanged."
           onClose={() => setTopUp(null)}
           onSubmit={(event) => {
@@ -627,7 +627,7 @@ export function KeysPage() {
                   {amountError}
                 </small>
               ) : (
-                <small id="topup-amount-hint">added to the key's available credit</small>
+                <small id="topup-amount-hint">{t("added to the key's available credit")}</small>
               )}
             </div>
           </DialogSection>
@@ -636,7 +636,7 @@ export function KeysPage() {
 
       {editing ? (
         <Dialog
-          title={`Edit ${editing.name}`}
+          title={t("Edit {name}", { name: editing.name })}
           lede="Changes apply on the next request. Leave a number blank to keep its current value; the key's secret does not change."
           onClose={() => setEditing(null)}
           onSubmit={(event) => {
@@ -686,8 +686,8 @@ export function KeysPage() {
           error={revokeError}
           summary={
             pendingRevoke === "bulk"
-              ? `${selected.size} key${selected.size === 1 ? "" : "s"} will stop authenticating.`
-              : `${pendingRevoke.name} will stop authenticating.`
+              ? (selected.size === 1 ? t("{count} key will stop authenticating.", { count: selected.size }) : t("{count} keys will stop authenticating.", { count: selected.size }))
+              : t("{name} will stop authenticating.", { name: pendingRevoke.name })
           }
           onConfirm={() => void confirmRevoke()}
           onClose={() => {

@@ -84,7 +84,7 @@ export function McpAnalyticsPage() {
                 ? "data-age"
                 : "data-age is-stale"
             }
-            title={`Last successful load: ${stats.updatedAt ? new Date(stats.updatedAt).toLocaleString() : "never"}`}
+            title={t("Last successful load: {when}", { when: stats.updatedAt ? new Date(stats.updatedAt).toLocaleString() : t("never") })}
             aria-live="polite"
           >
             <span className="dot-live" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function McpAnalyticsPage() {
                   type="button"
                   className={!customActive && windowPreset === id ? "on" : ""}
                   aria-pressed={!customActive && windowPreset === id}
-                  title={`Last ${label}`}
+                  title={t("Last {label}", { label })}
                   onClick={() => {
                     setCustomActive(false);
                     setCustomOpen(false);
@@ -255,7 +255,7 @@ export function McpAnalyticsPage() {
               })}
               series={[
                 {
-                  name: t("Requests"),
+                  name: "Requests",
                   color: "#5ea9ff",
                   values: (stats.data?.series ?? []).map((point) => point.requests),
                   titles: (stats.data?.series ?? []).map(
@@ -263,7 +263,7 @@ export function McpAnalyticsPage() {
                   ),
                 },
                 {
-                  name: t("Errors"),
+                  name: "Errors",
                   color: "#f5a65b",
                   values: (stats.data?.series ?? []).map((point) => point.failures),
                   titles: (stats.data?.series ?? []).map(
@@ -271,13 +271,13 @@ export function McpAnalyticsPage() {
                   ),
                 },
               ]}
-              label={`Requests and errors over time, ${windowPreset}`}
+              label={t("Requests and errors over time, {window}", { window: windowPreset })}
               emptyHint={t("No MCP calls in this window yet.")}
             />
           ) : view === "line" ? (
             <Line
               data={bars}
-              label={`${metric} over time, ${windowPreset}`}
+              label={t("{metric} over time, {window}", { metric: metric === "requests" ? t("Requests") : metric === "failures" ? t("Errors") : t("Latency"), window: windowPreset })}
               emptyHint={t("No MCP calls in this window yet.")}
             />
           ) : (

@@ -153,7 +153,7 @@ export function IpAccessPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/ip-rules/${row.id}`);
-      setNote(`${row.cidr} deleted.`);
+      setNote(t("{cidr} deleted.", { cidr: row.cidr }));
       setPendingDelete(null);
       await rules.reload();
       await observed.reload();
@@ -196,7 +196,7 @@ export function IpAccessPage() {
 
       <Panel
         title={t("Rules")}
-        hint={`${ruleRows.length} rule${ruleRows.length === 1 ? "" : "s"}`}
+        hint={ruleRows.length === 1 ? t("{count} rule", { count: ruleRows.length }) : t("{count} rules", { count: ruleRows.length })}
         actions={rules.loading && rules.data ? <Updating label={t("Refreshing rules…")} /> : undefined}
       >
         {rules.loading && !rules.data ? (
@@ -212,13 +212,13 @@ export function IpAccessPage() {
           <table>
             <thead>
               <tr>
-                <th>CIDR</th>
+                <th>{t("CIDR")}</th>
                 <th>{t("Scope")}</th>
                 <th>{t("Action")}</th>
                 <th>{t("Note")}</th>
                 <th>{t("State")}</th>
                 <th>{t("Expires")}</th>
-                <th>Created by</th>
+                <th>{t("Created by")}</th>
                 <th />
               </tr>
             </thead>
@@ -282,7 +282,7 @@ export function IpAccessPage() {
 
       <Panel
         title={t("Observed addresses")}
-        hint={`${observedRows.length} shown`}
+        hint={t("{count} shown", { count: observedRows.length })}
         actions={observed.loading && observed.data ? <Updating label={t("Refreshing addresses…")} /> : undefined}
       >
         {observed.loading && !observed.data ? (
@@ -290,7 +290,7 @@ export function IpAccessPage() {
         ) : observed.error ? (
           <ErrorNote error={observed.error} />
         ) : observedRows.length === 0 ? (
-          <Empty title="No public addresses">
+          <Empty title={t("No public addresses")}>
             {publicOnly
               ? "Only loopback/private addresses have been seen. Uncheck Public addresses only to inspect them."
               : "No addresses seen yet."}
@@ -299,7 +299,7 @@ export function IpAccessPage() {
           <table>
             <thead>
               <tr>
-                <th>IP</th>
+                <th>{t("IP")}</th>
                 <th>{t("Scope")}</th>
                 <th>{t("Country")}</th>
                 <th>{t("User agent")}</th>
@@ -334,7 +334,7 @@ export function IpAccessPage() {
                     <button
                       type="button"
                       className="danger"
-                      onClick={() => openNew(row.ip, row.scope, "Blocked from observations")}
+                      onClick={() => openNew(row.ip, row.scope, t("Blocked from observations"))}
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
@@ -350,7 +350,7 @@ export function IpAccessPage() {
 
       {open ? (
         <Dialog
-          title="IP rule"
+          title={t("IP rule")}
           lede="Deny rules block matching addresses. Allow rules make the scope an allowlist; keep at least one address that can reach the console."
           onClose={() => setOpen(false)}
           onSubmit={(event) => {
@@ -359,8 +359,8 @@ export function IpAccessPage() {
           }}
           summary={
             form.values.action === "deny"
-              ? `Block ${form.values.cidr || "an address"} on ${form.values.scope}`
-              : `Allow only ${form.values.cidr || "an address"} on ${form.values.scope}`
+              ? t("Block {cidr} on {scope}", { cidr: form.values.cidr || t("an address"), scope: form.values.scope })
+              : t("Allow only {cidr} on {scope}", { cidr: form.values.cidr || t("an address"), scope: form.values.scope })
           }
           error={form.error}
           actions={
@@ -372,7 +372,7 @@ export function IpAccessPage() {
             </>
           }
         >
-          <DialogSection label="Rule" note="applies before authentication">
+          <DialogSection label={t("Rule")} note="applies before authentication">
             <Fields spec={RULE_FIELDS} form={form} />
           </DialogSection>
         </Dialog>
@@ -380,12 +380,12 @@ export function IpAccessPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title="Delete IP rule?"
+          title={t("Delete IP rule?")}
           lede="The address is treated as if the rule never existed. If this was the only allow rule for its scope, every other address is accepted again."
           confirmLabel="Delete rule"
           busy={deleteBusy}
           error={deleteError}
-          summary={`${pendingDelete.action} ${pendingDelete.cidr} (${pendingDelete.scope})`}
+          summary={t("{action} {cidr} ({scope})", { action: pendingDelete.action === "allow" ? t("Allow") : t("Deny"), cidr: pendingDelete.cidr, scope: pendingDelete.scope })}
           onConfirm={() => void remove(pendingDelete)}
           onClose={() => {
             if (!deleteBusy) setPendingDelete(null);

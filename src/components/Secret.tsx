@@ -30,7 +30,7 @@ export function Secret({ value, label }: { value: string; label: string }) {
       <button
         type="button"
         className="ghost secret-icon"
-        aria-label={revealed ? `Hide ${label}` : `Show ${label}`}
+        aria-label={revealed ? t("Hide {label}", { label }) : t("Show {label}", { label })}
         aria-pressed={revealed}
         title={revealed ? "Hide" : "Show"}
         onClick={() => setRevealed((current) => !current)}
@@ -38,7 +38,7 @@ export function Secret({ value, label }: { value: string; label: string }) {
         <Eye open={revealed} />
       </button>
       <button type="button" className="ghost" onClick={() => void copy()}>
-        {copied ? "Copied" : t("Copy")}
+        {copied ? t("Copied") : t("Copy")}
       </button>
     </span>
   );

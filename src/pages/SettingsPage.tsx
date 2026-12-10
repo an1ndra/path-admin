@@ -58,7 +58,7 @@ export function SettingsPage() {
 
       <Panel
         title={t("Session")}
-        hint={mode === "proxy" ? t("SSO proxy") : "admin token"}
+        hint={mode === "proxy" ? t("SSO proxy") : t("admin token")}
         actions={settings.loading && settings.data ? <Updating label={t("Refreshing session…")} /> : undefined}
       >
         {settings.loading && !settings.data ? (
@@ -131,8 +131,8 @@ export function SettingsPage() {
             {mode === "token" ? (
               <section className="page-token" aria-labelledby="settings-token-title">
                 <div className="page-token-head">
-                  <h3 id="settings-token-title">Replace token</h3>
-                  <span className="page-token-hint">Applies to this tab only</span>
+                  <h3 id="settings-token-title">{t("Replace token")}</h3>
+                  <span className="page-token-hint">{t("Applies to this tab only")}</span>
                 </div>
                 <label className="field page-token-field" htmlFor="settings-admin-token">
                   <span>{t("Admin token")}</span>
@@ -140,7 +140,7 @@ export function SettingsPage() {
                     id="settings-admin-token"
                     type="password"
                     value={token}
-                    placeholder="paste a token to switch this tab to it"
+                    placeholder={t("paste a token to switch this tab to it")}
                     onChange={(e) => setTokenValue(e.target.value)}
                     autoComplete="off"
                     spellCheck={false}
@@ -178,7 +178,7 @@ export function SettingsPage() {
         )}
       </Panel>
 
-      <Panel title={t("Appearance")} hint="stored in this browser">
+      <Panel title={t("Appearance")} hint={t("stored in this browser")}>
         <div className="settings-body">
           <div className="page-appearance-row">
             <span className="page-appearance-label" id="theme-label">
@@ -206,7 +206,7 @@ export function SettingsPage() {
               onChange={(e) => setColorBlind(e.target.checked)}
             />
             <span>
-              <strong>Colour-blind friendly palette</strong>
+              <strong>{t("Colour-blind friendly palette")}</strong>
               <small>
                 Status uses blue, orange and vermillion instead of red and green. Every state is
                 still written out, so colour is never the only signal.

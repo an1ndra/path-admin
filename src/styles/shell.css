@@ -344,6 +344,39 @@
   .page-spinner { animation-duration: 2.4s; }
 }
 
+/* --- top progress ------------------------------------------------------- */
+/* Indeterminate bar pinned to the viewport top (see TopProgress in Layout.tsx).
+   Not scoped under .shell: it shows before the shell is rendered at all. */
+
+.top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 100;
+  overflow: hidden;
+  background: var(--line);
+}
+.top-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 40%;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: top-progress-slide 1.2s ease-in-out infinite;
+}
+@keyframes top-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-progress-bar { animation-duration: 2.4s; }
+}
+
 /* --- skeletons ---------------------------------------------------------- */
 
 /* Skeletons keep the panel's geometry while a request is in flight. The shimmer is

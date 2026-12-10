@@ -70,7 +70,7 @@ export function EndUsersPage() {
       setNote(
         failed === 0
           ? `${ids.length === 1 ? ids[0] : `${ids.length} end users`} blocked. Their requests now fail with end_user_blocked.`
-          : `Blocked ${ids.length - failed} of ${ids.length}; ${failed} failed.`,
+          : t("Blocked {done} of {total}; {failed} failed.", { done: ids.length - failed, total: ids.length, failed }),
       );
       setTarget(null);
       setBulkOpen(false);
@@ -86,10 +86,10 @@ export function EndUsersPage() {
     setNote(null);
     try {
       await send("DELETE", `/admin/end-users/block?endUser=${encodeURIComponent(row.end_user)}`);
-      setNote(`${row.end_user} unblocked.`);
+      setNote(t("{name} unblocked.", { name: row.end_user }));
       await endUsers.reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not unblock the end user.");
+      setNote(e instanceof Error ? e.message : t("Could not unblock the end user."));
     }
   }
 
@@ -133,7 +133,7 @@ export function EndUsersPage() {
 
       <Panel
         title={t("Attributed end users")}
-        hint={`${rows.length} shown · newest spend first`}
+        hint={`${rows.length} ${t("shown")} · ${t("newest spend first")}`}
         actions={endUsers.loading && endUsers.data ? <Updating label={t("Refreshing end users…")} /> : undefined}
       >
         {endUsers.loading && !endUsers.data ? (
@@ -142,8 +142,8 @@ export function EndUsersPage() {
           <ErrorNote error={endUsers.error} />
         ) : rows.length === 0 ? (
           <Empty title={t("No end users yet")}>
-            Send a request with <code>end_user</code> (or the OpenAI <code>user</code> field) to
-            attribute spend. The id is stored on the usage row.
+            {t("Send a request with")} <code>end_user</code> {t("(or the OpenAI")} <code>user</code>{" "}
+            {t("field) to attribute spend. The id is stored on the usage row.")}
           </Empty>
         ) : (
           <table>
@@ -155,7 +155,7 @@ export function EndUsersPage() {
                     checked={allSelected}
                     onChange={toggleAll}
                     disabled={blockable.length === 0}
-                    aria-label="Select all unblocked end users"
+                    aria-label={t("Select all unblocked end users")}
                   />
                 </th>
                 <th>{t("End user")}</th>
@@ -176,7 +176,7 @@ export function EndUsersPage() {
                       checked={selected.has(row.end_user)}
                       onChange={() => toggleOne(row.end_user)}
                       disabled={row.blocked}
-                      aria-label={`Select ${row.end_user}`}
+                      aria-label={t("Select {name}", { name: row.end_user })}
                     />
                   </td>
                   <td className="mono">
@@ -242,10 +242,10 @@ export function EndUsersPage() {
           }}
           summary={
             bulkOpen
-              ? `Block ${selected.size} end users${reason.trim() ? ` · ${reason.trim()}` : ""}`
+              ? `${t("Block {count} end users", { count: selected.size })}${reason.trim() ? ` · ${reason.trim()}` : ""}`
               : reason.trim()
-                ? `Block ${target?.end_user} · ${reason.trim()}`
-                : `Block ${target?.end_user}`
+                ? `${t("Block {name}", { name: target?.end_user ?? "" })} · ${reason.trim()}`
+                : t("Block {name}", { name: target?.end_user ?? "" })
           }
           error={null}
           actions={
@@ -277,7 +277,7 @@ export function EndUsersPage() {
                 onChange={(e) => setReason(e.target.value)}
                 spellCheck={false}
               />
-              <small>Shown in the audit entry, not to the blocked caller.</small>
+              <small>{t("Shown in the audit entry, not to the blocked caller.")}</small>
             </div>
           </DialogSection>
         </Dialog>

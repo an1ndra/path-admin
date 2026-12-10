@@ -104,7 +104,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
       })
       .catch((e) => {
         if (controller.signal.aborted) return;
-        setListError(e instanceof Error ? e.message : "Could not read the provider's model list.");
+        setListError(e instanceof Error ? e.message : t("Could not read the provider's model list."));
         setListState("error");
       });
     return () => controller.abort();
@@ -140,7 +140,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
   } else if (listState === "ready" && modelList) {
     if (suggestions.length === 0) {
       upstreamHint =
-        modelList.note ?? "The provider listed no chat models — type the id it expects.";
+        modelList.note ?? t("The provider listed no chat models — type the id it expects.");
     } else if (picker) {
       upstreamHint = modelList.note
         ? modelList.note
@@ -154,7 +154,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
     ? `${values.publicModel.trim()} → ${provider?.slug ?? "provider"} / ${values.upstream.trim()} · priority ${priority}${
         values.strategy !== "priority" ? ` · ${values.strategy}` : ""
       }`
-    : "Fill the public model id, provider and upstream model to add this route.";
+    : t("Fill the public model id, provider and upstream model to add this route.");
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -202,7 +202,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
       await send("POST", "/admin/routes", payload);
       await onCreated();
     } catch (e) {
-      setServerError(e instanceof Error ? e.message : "Could not create the route.");
+      setServerError(e instanceof Error ? e.message : t("Could not create the route."));
     } finally {
       setBusy(false);
     }
@@ -250,7 +250,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 {errors.publicModel}
               </small>
             ) : (
-              <small id="route-public-hint">clients send this as “model”</small>
+              <small id="route-public-hint">{t("clients send this as “model”")}</small>
             )}
           </div>
 
@@ -278,7 +278,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 {errors.providerId}
               </small>
             ) : (
-              <small id="route-provider-hint">the upstream this route sends to</small>
+              <small id="route-provider-hint">{t("the upstream this route sends to")}</small>
             )}
           </div>
 
@@ -412,7 +412,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               onChange={(e) => set("priority", e.target.value)}
               autoComplete="off"
             />
-            <small id="route-priority-hint">100 is the default</small>
+            <small id="route-priority-hint">{t("100 is the default")}</small>
           </div>
 
           <div className="dlg-field">
@@ -424,11 +424,11 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               aria-describedby="route-strategy-hint"
               onChange={(e) => set("strategy", e.target.value)}
             >
-              <option value="priority">priority — declared order</option>
-              <option value="fastest">fastest — lowest EWMA latency</option>
-              <option value="cheapest-viable">cheapest-viable — under the SLO</option>
+              <option value="priority">{t("priority — declared order")}</option>
+              <option value="fastest">{t("fastest — lowest EWMA latency")}</option>
+              <option value="cheapest-viable">{t("cheapest-viable — under the SLO")}</option>
             </select>
-            <small id="route-strategy-hint">how fallback order is chosen</small>
+            <small id="route-strategy-hint">{t("how fallback order is chosen")}</small>
           </div>
 
           <div className="dlg-field">
@@ -454,7 +454,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 {errors.latencySlo}
               </small>
             ) : (
-              <small id="route-latency-hint">cheapest-viable only</small>
+              <small id="route-latency-hint">{t("cheapest-viable only")}</small>
             )}
           </div>
 
@@ -481,7 +481,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 {errors.contextLength}
               </small>
             ) : (
-              <small id="route-context-hint">window the model accepts</small>
+              <small id="route-context-hint">{t("window the model accepts")}</small>
             )}
           </div>
         </div>
@@ -497,7 +497,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
             />
             <span>
               <strong>{t("Exact-match cache")}</strong>
-              <small>temperature 0, tool-free</small>
+              <small>{t("temperature 0, tool-free")}</small>
             </span>
           </label>
 
@@ -509,7 +509,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
             />
             <span>
               <strong>{t("Semantic cache")}</strong>
-              <small>needs an embedding model</small>
+              <small>{t("needs an embedding model")}</small>
             </span>
           </label>
 
@@ -533,7 +533,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 {errors.semanticThreshold}
               </small>
             ) : (
-              <small id="route-threshold-hint">0.5 – 1.0, used by semantic cache</small>
+              <small id="route-threshold-hint">{t("0.5 – 1.0, used by semantic cache")}</small>
             )}
           </div>
         </div>

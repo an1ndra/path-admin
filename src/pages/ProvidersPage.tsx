@@ -195,14 +195,14 @@ export function ProvidersPage() {
   }
 
   async function probe(row: ProviderRow) {
-    setNote(`Probing ${row.slug}…`);
+    setNote(t("Probing {slug}…", { slug: row.slug }));
     try {
       const result = await send<{ ok: boolean; status: number; latency_ms: number }>(
         "POST",
         `/admin/providers/${row.id}/probe`,
       );
       setNote(
-        `${row.slug}: ${result.ok ? "ok" : "failed"} (HTTP ${result.status}, ${result.latency_ms}ms)`,
+        t("{slug}: {result} (HTTP {status}, {ms}ms)", { slug: row.slug, result: result.ok ? "ok" : t("failed"), status: result.status, ms: result.latency_ms }),
       );
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Probe failed");
@@ -214,7 +214,7 @@ export function ProvidersPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/providers/${row.id}`);
-      setNote(`Deleted ${row.slug}.`);
+      setNote(t("Deleted {slug}.", { slug: row.slug }));
       setPendingDelete(null);
       await reload();
     } catch (e) {
@@ -256,7 +256,7 @@ export function ProvidersPage() {
           <Fields spec={endpointSpec} form={form} columns={3} />
         </DialogSection>
         {vertex ? (
-          <DialogSection label="Vertex" note="required for this wire format">
+          <DialogSection label={t("Vertex")} note="required for this wire format">
             <Fields spec={vertexSpec} form={form} />
           </DialogSection>
         ) : null}
@@ -330,7 +330,7 @@ export function ProvidersPage() {
       {note ? <p className="note">{note}</p> : null}
       <Panel
         title={t("Upstreams")}
-        hint="circuit state is per JVM"
+        hint={t("circuit state is per JVM")}
         actions={providers.loading && providers.data ? <Updating label={t("Refreshing providers…")} /> : undefined}
       >
         {providers.loading && !providers.data ? (
@@ -432,7 +432,7 @@ export function ProvidersPage() {
 
       {editing ? (
         <Dialog
-          title={`Edit ${editing.slug}`}
+          title={t("Edit {name}", { name: editing.slug })}
           lede="Credentials are write-only; leaving the credential field blank keeps the stored secret. A blank endpoint field keeps the stored value."
           onClose={() => setEditing(null)}
           onSubmit={(event) => {
@@ -450,13 +450,13 @@ export function ProvidersPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title={`Delete provider “${pendingDelete.slug}”?`}
+          title={t("Delete provider “{slug}”?", { slug: pendingDelete.slug })}
           lede="Routes that point at this provider stop working. Its credential is removed with it; this cannot be undone."
           confirmLabel="Delete provider"
           requireText={pendingDelete.slug}
           busy={deleteBusy}
           error={deleteError}
-          summary={`${pendingDelete.slug} and its credential will be removed.`}
+          summary={t("{slug} and its credential will be removed.", { slug: pendingDelete.slug })}
           onConfirm={() => void remove(pendingDelete)}
           onClose={() => {
             if (!deleteBusy) setPendingDelete(null);

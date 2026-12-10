@@ -97,8 +97,9 @@ export function UsagePage() {
         <div className="page-head-titles">
           <h1>{t("Usage")}</h1>
           <p className="page-sub">
-            Every stored request, newest first. Filter by key, end user or window, then page
-            through the result or export exactly that set.
+            {t(
+              "Every stored request, newest first. Filter by key, end user or window, then page through the result or export exactly that set.",
+            )}
           </p>
         </div>
         {filtered ? (
@@ -140,12 +141,12 @@ export function UsagePage() {
 
       <Panel
         title={t("Requests")}
-        hint={data ? `${num(total)} matching` : undefined}
+        hint={data ? `${num(total)} ${t("matching")}` : undefined}
         actions={
           <>
             {usage.loading && usage.data ? <Updating label={t("Refreshing usage…")} /> : null}
             <button type="button" className="ghost" onClick={exportCsv} disabled={!total}>
-              Export CSV
+              {t("Export CSV")}
             </button>
           </>
         }

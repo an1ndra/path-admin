@@ -51,7 +51,7 @@ export function McpPage() {
   }
 
   async function probeServer(row: McpServerRow) {
-    setNote(`Probing ${row.slug}…`);
+    setNote(t("Probing {slug}…", { slug: row.slug }));
     setProbe(null);
     try {
       const result = await send<McpProbe>("POST", `/admin/mcp/servers/${row.id}/probe`);
@@ -82,7 +82,7 @@ export function McpPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/servers/${row.id}`);
-      setNote(`Removed ${row.slug}.`);
+      setNote(t("Removed {slug}.", { slug: row.slug }));
       setPendingDelete(null);
       setProbe(null);
       await reload();
@@ -98,7 +98,7 @@ export function McpPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
-      setNote(`Removed catalogue entry ${entry.slug}.`);
+      setNote(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
       setCatalogueDelete(null);
       await reload();
     } catch (e) {
@@ -187,7 +187,7 @@ export function McpPage() {
 
       <Panel
         title={t("Servers")}
-        hint={`${visibleRows.length} shown`}
+        hint={t("{count} shown", { count: visibleRows.length })}
         actions={
           <>
             <input
@@ -195,10 +195,10 @@ export function McpPage() {
               style={{ width: 190, height: 30 }}
               value={query}
               placeholder={t("Search servers…")}
-              aria-label="Search servers"
+              aria-label={t("Search servers")}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="segmented chart-metric" role="group" aria-label="Filter by state">
+            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
               {(
                 [
                   ["all", t("All")],
@@ -384,8 +384,8 @@ export function McpPage() {
 
       {probe ? (
         <Panel
-          title={`${probe.server} tools`}
-          hint={probe.ok ? `${probe.tool_count} reachable` : "probe failed"}
+          title={t("{slug} tools", { slug: probe.server })}
+          hint={probe.ok ? t("{count} reachable", { count: probe.tool_count }) : t("Probe failed")}
           actions={
             <button type="button" className="ghost" onClick={() => setProbe(null)}>
               Dismiss
@@ -416,7 +416,7 @@ export function McpPage() {
           onClose={() => setInstalling(false)}
           onInstalled={async (slug) => {
             setInstalling(false);
-            setNote(`Installed ${slug}. Probe it to confirm the token works.`);
+            setNote(t("Installed {slug}. Probe it to confirm the token works.", { slug }));
             await reload();
           }}
         />
@@ -428,7 +428,7 @@ export function McpPage() {
           onClose={() => setRotating(null)}
           onRotated={async () => {
             setRotating(null);
-            setNote(`Rotated the token for ${rotating.slug}.`);
+            setNote(t("Rotated the token for {slug}.", { slug: rotating.slug }));
             await reload();
           }}
         />
@@ -441,7 +441,7 @@ export function McpPage() {
           onSaved={async () => {
             const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
             setCatalogueEdit(null);
-            setNote(`Saved catalogue entry ${slug}.`);
+            setNote(t("Saved catalogue entry {slug}.", { slug }));
             await reload();
           }}
         />
@@ -449,13 +449,13 @@ export function McpPage() {
 
       {catalogueDelete ? (
         <ConfirmDialog
-          title={`Delete catalogue entry “${catalogueDelete.slug}”?`}
+          title={t("Delete catalogue entry “{slug}”?", { slug: catalogueDelete.slug })}
           lede="Installed servers keep the endpoint they were installed with; only the template goes."
           confirmLabel="Delete entry"
           requireText={catalogueDelete.slug}
           busy={busy}
           error={error}
-          summary={`${catalogueDelete.slug} will no longer be offered for install.`}
+          summary={t("{slug} will no longer be offered for install.", { slug: catalogueDelete.slug })}
           onConfirm={() => void removeCatalogue(catalogueDelete)}
           onClose={() => {
             if (!busy) setCatalogueDelete(null);
@@ -465,13 +465,13 @@ export function McpPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title={`Remove MCP server “${pendingDelete.slug}”?`}
+          title={t("Remove MCP server “{slug}”?", { slug: pendingDelete.slug })}
           lede="Clients lose its tools immediately and the stored credential is deleted with it. This cannot be undone."
           confirmLabel="Remove server"
           requireText={pendingDelete.slug}
           busy={busy}
           error={error}
-          summary={`${pendingDelete.slug} and its credential will be removed.`}
+          summary={t("{slug} and its credential will be removed.", { slug: pendingDelete.slug })}
           onConfirm={() => void remove(pendingDelete)}
           onClose={() => {
             if (!busy) setPendingDelete(null);
@@ -560,7 +560,7 @@ function InstallDialog({
 
   return (
     <Dialog
-      title="Install MCP server"
+      title={t("Install MCP server")}
       lede="The catalogue knows the endpoint, transport and auth mode. You provide the token; the gateway stores it encrypted and never shows it again."
       onClose={onClose}
       onSubmit={(event) => {
@@ -606,7 +606,7 @@ function InstallDialog({
               <option value={CUSTOM}>{t("Custom server…")}</option>
             </select>
             <small>
-              {entry?.notes ?? "Any Streamable HTTP MCP endpoint; https is required."}
+              {entry?.notes ?? t("Any Streamable HTTP MCP endpoint; https is required.")}
             </small>
           </div>
         </div>
@@ -627,7 +627,7 @@ function InstallDialog({
                 onChange={(e) => setSlug(e.target.value)}
                 spellCheck={false}
               />
-              <small>prefixes every tool name</small>
+              <small>{t("prefixes every tool name")}</small>
             </div>
             <div className="dlg-field">
               <label htmlFor="mcp-name">
@@ -653,7 +653,7 @@ function InstallDialog({
                 onChange={(e) => setUrl(e.target.value)}
                 spellCheck={false}
               />
-              <small>https, or http on loopback</small>
+              <small>{t("https, or http on loopback")}</small>
             </div>
           </div>
         </DialogSection>
@@ -671,13 +671,13 @@ function InstallDialog({
                   value={authType}
                   onChange={(e) => setAuthType(e.target.value)}
                 >
-                  <option value="bearer">bearer — Authorization header</option>
-                  <option value="header">header — custom header</option>
-                  <option value="none">none — open server</option>
+                  <option value="bearer">{t("bearer — Authorization header")}</option>
+                  <option value="header">{t("header — custom header")}</option>
+                  <option value="none">{t("none — open server")}</option>
                 </select>
               </div>
               <div className="dlg-field">
-                <label htmlFor="mcp-header">Header</label>
+                <label htmlFor="mcp-header">{t("Header")}</label>
                 <input
                   id="mcp-header"
                   className="dlg-input"
@@ -686,7 +686,7 @@ function InstallDialog({
                   onChange={(e) => setAuthHeader(e.target.value)}
                   disabled={authType !== "header"}
                 />
-                <small>only for the header mode</small>
+                <small>{t("only for the header mode")}</small>
               </div>
             </>
           ) : null}
@@ -724,7 +724,7 @@ function InstallDialog({
               onChange={(e) => setAllowlist(e.target.value)}
               spellCheck={false}
             />
-            <small>blank exposes every tool</small>
+            <small>{t("blank exposes every tool")}</small>
           </div>
         </div>
       </DialogSection>
@@ -765,7 +765,7 @@ function RotateDialog({
 
   return (
     <Dialog
-      title={`Rotate the token for ${server.slug}`}
+      title={t("Rotate the token for {slug}", { slug: server.slug })}
       lede="The new token replaces the stored one immediately; the old value is not kept anywhere."
       onClose={onClose}
       onSubmit={(event) => {
@@ -786,7 +786,7 @@ function RotateDialog({
         </>
       }
     >
-      <DialogSection label="New credential" note="write-only">
+      <DialogSection label={t("New credential")} note="write-only">
         <div className="dlg-grid">
           <div className="dlg-field">
             <label htmlFor="mcp-rotate">
@@ -809,7 +809,7 @@ function RotateDialog({
               onChange={(e) => setEnable(e.target.checked)}
             />
             <span>
-              <strong>Enable this server</strong>
+              <strong>{t("Enable this server")}</strong>
               <small>it is currently {server.enabled ? t("enabled") : t("disabled")}</small>
             </span>
           </label>
@@ -935,7 +935,7 @@ export function CatalogueDialog({
       <DialogSection label={t("Auth")} note="how the stored token is sent">
         <div className="dlg-grid three">
           <div className="dlg-field">
-            <label htmlFor="cat-transport">Transport</label>
+            <label htmlFor="cat-transport">{t("Transport")}</label>
             <select
               id="cat-transport"
               className="dlg-input"
@@ -943,7 +943,7 @@ export function CatalogueDialog({
               onChange={(e) => setTransport(e.target.value)}
             >
               <option value="streamable_http">streamable_http</option>
-              <option value="sse">sse — legacy, refused by the gateway</option>
+              <option value="sse">{t("sse — legacy, refused by the gateway")}</option>
             </select>
           </div>
           <div className="dlg-field">
@@ -954,15 +954,15 @@ export function CatalogueDialog({
               value={auth}
               onChange={(e) => setAuth(e.target.value)}
             >
-              <option value="bearer">bearer — Authorization header</option>
-              <option value="header">header — custom header</option>
-              <option value="none">none — open server</option>
+              <option value="bearer">{t("bearer — Authorization header")}</option>
+              <option value="header">{t("header — custom header")}</option>
+              <option value="none">{t("none — open server")}</option>
             </select>
           </div>
           {field("cat-header", "Header", authHeader, setAuthHeader, "X-API-Key", "only for the header mode")}
         </div>
       </DialogSection>
-      <DialogSection label="Display" note="optional">
+      <DialogSection label={t("Display")} note="optional">
         <div className="dlg-grid three">
           {field("cat-category", "Category", category, setCategory, "search")}
           {field("cat-docs", "Docs URL", docs, setDocs, "https://…")}
@@ -976,7 +976,7 @@ export function CatalogueDialog({
               id="cat-notes"
               className="dlg-input"
               value={notes}
-              placeholder="What the token should be scoped to"
+              placeholder={t("What the token should be scoped to")}
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>

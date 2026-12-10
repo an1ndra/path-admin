@@ -26,7 +26,7 @@ export function RoutesPage() {
   async function toggle(row: RouteRow) {
     try {
       await send("PATCH", `/admin/routes/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.public_model_id} on ${row.provider}: ${row.enabled ? t("disabled") : t("enabled")}.`);
+      setNote(t("{model} on {provider}: {state}.", { model: row.public_model_id, provider: row.provider, state: row.enabled ? t("enabled") : t("disabled") }));
       await routes.reload();
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
@@ -85,7 +85,7 @@ export function RoutesPage() {
 
       <Panel
         title={t("Model routing")}
-        hint="EWMA is per JVM"
+        hint={t("EWMA is per JVM")}
         className="routes-panel"
         actions={
           <>
@@ -104,7 +104,7 @@ export function RoutesPage() {
           <ErrorNote error={routes.error} />
         ) : rows.length === 0 ? (
           <Empty
-            title="No routes yet"
+            title={t("No routes yet")}
             action={
               <button type="button" className="primary" onClick={() => setCreating(true)}>
                 Add your first model
@@ -118,17 +118,17 @@ export function RoutesPage() {
           <table className="page-table">
             <thead>
               <tr>
-                <th scope="col">Public model</th>
+                <th scope="col">{t("Public model")}</th>
                 <th scope="col" className="page-col-mid">{t("Provider")}</th>
-                <th scope="col" className="page-col-wide">Upstream</th>
+                <th scope="col" className="page-col-wide">{t("Upstream")}</th>
                 <th scope="col" className="page-col-optional">{t("Strategy")}</th>
-                <th scope="col" className="page-num page-col-optional">EWMA</th>
+                <th scope="col" className="page-num page-col-optional">{t("EWMA")}</th>
                 <th scope="col" className="page-num page-col-optional">{t("Errors")}</th>
-                <th scope="col" className="page-num page-col-optional">In $/M</th>
+                <th scope="col" className="page-num page-col-optional">{t("In $/M")}</th>
                 <th scope="col" className="page-col-optional">{t("Cache")}</th>
                 <th scope="col">{t("State")}</th>
                 <th scope="col" className="page-col-actions">
-                  <span className="page-sr">Actions</span>
+                  <span className="page-sr">{t("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -220,7 +220,7 @@ export function RoutesPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title="Delete route?"
+          title={t("Delete route?")}
           lede="Requests for this public model stop being served by this provider. Other routes for the same model are unaffected."
           confirmLabel="Delete route"
           busy={deleteBusy}

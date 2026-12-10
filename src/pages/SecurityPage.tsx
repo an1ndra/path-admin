@@ -68,7 +68,7 @@ export function SecurityPage() {
           <input
             type="search"
             value={query}
-            placeholder="key, IP, user agent, model or request id"
+            placeholder={t("key, IP, user agent, model or request id")}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
@@ -97,7 +97,7 @@ export function SecurityPage() {
                 <th>{t("User agent")}</th>
                 <th>{t("Model")}</th>
                 <th>{t("Status")}</th>
-                <th>Request</th>
+                <th>{t("Request")}</th>
               </tr>
             </thead>
             <tbody>

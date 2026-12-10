@@ -77,7 +77,7 @@ export function UsersPage() {
         role: createForm.values.role,
         email: createForm.values.email?.trim() || null,
       });
-      setNote(`Created ${createForm.values.username}.`);
+      setNote(t("Created {username}.", { username: createForm.values.username }));
       await users.reload();
       setCreating(false);
     } catch (e) {
@@ -108,7 +108,7 @@ export function UsersPage() {
         password: editForm.values.password?.trim() || null,
         enabled: editForm.values.enabled !== "false",
       });
-      setNote(`Updated ${editing.username}.`);
+      setNote(t("Updated {name}.", { name: editing.username }));
       await users.reload();
       setEditing(null);
     } catch (e) {
@@ -123,7 +123,7 @@ export function UsersPage() {
     setDeleteError(null);
     try {
       await send("DELETE", `/admin/users/${user.id}`);
-      setNote(`Deleted ${user.username}.`);
+      setNote(t("Deleted {username}.", { username: user.username }));
       setPendingDelete(null);
       await users.reload();
     } catch (e) {
@@ -169,7 +169,7 @@ export function UsersPage() {
               <tr>
                 <th>{t("Username")}</th>
                 <th>{t("Role")}</th>
-                <th>GitHub</th>
+                <th>{t("GitHub")}</th>
                 <th>{t("Email")}</th>
                 <th>{t("State")}</th>
                 <th>{t("Last login")}</th>
@@ -214,7 +214,7 @@ export function UsersPage() {
           lede="A password account. GitHub accounts are created automatically for allowlisted logins."
           onClose={() => setCreating(false)}
           onSubmit={(event) => { event.preventDefault(); void create(); }}
-          summary={createForm.values.username ? `${createForm.values.username} · ${createForm.values.role}` : "Enter a username"}
+          summary={createForm.values.username ? `${createForm.values.username} · ${createForm.values.role}` : t("Enter a username")}
           error={createForm.error}
           actions={
             <>
@@ -225,7 +225,7 @@ export function UsersPage() {
             </>
           }
         >
-          <DialogSection label="Account">
+          <DialogSection label={t("Account")}>
             <Fields spec={CREATE_FIELDS} form={createForm} />
           </DialogSection>
         </Dialog>
@@ -247,7 +247,7 @@ export function UsersPage() {
             </>
           }
         >
-          <DialogSection label="Account">
+          <DialogSection label={t("Account")}>
             <Fields spec={EDIT_FIELDS} form={editForm} />
           </DialogSection>
         </Dialog>

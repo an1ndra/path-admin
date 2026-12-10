@@ -37,13 +37,13 @@ export function ErrorNote({ error }: { error: unknown }) {
         {api?.code ? <span className="badge bad">{api.code}</span> : null}
         {api?.param ? <span className="muted">param: {api.param}</span> : null}
         {api?.requestId ? (
-          <span className="muted mono" title="matches the gateway log">
+          <span className="muted mono" title={t("matches the gateway log")}>
             request {api.requestId}
           </span>
         ) : null}
         <button className="ghost small" onClick={copy}>
           <Copy size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-          {copied ? "Copied" : t("Copy details")}
+          {copied ? t("Copied") : t("Copy details")}
         </button>
       </div>
     </div>

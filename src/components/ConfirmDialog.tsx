@@ -74,7 +74,7 @@ export function ConfirmDialog({
               spellCheck={false}
               aria-invalid={typed.length > 0 && !typedOk ? true : undefined}
             />
-            <small>Guards against a misclick on an action that cannot be reversed.</small>
+            <small>{t("Guards against a misclick on an action that cannot be reversed.")}</small>
           </div>
         </DialogSection>
       ) : null}

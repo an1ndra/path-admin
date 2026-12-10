@@ -36,7 +36,7 @@ export function AccessPage() {
     setRevokeError(null);
     try {
       await send("POST", `/admin/tokens/${row.id}/revoke`);
-      setNote(`Revoked ${row.name}.`);
+      setNote(t("Revoked {name}.", { name: row.name }));
       setPendingRevoke(null);
       await tokens.reload();
     } catch (e) {
@@ -85,13 +85,13 @@ export function AccessPage() {
       ) : null}
 
       {issued ? (
-        <Panel title={t("New token")} hint="shown once">
+        <Panel title={t("New token")} hint={t("shown once")}>
           <div className="settings-body">
             <p className="muted">
               Give this token to <strong>{issued.name}</strong>. It cannot be shown again.
             </p>
             <p className="note">
-              <Secret value={issued.token} label="admin token" />
+              <Secret value={issued.token} label={t("admin token")} />
             </p>
           </div>
         </Panel>
@@ -99,7 +99,7 @@ export function AccessPage() {
 
       <Panel
         title={t("Admin tokens")}
-        hint="read-only tokens can GET but not mutate"
+        hint={t("read-only tokens can GET but not mutate")}
         actions={tokens.loading && tokens.data ? <Updating label={t("Refreshing tokens…")} /> : undefined}
       >
         {tokens.loading && !tokens.data ? (
@@ -169,7 +169,7 @@ export function AccessPage() {
           onCreated={(created) => {
             setCreating(false);
             setIssued(created);
-            setNote(`Created ${created.name} with scope ${created.scopes}.`);
+            setNote(t("Created {name} with scope {scope}.", { name: created.name, scope: created.scopes }));
             tokens.reload();
           }}
         />
@@ -177,12 +177,12 @@ export function AccessPage() {
 
       {pendingRevoke ? (
         <ConfirmDialog
-          title={`Revoke token “${pendingRevoke.name}”?`}
+          title={t("Revoke token “{name}”?", { name: pendingRevoke.name })}
           lede="The person using this token loses access immediately. Any automation using it starts failing on the next call."
           confirmLabel="Revoke token"
           busy={revokeBusy}
           error={revokeError}
-          summary={`${pendingRevoke.name} (${pendingRevoke.scopes}) will stop authenticating.`}
+          summary={t("{name} ({scopes}) will stop authenticating.", { name: pendingRevoke.name, scopes: pendingRevoke.scopes })}
           onConfirm={() => void revoke(pendingRevoke)}
           onClose={() => {
             if (!revokeBusy) setPendingRevoke(null);
@@ -226,7 +226,7 @@ function CreateTokenDialog({
       });
       onCreated(created);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create the token.");
+      setError(e instanceof Error ? e.message : t("Could not create the token."));
     } finally {
       setBusy(false);
     }
@@ -274,7 +274,7 @@ function CreateTokenDialog({
               autoComplete="off"
               spellCheck={false}
             />
-            <small>Use the person's name so the audit trail is readable.</small>
+            <small>{t("Use the person's name so the audit trail is readable.")}</small>
           </div>
           <div className="dlg-field">
             <label htmlFor="token-role">{t("Role")}</label>
@@ -284,11 +284,11 @@ function CreateTokenDialog({
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              <option value="viewer">viewer — read only</option>
-              <option value="admin">admin — read and write</option>
-              <option value="owner">owner — full access</option>
+              <option value="viewer">{t("viewer — read only")}</option>
+              <option value="admin">{t("admin — read and write")}</option>
+              <option value="owner">{t("owner — full access")}</option>
             </select>
-            <small>Viewer can see configuration and usage, never change it.</small>
+            <small>{t("Viewer can see configuration and usage, never change it.")}</small>
           </div>
           <div className="dlg-field">
             <label htmlFor="token-expires">{t("Expires")}</label>
@@ -300,7 +300,7 @@ function CreateTokenDialog({
               onChange={(e) => setExpires(e.target.value)}
               spellCheck={false}
             />
-            <small>Blank means no expiry. Expired tokens stop authenticating.</small>
+            <small>{t("Blank means no expiry. Expired tokens stop authenticating.")}</small>
           </div>
         </div>
       </DialogSection>

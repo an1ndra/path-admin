@@ -464,6 +464,18 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 .settings-body .modal-actions { margin-top: 4px; }
 .muted.small { font-size: 12px; margin: 0; }
 
+/* --- configuration page ---------------------------------------------------
+   One rhythm per panel: lede, status, detail, then actions under the text
+   (not exiled to the far edge by .modal-actions). */
+
+.config-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.config-lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.config-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.config-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.config-subsection { border-top: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.config-sub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.config-body .digest, .config-subsection .digest { margin: 0; }
+
 /* --- add-model dialog ---------------------------------------------------
    Self-contained tokens: the dialog follows the design spec exactly without
    touching the console's global palette. */

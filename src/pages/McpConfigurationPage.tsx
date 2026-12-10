@@ -45,7 +45,7 @@ export function McpConfigurationPage() {
     setError(null);
     try {
       await send("DELETE", `/admin/mcp/catalogue/${entry.slug}`);
-      setNote(`Removed catalogue entry ${entry.slug}.`);
+      setNote(t("Removed catalogue entry {slug}.", { slug: entry.slug }));
       setCatalogueDelete(null);
       await reload();
     } catch (e) {
@@ -77,7 +77,7 @@ export function McpConfigurationPage() {
       ) : null}
       {note ? <p className="note">{note}</p> : null}
 
-      <Panel title={t("Installed servers")} hint="endpoint, auth and limits">
+      <Panel title={t("Installed servers")} hint={t("endpoint, auth and limits")}>
         {servers.loading && !servers.data ? (
           <SkeletonTable rows={3} columns={5} />
         ) : servers.error ? (
@@ -138,7 +138,7 @@ export function McpConfigurationPage() {
 
       <Panel
         title={t("Catalogue templates")}
-        hint="stored in the database"
+        hint={t("stored in the database")}
         actions={
           <button
             type="button"
@@ -222,7 +222,7 @@ export function McpConfigurationPage() {
         )}
       </Panel>
 
-      <Panel title={t("Client setup")} hint="one endpoint for every client">
+      <Panel title={t("Client setup")} hint={t("one endpoint for every client")}>
         <div style={{ padding: "12px 16px", display: "grid", gap: 10 }}>
           <p className="muted" style={{ margin: 0 }}>
             Clients authenticate with their own <span className="mono">sk-gw-…</span> key; the
@@ -263,7 +263,7 @@ export function McpConfigurationPage() {
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
-            setNote(`Updated ${editing.slug}.`);
+            setNote(t("Updated {name}.", { name: editing.slug }));
             await reload();
           }}
         />
@@ -276,7 +276,7 @@ export function McpConfigurationPage() {
           onSaved={async () => {
             const slug = catalogueEdit === "new" ? "entry" : catalogueEdit.slug;
             setCatalogueEdit(null);
-            setNote(`Saved catalogue entry ${slug}.`);
+            setNote(t("Saved catalogue entry {slug}.", { slug }));
             await reload();
           }}
         />
@@ -284,13 +284,13 @@ export function McpConfigurationPage() {
 
       {catalogueDelete ? (
         <ConfirmDialog
-          title={`Delete catalogue entry “${catalogueDelete.slug}”?`}
+          title={t("Delete catalogue entry “{slug}”?", { slug: catalogueDelete.slug })}
           lede="Installed servers keep the endpoint they were installed with; only the template goes."
           confirmLabel="Delete entry"
           requireText={catalogueDelete.slug}
           busy={busy}
           error={error}
-          summary={`${catalogueDelete.slug} will no longer be offered for install.`}
+          summary={t("{slug} will no longer be offered for install.", { slug: catalogueDelete.slug })}
           onConfirm={() => void removeCatalogue(catalogueDelete)}
           onClose={() => {
             if (!busy) setCatalogueDelete(null);
@@ -385,7 +385,7 @@ function EditServerDialog({
 
   return (
     <Dialog
-      title={`Edit ${server.slug}`}
+      title={t("Edit {name}", { name: server.slug })}
       lede="Changes apply to the next call. The stored credential is write-only; leave the token blank to keep it."
       onClose={onClose}
       onSubmit={(event) => {
@@ -411,7 +411,7 @@ function EditServerDialog({
           {field("srv-name", "Name", name, setName, "GitHub")}
           {field("srv-url", "URL", url, setUrl, "https://…", "https, or http on loopback")}
           <div className="dlg-field">
-            <label htmlFor="srv-transport">Transport</label>
+            <label htmlFor="srv-transport">{t("Transport")}</label>
             <select
               id="srv-transport"
               className="dlg-input"
@@ -419,12 +419,12 @@ function EditServerDialog({
               onChange={(e) => setTransport(e.target.value)}
             >
               <option value="streamable_http">streamable_http</option>
-              <option value="sse">sse — legacy, refused by the gateway</option>
+              <option value="sse">{t("sse — legacy, refused by the gateway")}</option>
             </select>
           </div>
         </div>
       </DialogSection>
-      <DialogSection label="Auth and limits" note="write-only credential">
+      <DialogSection label={t("Auth and limits")} note="write-only credential">
         <div className="dlg-grid three">
           <div className="dlg-field">
             <label htmlFor="srv-auth">{t("Auth")}</label>
@@ -434,9 +434,9 @@ function EditServerDialog({
               value={authType}
               onChange={(e) => setAuthType(e.target.value)}
             >
-              <option value="bearer">bearer — Authorization header</option>
-              <option value="header">header — custom header</option>
-              <option value="none">none — open server</option>
+              <option value="bearer">{t("bearer — Authorization header")}</option>
+              <option value="header">{t("header — custom header")}</option>
+              <option value="none">{t("none — open server")}</option>
             </select>
           </div>
           {field("srv-header", "Header", authHeader, setAuthHeader, "X-API-Key")}

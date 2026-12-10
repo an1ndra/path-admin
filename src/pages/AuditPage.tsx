@@ -138,7 +138,7 @@ export function AuditPage() {
           <ErrorNote error={audit.error} />
         ) : rows.length === 0 ? (
           <Empty title={t("No matching audit entries")}>
-            {action ? "Try a different action name, or clear the filter." : "No admin writes yet."}
+            {action ? t("Try a different action name, or clear the filter.") : t("No admin writes yet.")}
           </Empty>
         ) : (
           <>

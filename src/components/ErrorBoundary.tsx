@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { translate, useI18n } from "../i18n";
 import { ErrorNote } from "./ErrorNote";
 
 /**
@@ -13,10 +14,11 @@ export function RouteError({
   error: unknown;
   reset?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="page-error" role="alert">
       <div className="page-error-head">
-        <h1>This page could not render</h1>
+        <h1>{t("This page could not render")}</h1>
         <p className="page-sub">
           The gateway answered in a shape this build did not expect, or a component threw.
           The rest of the console still works.
@@ -26,7 +28,7 @@ export function RouteError({
       <div className="page-error-actions">
         {reset ? (
           <button type="button" className="primary" onClick={reset}>
-            Try again
+            {t("Try again")}
           </button>
         ) : null}
         <button type="button" className="ghost" onClick={() => window.location.assign("/")}>
@@ -58,13 +60,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
       return (
         <div className="page-error" role="alert">
           <div className="page-error-head">
-            <h1>The console hit an error</h1>
-            <p className="page-sub">Reloading usually clears it. Nothing was changed on the gateway.</p>
+            <h1>{translate("The console hit an error")}</h1>
+            <p className="page-sub">{translate("Reloading usually clears it. Nothing was changed on the gateway.")}</p>
           </div>
           <ErrorNote error={this.state.error} />
           <div className="page-error-actions">
             <button type="button" className="primary" onClick={() => this.setState({ error: null })}>
-              Try again
+              {translate("Try again")}
             </button>
             <button type="button" className="ghost" onClick={() => window.location.reload()}>
               Reload

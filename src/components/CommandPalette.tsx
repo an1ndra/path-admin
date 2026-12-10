@@ -203,7 +203,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         <ul className="palette-list" role="listbox" aria-label={t("Results")} ref={listRef}>
           {results.length === 0 ? (
             <li className="palette-empty">
-              {loading ? t("Loading…") : `Nothing matches “${query.trim()}”.`}
+              {loading ? t("Loading…") : t("Nothing matches “{q}”.", { q: query.trim() })}
             </li>
           ) : (
             results.map((entry, index) => {

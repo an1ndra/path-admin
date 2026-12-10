@@ -89,13 +89,14 @@ function Kpi({
   spark?: number[];
   warn?: boolean;
 }) {
+  const { t } = useI18n();
   const ratio = meter ? Math.min(100, Math.max(0, meter.ratio * 100)) : 0;
   return (
     <div className={warn ? "dashboard-kpi is-warn" : "dashboard-kpi"}>
       <div className="dashboard-kpi-head">
         <span className="dashboard-kpi-label">
           {label}
-          {warn ? <span className="page-sr"> — needs attention</span> : null}
+          {warn ? <span className="page-sr"> {t("— needs attention")}</span> : null}
         </span>
         {hint ? (
           <span
@@ -391,7 +392,7 @@ export function Dashboard() {
         <div className="dashboard-controls">
           <span
             className={dataAge && Date.now() - dataAge < 120_000 ? "data-age" : "data-age is-stale"}
-            title={`Last successful load: ${dataAge ? new Date(dataAge).toLocaleString() : "never"}`}
+            title={t("Last successful load: {when}", { when: dataAge ? new Date(dataAge).toLocaleString() : t("never") })}
             aria-live="polite"
           >
             <span className="dot-live" aria-hidden="true" />
@@ -415,7 +416,7 @@ export function Dashboard() {
                   className={!custom && r.id === rangeId ? "on" : ""}
                   onClick={() => pick(r)}
                   aria-pressed={!custom && r.id === rangeId}
-                  title={`Last ${r.label}`}
+                  title={t("Last {label}", { label: r.label })}
                 >
                   {r.label}
                 </button>
@@ -500,12 +501,12 @@ export function Dashboard() {
           foot={
             <>
               {avgCost !== null ? (
-                <span>{usd(avgCost)} avg per request</span>
+                <span>{usd(avgCost)} {t("avg per request")}</span>
               ) : (
                 <span>{t("No billable requests in this window")}</span>
               )}
               {projected !== null ? (
-                <span title="Trailing-rate estimate, not a billed amount">
+                <span title={t("Trailing-rate estimate, not a billed amount")}>
                   ~{usd(projected)} / month
                 </span>
               ) : null}
@@ -515,10 +516,10 @@ export function Dashboard() {
         <Kpi
           label={t("Cache")}
           value={`${Math.round(cacheRatio * 100)}%`}
-          hint="prompt cache"
+          hint={t("prompt cache")}
           meter={{
             ratio: cacheRatio,
-            label: `${Math.round(cacheRatio * 100)}% of prompt tokens served from cache`,
+            label: t("{pct}% of prompt tokens served from cache", { pct: Math.round(cacheRatio * 100) }),
           }}
           foot={
             <>
@@ -544,7 +545,7 @@ export function Dashboard() {
           <Kpi
             label={t("MCP calls")}
             value={num(mcpStats.data.requests)}
-            hint="last 24h"
+            hint={t("last 24h")}
             warn={mcpStats.data.errors > 0}
             foot={
               <>
@@ -632,7 +633,7 @@ export function Dashboard() {
                   ? (v) => ms(v)
                   : (v) => num(v)
             }
-            label={`${metric} over time, ${label}`}
+            label={t("{metric} over time, {window}", { metric: metric === "spend" ? t("Spend") : metric === "latency" ? t("Latency") : t("Requests"), window: label })}
             note={chartNote}
             emptyHint={`No requests recorded in this ${custom ? "range" : `${label} window`} yet.`}
           />
@@ -651,7 +652,7 @@ export function Dashboard() {
       <div className="grid">
         <Panel
           title={t("Providers")}
-          hint={providers.data ? `${providers.data.length} configured` : "circuit state"}
+          hint={providers.data ? t("{n} configured", { n: providers.data.length }) : t("Circuit")}
           actions={providers.loading && providers.data ? <Updating label={t("Refreshing…")} /> : undefined}
         >
           {providers.loading && !providers.data ? (
@@ -659,7 +660,7 @@ export function Dashboard() {
           ) : providers.error ? (
             <ErrorNote error={providers.error} />
           ) : (providers.data ?? []).length === 0 ? (
-            <Empty>No providers configured.</Empty>
+            <Empty>{t("No providers configured.")}</Empty>
           ) : (
             <table>
               <thead>

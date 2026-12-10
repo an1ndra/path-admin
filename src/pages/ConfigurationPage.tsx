@@ -109,6 +109,7 @@ export function ConfigurationPage() {
   const promptForm = useForm({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [digestBusy, setDigestBusy] = useState(false);
   const [digest, setDigest] = useState<{ subject?: string; text?: string; reason?: string } | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
@@ -196,7 +197,7 @@ export function ConfigurationPage() {
   }
 
   async function testDigest() {
-    setBusy(true);
+    setDigestBusy(true);
     setNote(null);
     setDigest(null);
     try {
@@ -215,7 +216,7 @@ export function ConfigurationPage() {
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
     } finally {
-      setBusy(false);
+      setDigestBusy(false);
     }
   }
 
@@ -341,7 +342,7 @@ export function ConfigurationPage() {
   const promptTokens = Math.ceil(promptDraft.length / 4);
   const translationFields: FieldSpec[] = [
     {
-      name: t("hi"),
+      name: "hi",
       label: "Hindi (hi)",
       type: "textarea",
       wide: true,
@@ -351,7 +352,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: t("zh"),
+      name: "zh",
       label: "Chinese (zh)",
       type: "textarea",
       wide: true,
@@ -361,7 +362,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: t("ko"),
+      name: "ko",
       label: "Korean (ko)",
       type: "textarea",
       wide: true,
@@ -371,7 +372,7 @@ export function ConfigurationPage() {
       hint: "Selected by Accept-Language; blank means use the default prompt",
     },
     {
-      name: t("ja"),
+      name: "ja",
       label: "Japanese (ja)",
       type: "textarea",
       wide: true,
@@ -394,7 +395,7 @@ export function ConfigurationPage() {
       hint: "Plain text or Markdown. Prepended before the caller's messages.",
     },
     {
-      name: t("enabled"),
+      name: "enabled",
       label: "Apply to every chat request",
       type: "checkbox",
       hint: "Off keeps the text without sending it.",
@@ -412,7 +413,7 @@ export function ConfigurationPage() {
     ? currentPrompt.text.length > 240
       ? `${currentPrompt.text.slice(0, 240)}…`
       : currentPrompt.text
-    : "No prompt stored yet.";
+    : t("No prompt stored yet.");
 
   const { server: mailServer, delivery: mailDelivery } = mailSections(currentMail);
 
@@ -451,94 +452,17 @@ export function ConfigurationPage() {
         <div className="page-head-titles">
           <h1>{t("Configuration")}</h1>
           <p className="page-sub">
-            Gateway switches, alert delivery and the daily digest. Everything except email is
-            set by environment and shown read-only.
+            {t(
+              "The default system prompt and alert delivery you can change here, plus the gateway switches set by environment and shown read-only.",
+            )}
           </p>
         </div>
       </header>
       {note ? <p className="note">{note}</p> : null}
 
       <Panel
-        title={t("Gateway")}
-        hint={gw?.auth_mode === "proxy" ? t("SSO proxy") : "token auth"}
-        actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
-      >
-        {settings.loading && !settings.data ? (
-          <SkeletonFacts rows={7} />
-        ) : settings.error ? (
-          <ErrorNote error={settings.error} />
-        ) : (
-          <dl className="facts">
-            <div>
-              <dt>{t("Auth mode")}</dt>
-              <dd>{gw?.auth_mode ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>{t("Identity")}</dt>
-              <dd>{gw?.subject ?? "bootstrap token"}</dd>
-            </div>
-            <div>
-              <dt>{t("Scopes")}</dt>
-              <dd>
-                {(gw?.scopes ?? []).length > 0 ? (
-                  (gw?.scopes ?? []).map((scope) => (
-                    <Badge key={scope} tone={scope === "write" ? "info" : "neutral"}>
-                      {scope}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>Rate-limit backend</dt>
-              <dd>{gw?.rate_limit_backend ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Public catalogue</dt>
-              <dd>{gw?.public_models ? "GET /v1/models is open" : "key required"}</dd>
-            </div>
-            <div>
-              <dt>Demo key on first boot</dt>
-              <dd>{gw?.demo_key_bootstrap ? t("enabled") : t("disabled")}</dd>
-            </div>
-            <div>
-              <dt>{t("Prompt logging")}</dt>
-              <dd>{gw?.prompt_logging ? "on (PII store)" : "off"}</dd>
-            </div>
-          </dl>
-        )}
-      </Panel>
-
-      <Panel
-        title={t("Guardrails")}
-        hint="read-only here; set by environment"
-        actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
-      >
-        {settings.loading && !settings.data ? (
-          <SkeletonFacts rows={3} />
-        ) : (
-          <dl className="facts">
-            <div>
-              <dt>Prompt-log redaction</dt>
-              <dd>{gw?.guardrails?.prompt_log_redaction ? "on" : "off"}</dd>
-            </div>
-            <div>
-              <dt>Redact before send</dt>
-              <dd>{gw?.guardrails?.redact_before_send ? "on" : "off"}</dd>
-            </div>
-            <div>
-              <dt>{t("Moderation pre-flight")}</dt>
-              <dd>{gw?.guardrails?.moderation ? "on" : "off"}</dd>
-            </div>
-          </dl>
-        )}
-      </Panel>
-
-      <Panel
         title={t("Default system prompt")}
-        hint={currentPrompt?.enabled ? "prepended to every chat request" : "off"}
+        hint={currentPrompt?.enabled ? "prepended to every chat request" : undefined}
         actions={prompt.loading && prompt.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {prompt.loading && !prompt.data ? (
@@ -546,25 +470,32 @@ export function ConfigurationPage() {
         ) : prompt.error ? (
           <ErrorNote error={prompt.error} />
         ) : (
-          <div className="settings-body">
-            <p className="muted">
+          <div className="config-body">
+            <p className="config-lede">
+              Path sends this prompt first, then the caller's messages. A caller's own
+              system prompt is kept, not replaced.
+            </p>
+            <p className="config-status muted">
               {currentPrompt?.enabled ? (
                 <>
-                  <Badge tone="good">on</Badge>{" "}
-                  {currentPrompt.text.length.toLocaleString()} characters · ~
-                  {Math.ceil(currentPrompt.text.length / 4).toLocaleString()} tokens
+                  <Badge tone="good">on</Badge>
+                  <span>
+                    {currentPrompt.text.length.toLocaleString()} characters · ~
+                    {Math.ceil(currentPrompt.text.length / 4).toLocaleString()} tokens
+                  </span>
+                  {currentPrompt?.updated_at ? (
+                    <span>· updated {currentPrompt.updated_at}</span>
+                  ) : null}
                 </>
               ) : (
                 <>
-                  <Badge tone="neutral">off</Badge> callers still send their own prompts
+                  <Badge tone="neutral">off</Badge>
+                  <span>callers still send their own prompts</span>
                 </>
               )}
-              {currentPrompt?.updated_at ? (
-                <span className="muted"> · updated {currentPrompt.updated_at}</span>
-              ) : null}
             </p>
             <pre className="digest">{promptPreview}</pre>
-            <div className="modal-actions">
+            <div className="config-actions">
               {currentPrompt?.enabled ? (
                 <button
                   type="button"
@@ -586,10 +517,6 @@ export function ConfigurationPage() {
                 Edit prompt
               </button>
             </div>
-            <p className="muted small">
-              Path sends this prompt first, then the caller's messages. A caller's own
-              system prompt is kept, not replaced.
-            </p>
           </div>
         )}
       </Panel>
@@ -604,24 +531,28 @@ export function ConfigurationPage() {
         ) : mail.error ? (
           <ErrorNote error={mail.error} />
         ) : (
-          <div className="settings-body">
-            <p className="muted">
+          <div className="config-body">
+            <p className="config-lede">
+              Covers budget thresholds, provider circuits, provider error rates and the daily
+              digest. The webhook channel is separate and stays configured by environment.
+            </p>
+            <p className="config-status muted">
               {currentMail?.configured ? (
                 <>
-                  <Badge tone="good">on</Badge> {currentMail.host}:{currentMail.port ?? 587} →{" "}
-                  {currentMail.to}{" "}
-                  <span className="muted">
-                    · password {currentMail.has_password ? "stored" : "not set"}
+                  <Badge tone="good">on</Badge>
+                  <span>
+                    {currentMail.host}:{currentMail.port ?? 587} → {currentMail.to}
                   </span>
+                  <span>· password {currentMail.has_password ? "stored" : "not set"}</span>
                 </>
               ) : (
                 <>
-                  <Badge tone="neutral">off</Badge> alerts go nowhere until this is configured
+                  <Badge tone="neutral">off</Badge>
+                  <span>alerts go nowhere until this is configured</span>
                 </>
               )}
             </p>
-
-            <div className="modal-actions">
+            <div className="config-actions">
               {currentMail?.configured ? (
                 <button
                   type="button"
@@ -652,32 +583,30 @@ export function ConfigurationPage() {
                 disabled={!canWrite}
                 title={readOnlyHint}
               >
-                {currentMail?.configured ? "Edit email" : "Configure email"}
+                {currentMail?.configured ? t("Edit email") : t("Configure email")}
               </button>
             </div>
-            <p className="muted small">
-              Covers budget thresholds, provider circuits, provider error rates and the daily
-              digest. The webhook channel is separate and stays configured by environment.
-            </p>
           </div>
         )}
-      </Panel>
-
-      <Panel title={t("Daily digest")} hint="08:00 by default, GATEWAY_DIGEST_CRON">
-        <div className="settings-body">
-          <p className="muted">
-            One email a day with yesterday's requests, spend, tokens, failures and the slowest
-            model. It reuses the alert mailbox above and sends nothing for an empty day.
+        <div className="config-subsection">
+          <div className="config-sub-head">
+            <h3 className="page-section-title">{t("Daily digest")}</h3>
+            <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
+          </div>
+          <p className="config-lede">
+            {t(
+              "One email a day with yesterday's requests, spend, tokens, failures and the slowest model. It reuses this mailbox and sends nothing for an empty day.",
+            )}
           </p>
-          <div className="modal-actions">
+          <div className="config-actions">
             <button
               type="button"
               className="ghost"
-              disabled={busy || !canWrite}
+              disabled={digestBusy || !canWrite}
               title={readOnlyHint}
               onClick={testDigest}
             >
-              {busy ? "Working…" : "Render yesterday's digest"}
+              {digestBusy ? "Working…" : t("Render yesterday's digest")}
             </button>
           </div>
           {digest?.text ? (
@@ -686,9 +615,74 @@ export function ConfigurationPage() {
         </div>
       </Panel>
 
+      <Panel
+        title={t("Gateway")}
+        hint={t("read-only — set by environment")}
+        actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
+      >
+        {settings.loading && !settings.data ? (
+          <SkeletonFacts rows={10} />
+        ) : settings.error ? (
+          <ErrorNote error={settings.error} />
+        ) : (
+          <dl className="facts">
+            <div>
+              <dt>{t("Auth mode")}</dt>
+              <dd>{gw?.auth_mode ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>{t("Identity")}</dt>
+              <dd>{gw?.subject ?? "bootstrap token"}</dd>
+            </div>
+            <div>
+              <dt>{t("Scopes")}</dt>
+              <dd>
+                {(gw?.scopes ?? []).length > 0 ? (
+                  (gw?.scopes ?? []).map((scope) => (
+                    <Badge key={scope} tone={scope === "write" ? "info" : "neutral"}>
+                      {scope}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("Rate-limit backend")}</dt>
+              <dd>{gw?.rate_limit_backend ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>{t("Public catalogue")}</dt>
+              <dd>{gw?.public_models ? t("GET /v1/models is open") : "key required"}</dd>
+            </div>
+            <div>
+              <dt>{t("Demo key on first boot")}</dt>
+              <dd>{gw?.demo_key_bootstrap ? t("enabled") : t("disabled")}</dd>
+            </div>
+            <div>
+              <dt>{t("Prompt logging")}</dt>
+              <dd>{gw?.prompt_logging ? "on (PII store)" : "off"}</dd>
+            </div>
+            <div>
+              <dt>{t("Prompt-log redaction")}</dt>
+              <dd>{gw?.guardrails?.prompt_log_redaction ? "on" : "off"}</dd>
+            </div>
+            <div>
+              <dt>{t("Redact before send")}</dt>
+              <dd>{gw?.guardrails?.redact_before_send ? "on" : "off"}</dd>
+            </div>
+            <div>
+              <dt>{t("Moderation pre-flight")}</dt>
+              <dd>{gw?.guardrails?.moderation ? "on" : "off"}</dd>
+            </div>
+          </dl>
+        )}
+      </Panel>
+
       {mailOpen ? (
         <Dialog
-          title={currentMail?.configured ? t("Alert email") : "Configure alert email"}
+          title={currentMail?.configured ? t("Alert email") : t("Configure alert email")}
           lede="Alerts are sent through this SMTP server. Blank fields keep the stored value; the password is write-only, and a single '-' clears it."
           onClose={() => setMailOpen(false)}
           onSubmit={(event) => {
@@ -710,11 +704,11 @@ export function ConfigurationPage() {
           }
         >
           <DialogSection
-            label="SMTP server"
+            label={t("SMTP server")}
             note={currentMail?.configured ? "saved values shown below" : "not configured yet"}
           >
             <div className="dlg-current">
-              <strong>Stored</strong>
+              <strong>{t("Stored")}</strong>
               {currentMail?.configured ? (
                 <>
                   <span className="mono">
@@ -730,7 +724,7 @@ export function ConfigurationPage() {
             </div>
             <Fields spec={mailServer} form={form} columns={3} />
           </DialogSection>
-          <DialogSection label="Delivery" note="where budget and circuit alerts land">
+          <DialogSection label={t("Delivery")} note="where budget and circuit alerts land">
             <Fields spec={mailDelivery} form={form} />
           </DialogSection>
         </Dialog>
