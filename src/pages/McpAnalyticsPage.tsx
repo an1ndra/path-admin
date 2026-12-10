@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
-import { Bars, Line, Ranked, type Bar } from "../components/chart";
+import { Bars, Line, MultiLine, Ranked, type Bar } from "../components/chart";
 import { clock, ms, num, when } from "../format";
 import type { McpCallRow, McpStats } from "../types";
 import "../styles/dashboard.css";
@@ -23,7 +23,7 @@ function isoDay(date: Date): string {
   return local.toISOString().slice(0, 10);
 }
 
-type Metric = "requests" | "failures" | "latency";
+type Metric = "requests" | "failures" | "latency" | "all";
 
 /**
  * MCP call analytics: KPIs, the calls-over-time chart, per-server and per-tool rankings,
@@ -213,6 +213,7 @@ export function McpAnalyticsPage() {
                 ["requests", "Requests"],
                 ["failures", "Errors"],
                 ["latency", "Latency"],
+                ["all", "All"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -220,7 +221,10 @@ export function McpAnalyticsPage() {
                 type="button"
                 aria-pressed={metric === id}
                 className={metric === id ? "on" : undefined}
-                onClick={() => setMetric(id)}
+                onClick={() => {
+                  setMetric(id);
+                  if (id === "all") setView("line");
+                }}
               >
                 {label}
               </button>
@@ -236,7 +240,36 @@ export function McpAnalyticsPage() {
             Analytics are unavailable right now ({stats.error}).
           </p>
         ) : (
-          view === "line" ? (
+          metric === "all" ? (
+            <MultiLine
+              labels={(stats.data?.series ?? []).map((point) => {
+                const at = new Date(point.from);
+                return (stats.data?.bucket_seconds ?? 3600) >= 86400
+                  ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+                  : at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+              })}
+              series={[
+                {
+                  name: "Requests",
+                  color: "#5ea9ff",
+                  values: (stats.data?.series ?? []).map((point) => point.requests),
+                  titles: (stats.data?.series ?? []).map(
+                    (point) => `${when(point.from)} · ${num(point.requests)} calls`,
+                  ),
+                },
+                {
+                  name: "Errors",
+                  color: "#f5a65b",
+                  values: (stats.data?.series ?? []).map((point) => point.failures),
+                  titles: (stats.data?.series ?? []).map(
+                    (point) => `${when(point.from)} · ${num(point.failures)} errors`,
+                  ),
+                },
+              ]}
+              label={`Requests and errors over time, ${windowPreset}`}
+              emptyHint="No MCP calls in this window yet."
+            />
+          ) : view === "line" ? (
             <Line
               data={bars}
               label={`${metric} over time, ${windowPreset}`}

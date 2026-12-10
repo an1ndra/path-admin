@@ -335,3 +335,149 @@ export function Line({
     </div>
   );
 }
+
+export interface LineSeries {
+  name: string;
+  color: string;
+  values: number[];
+  /** Hover text per point; falls back to "name: value". */
+  titles?: string[];
+}
+
+/**
+ * Several series on one set of axes, for when the question is "how do these move
+ * together" rather than "what is each value". Same stretched-viewBox trick as Line.
+ */
+export function MultiLine({
+  labels,
+  series,
+  height = 148,
+  label,
+  emptyHint,
+}: {
+  labels: string[];
+  series: LineSeries[];
+  height?: number;
+  label?: string;
+  emptyHint?: string;
+}) {
+  const count = labels.length;
+  const peak = Math.max(0, ...series.flatMap((s) => s.values));
+  if (count === 0 || peak === 0) {
+    return (
+      <div className="dash-chart dash-chart-empty">
+        <div className="dash-chart-plot" style={{ height }}>
+          <div className="dash-chart-area">
+            <div className="dash-chart-grid" aria-hidden="true">
+              <span className="is-base" style={{ bottom: 0 }} />
+            </div>
+            <p className="dash-chart-empty-msg">{emptyHint ?? "No traffic in this window."}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const ticks = axisTicks(peak);
+  const top = Math.max(1, ticks[ticks.length - 1]);
+  const width = 100;
+  const x = (i: number) => (count === 1 ? width / 2 : (i / (count - 1)) * width);
+  const y = (value: number) => 100 - (value / top) * 100;
+  const peakIndex = series[0].values.indexOf(peak);
+
+  return (
+    <div className="dash-chart">
+      <div className="dash-chart-plot" style={{ height }}>
+        <div className="dash-chart-y" aria-hidden="true">
+          {ticks.map((tick) => (
+            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}>
+              {NUMBER.format(tick)}
+            </span>
+          ))}
+        </div>
+        <div className="dash-chart-area" role="img" aria-label={label}>
+          <div className="dash-chart-grid" aria-hidden="true">
+            {ticks.map((tick) => (
+              <span
+                key={tick}
+                className={tick === 0 ? "is-base" : ""}
+                style={{ bottom: `${(tick / top) * 100}%` }}
+              />
+            ))}
+          </div>
+          <svg
+            viewBox={`0 0 ${width} 100`}
+            preserveAspectRatio="none"
+            width="100%"
+            height="100%"
+            aria-hidden="true"
+            focusable="false"
+            style={{ display: "block" }}
+          >
+            {series.map((s) => {
+              const pts = s.values.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ");
+              const area = `0,100 ${pts} ${width},100`;
+              return (
+                <g key={s.name}>
+                  <polygon points={area} fill={s.color} opacity="0.14" />
+                  <polyline
+                    points={pts}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                  {s.values.map((v, i) =>
+                    s.titles?.[i] ? (
+                      <circle key={i} cx={x(i)} cy={y(v)} r="1.1" fill={s.color}>
+                        <title>{s.titles[i]}</title>
+                      </circle>
+                    ) : null,
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+
+      <div className="dash-chart-x" aria-hidden="true">
+        {xTickIndices(count).map((idx) => {
+          const position = count === 1 ? 50 : ((idx + 0.5) / count) * 100;
+          const edge = idx === 0 ? " is-first" : idx === count - 1 ? " is-last" : "";
+          return (
+            <span key={idx} className={`dash-chart-x-label${edge}`} style={{ left: `${position}%` }}>
+              {labels[idx]}
+            </span>
+          );
+        })}
+      </div>
+
+      <div className="dash-chart-foot">
+        <span>
+          <b>Peak</b> {NUMBER.format(peak)} at {labels[peakIndex]}
+        </span>
+        <span>{count} buckets</span>
+      </div>
+
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 8 }} aria-hidden="true">
+        {series.map((s) => (
+          <span key={s.name} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)" }}>
+            <span
+              style={{
+                width: 18,
+                height: 3,
+                borderRadius: 2,
+                background: s.color,
+                display: "inline-block",
+              }}
+            />
+            {s.name} · {NUMBER.format(s.values.reduce((a, b) => a + b, 0))}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
