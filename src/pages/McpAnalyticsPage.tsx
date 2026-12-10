@@ -65,7 +65,7 @@ export function McpAnalyticsPage() {
               key={id}
               type="button"
               aria-pressed={windowPreset === id}
-              className={windowPreset === id ? "is-active" : undefined}
+              className={windowPreset === id ? "on" : undefined}
               onClick={() => setWindowPreset(id)}
             >
               {label}
@@ -111,7 +111,7 @@ export function McpAnalyticsPage() {
                 key={id}
                 type="button"
                 aria-pressed={metric === id}
-                className={metric === id ? "is-active" : undefined}
+                className={metric === id ? "on" : undefined}
                 onClick={() => setMetric(id)}
               >
                 {label}

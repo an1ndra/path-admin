@@ -207,7 +207,7 @@ export function McpPage() {
                   key={id}
                   type="button"
                   aria-pressed={stateFilter === id}
-                  className={stateFilter === id ? "is-active" : undefined}
+                  className={stateFilter === id ? "on" : undefined}
                   onClick={() => setStateFilter(id)}
                 >
                   {label}
