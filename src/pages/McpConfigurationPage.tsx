@@ -35,6 +35,11 @@ export function McpConfigurationPage() {
   const [catalogueDelete, setCatalogueDelete] = useState<McpCatalogueEntry | null>(null);
     const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [serverQuery, setServerQuery] = useState("");
+  const [serverState, setServerState] = useState<"all" | "enabled" | "disabled">("all");
+  const [catalogueQuery, setCatalogueQuery] = useState("");
+  const [catalogueState, setCatalogueState] = useState<"all" | "installed" | "not-installed">("all");
+  const [catalogueCategory, setCatalogueCategory] = useState("");
 
   async function reload() {
     servers.reload();
@@ -58,6 +63,39 @@ export function McpConfigurationPage() {
 
   const endpoint = `${gatewayOrigin.replace(/\/$/, "")}/mcp`;
 
+  const serverRows = servers.data ?? [];
+  const visibleServers = serverRows.filter((row) => {
+    if (serverState === "enabled" && !row.enabled) return false;
+    if (serverState === "disabled" && row.enabled) return false;
+    const needle = serverQuery.trim().toLowerCase();
+    return (
+      !needle ||
+      `${row.name} ${row.slug} ${row.category ?? ""} ${row.url} ${row.auth_type}`
+        .toLowerCase()
+        .includes(needle)
+    );
+  });
+  const serversFiltered = serverQuery.trim() !== "" || serverState !== "all";
+
+  const catalogueRows = catalogue.data ?? [];
+  const catalogueCategories = [
+    ...new Set(catalogueRows.map((entry) => entry.category).filter((c): c is string => Boolean(c))),
+  ].sort();
+  const visibleCatalogue = catalogueRows.filter((entry) => {
+    if (catalogueState === "installed" && !entry.installed) return false;
+    if (catalogueState === "not-installed" && entry.installed) return false;
+    if (catalogueCategory && entry.category !== catalogueCategory) return false;
+    const needle = catalogueQuery.trim().toLowerCase();
+    return (
+      !needle ||
+      `${entry.name} ${entry.slug} ${entry.category ?? ""} ${entry.url} ${entry.auth_type}`
+        .toLowerCase()
+        .includes(needle)
+    );
+  });
+  const catalogueFiltered =
+    catalogueQuery.trim() !== "" || catalogueState !== "all" || catalogueCategory !== "";
+
   return (
     <>
       <div className="page-head page-head-titled">
@@ -78,13 +116,53 @@ export function McpConfigurationPage() {
       ) : null}
       
 
-      <Panel title={t("Installed servers")} hint={t("endpoint, auth and limits")}>
+      <Panel
+        title={t("Installed servers")}
+        hint={
+          serversFiltered
+            ? t("{count} shown", { count: visibleServers.length })
+            : t("endpoint, auth and limits")
+        }
+        actions={
+          <>
+            <input
+              className="dlg-input"
+              style={{ width: 190, height: 32 }}
+              value={serverQuery}
+              placeholder={t("Search servers…")}
+              aria-label={t("Search servers")}
+              onChange={(e) => setServerQuery(e.target.value)}
+            />
+            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+              {(
+                [
+                  ["all", t("All")],
+                  ["enabled", t("Enabled")],
+                  ["disabled", t("Disabled")],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={serverState === id}
+                  className={serverState === id ? "on" : undefined}
+                  onClick={() => setServerState(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+      >
         {servers.loading && !servers.data ? (
           <SkeletonTable rows={3} columns={5} />
         ) : servers.error ? (
           <ErrorNote error={servers.error} />
         ) : (servers.data ?? []).length === 0 ? (
           <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
+        ) : visibleServers.length === 0 ? (
+          <Empty>{t("No servers match that filter.")}</Empty>
         ) : (
           <table className="rc-table">
             <thead>
@@ -98,7 +176,7 @@ export function McpConfigurationPage() {
               </tr>
             </thead>
             <tbody>
-              {(servers.data ?? []).map((row) => (
+              {visibleServers.map((row) => (
                 <tr key={row.id}>
                   <td data-label={t("Server")}>
                     {row.name}
@@ -139,18 +217,65 @@ export function McpConfigurationPage() {
 
       <Panel
         title={t("Catalogue templates")}
-        hint={t("stored in the database")}
+        hint={
+          catalogueFiltered
+            ? t("{count} shown", { count: visibleCatalogue.length })
+            : t("stored in the database")
+        }
         actions={
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => setCatalogueEdit("new")}
-            disabled={!canWrite}
-            title={readOnlyHint}
-          >
-            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-            {t("Add entry")}
-          </button>
+          <>
+            <input
+              className="dlg-input"
+              style={{ width: 190, height: 32 }}
+              value={catalogueQuery}
+              placeholder={t("Search catalogue…")}
+              aria-label={t("Search catalogue")}
+              onChange={(e) => setCatalogueQuery(e.target.value)}
+            />
+            <select
+              className="dlg-input"
+              style={{ height: 32 }}
+              value={catalogueCategory}
+              aria-label={t("Filter by category")}
+              onChange={(e) => setCatalogueCategory(e.target.value)}
+            >
+              <option value="">{t("All categories")}</option>
+              {catalogueCategories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+              {(
+                [
+                  ["all", t("All")],
+                  ["installed", t("Installed")],
+                  ["not-installed", t("Not installed")],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={catalogueState === id}
+                  className={catalogueState === id ? "on" : undefined}
+                  onClick={() => setCatalogueState(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setCatalogueEdit("new")}
+              disabled={!canWrite}
+              title={readOnlyHint}
+            >
+              <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+              {t("Add entry")}
+            </button>
+          </>
         }
       >
         {catalogue.loading && !catalogue.data ? (
@@ -159,6 +284,8 @@ export function McpConfigurationPage() {
           <ErrorNote error={catalogue.error} />
         ) : (catalogue.data ?? []).length === 0 ? (
           <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
+        ) : visibleCatalogue.length === 0 ? (
+          <Empty>{t("No catalogue entries match that filter.")}</Empty>
         ) : (
           <table className="rc-table">
             <thead>
@@ -171,7 +298,7 @@ export function McpConfigurationPage() {
               </tr>
             </thead>
             <tbody>
-              {(catalogue.data ?? []).map((entry) => (
+              {visibleCatalogue.map((entry) => (
                 <tr key={entry.slug}>
                   <td data-label={t("Name")}>
                     {entry.name}
