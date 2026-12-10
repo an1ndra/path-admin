@@ -62,7 +62,7 @@ export function McpAnalyticsPage() {
         ? at.toLocaleDateString(undefined, { month: "short", day: "numeric" })
         : at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
       value,
-      title: `${when(point.from)} · ${num(point.requests)} calls · ${num(point.failures)} errors · p95 ${ms(point.p95_latency_ms)}`,
+      title: t("{when} · {count} calls · {errors} errors · p95 {latency}", { when: when(point.from), count: num(point.requests), errors: num(point.failures), latency: ms(point.p95_latency_ms) }),
     };
   });
 
@@ -127,7 +127,7 @@ export function McpAnalyticsPage() {
                 title={t("Choose a date range")}
                 onClick={() => setCustomOpen((open) => !open)}
               >
-                Custom
+                {t("Custom")}
               </button>
             </div>
             {customOpen ? (
@@ -307,7 +307,7 @@ export function McpAnalyticsPage() {
             data={data.by_server.slice(0, 8).map((row) => ({
               label: row.server,
               value: row.requests,
-              title: `${num(row.requests)} calls · ${num(row.errors)} errors`,
+              title: t("{count} calls · {errors} errors", { count: num(row.requests), errors: num(row.errors) }),
             }))}
             format={(v) => num(v)}
           />
@@ -322,7 +322,7 @@ export function McpAnalyticsPage() {
             data={data.by_tool.slice(0, 8).map((row) => ({
               label: row.tool,
               value: row.requests,
-              title: `${num(row.requests)} calls · ${num(row.errors)} errors`,
+              title: t("{count} calls · {errors} errors", { count: num(row.requests), errors: num(row.errors) }),
             }))}
             format={(v) => num(v)}
           />

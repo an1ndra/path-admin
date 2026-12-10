@@ -597,7 +597,7 @@ export function KeysPage() {
             </>
           }
         >
-          <DialogSection label={t("Amount")} note={`current credit cap ${usd(topUp.credit_limit_usd)}`}>
+          <DialogSection label={t("Amount")} note={t("current credit cap {cap}", { cap: usd(topUp.credit_limit_usd) })}>
             <div className="dlg-field">
               <label htmlFor="topup-amount">
                 Amount to add <em>*</em>
@@ -677,8 +677,8 @@ export function KeysPage() {
         <ConfirmDialog
           title={
             pendingRevoke === "bulk"
-              ? `Revoke ${selected.size} selected key${selected.size === 1 ? "" : "s"}?`
-              : `Revoke “${pendingRevoke.name}”?`
+              ? (selected.size === 1 ? t("Revoke {count} selected key?", { count: selected.size }) : t("Revoke {count} selected keys?", { count: selected.size }))
+              : t("Revoke “{name}”?", { name: pendingRevoke.name })
           }
           lede="Requests using a revoked key start failing immediately. Spend history is kept, but the secret cannot be restored."
           confirmLabel={pendingRevoke === "bulk" ? t("Revoke selected") : t("Revoke key")}

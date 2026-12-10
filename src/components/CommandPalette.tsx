@@ -74,7 +74,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             id: `key:${key.id}`,
             group: t("Client keys"),
             label: key.name,
-            hint: `${usd(key.used_usd)} used · ${key.enabled ? "active" : "revoked"}`,
+            hint: t("{amount} used · {state}", { amount: usd(key.used_usd), state: key.enabled ? t("active") : t("revoked") }),
             href: `/usage?keyId=${key.id}`,
             keywords: key.prefix ?? "",
           });

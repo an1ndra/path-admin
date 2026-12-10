@@ -32,7 +32,7 @@ export function Secret({ value, label }: { value: string; label: string }) {
         className="ghost secret-icon"
         aria-label={revealed ? t("Hide {label}", { label }) : t("Show {label}", { label })}
         aria-pressed={revealed}
-        title={revealed ? "Hide" : "Show"}
+        title={revealed ? t("Hide") : t("Show")}
         onClick={() => setRevealed((current) => !current)}
       >
         <Eye open={revealed} />

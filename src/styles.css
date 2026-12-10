@@ -465,16 +465,24 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 .muted.small { font-size: 12px; margin: 0; }
 
 /* --- configuration page ---------------------------------------------------
-   One rhythm per panel: lede, status, detail, then actions under the text
-   (not exiled to the far edge by .modal-actions). */
+   A narrow column (wide panels left every line trailing into empty space),
+   actions in the panel headers, and gateway switches as label/value rows
+   instead of tiles that wrap mid-row. */
 
+.config-stack { max-width: 940px; }
 .config-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 .config-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
-.config-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .config-subsection { border-top: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.config-sub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.config-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+button.primary.small { padding: 4px 10px; font-size: 12px; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
+.config-facts { margin: 0; padding: 4px 16px 10px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; }
+.config-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: none; }
+.config-facts dd { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .config-facts { grid-template-columns: 1fr; } }
 
 /* --- add-model dialog ---------------------------------------------------
    Self-contained tokens: the dialog follows the design spec exactly without

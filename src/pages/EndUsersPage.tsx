@@ -125,7 +125,7 @@ export function EndUsersPage() {
                 setBulkOpen(true);
               }}
             >
-              Block selected
+              {t("Block selected")}
             </button>
           ) : null}
         </div>
@@ -230,7 +230,7 @@ export function EndUsersPage() {
           lede={
             bulkOpen
               ? "Requests carrying any of the selected end_user ids will be refused before reaching a provider. Usage already stored is kept."
-              : `Requests carrying end_user "${target?.end_user}" will be refused before reaching a provider. Usage already stored is kept.`
+              : t('Requests carrying end_user "{name}" will be refused before reaching a provider. Usage already stored is kept.', { name: target?.end_user ?? "" })
           }
           onClose={() => {
             setTarget(null);

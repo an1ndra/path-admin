@@ -114,7 +114,7 @@ export function Bars({
             aria-label={
               label
                 ? `${label}: peak ${format(peak.value)} in ${peak.label}`
-                : `Bar chart, peak ${format(peak.value)} in ${peak.label}`
+                : t("Bar chart, peak {value} in {at}", { value: format(peak.value), at: peak.label })
             }
           >
             {data.map((d, i) => {

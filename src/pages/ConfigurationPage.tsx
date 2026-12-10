@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useI18n } from "../i18n";
+import { translate, useI18n } from "../i18n";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -13,6 +13,7 @@ import {
   type FieldSpec,
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
+import { when } from "../format";
 import type { GatewaySettings, SystemPromptSettings } from "../types";
 
 interface MailSettings {
@@ -49,7 +50,7 @@ function mailSections(current: MailSettings | null | undefined): {
       wide: true,
       required: !current?.host,
       placeholder: "smtp.postmarkapp.com",
-      hint: current?.host ? `stored: ${current.host}` : "not set yet",
+      hint: current?.host ? translate("stored: {value}", { value: current.host }) : translate("not set yet"),
     },
     {
       name: "port",
@@ -63,7 +64,7 @@ function mailSections(current: MailSettings | null | undefined): {
       name: "username",
       label: "Username",
       placeholder: "API token or mailbox user",
-      hint: current?.username ? `stored: ${current.username}` : "optional",
+      hint: current?.username ? translate("stored: {value}", { value: current.username }) : "optional",
     },
     {
       name: "password",
@@ -155,7 +156,7 @@ export function ConfigurationPage() {
       form.reset({});
       setNote(
         saved.configured
-          ? `Saved. Alert email goes to ${saved.to} via ${saved.host}:${saved.port ?? 587}.`
+          ? t("Saved. Alert email goes to {to} via {host}:{port}.", { to: saved.to ?? "", host: saved.host ?? "", port: saved.port ?? 587 })
           : "Saved, but email alerting is off.",
       );
       await mail.reload();
@@ -211,7 +212,7 @@ export function ConfigurationPage() {
           ? "Digest sent — the rendered text is below."
           : result.reason === "no_traffic"
             ? "Yesterday had no traffic, so no digest was sent."
-            : `Digest not sent (${result.reason ?? "unknown"}).`,
+            : t("Digest not sent ({reason}).", { reason: result.reason ?? "unknown" }),
       );
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Failed");
@@ -243,24 +244,24 @@ export function ConfigurationPage() {
     const valid = promptForm.validate([], (): Errors => {
       const errors: Errors = {};
       if (text.length > promptMax) {
-        errors.text = `Use at most ${promptMax} characters.`;
+        errors.text = translate("Use at most {max} characters.", { max: promptMax });
       } else if (enabled && !text.trim()) {
         errors.text = "Write a prompt, or switch the default off.";
       }
       if (hi.length > promptMax) {
-        errors.hi = `Use at most ${promptMax} characters.`;
+        errors.hi = translate("Use at most {max} characters.", { max: promptMax });
       }
       if (bn.length > promptMax) {
-        errors.bn = `Use at most ${promptMax} characters.`;
+        errors.bn = translate("Use at most {max} characters.", { max: promptMax });
       }
       if (zh.length > promptMax) {
-        errors.zh = `Use at most ${promptMax} characters.`;
+        errors.zh = translate("Use at most {max} characters.", { max: promptMax });
       }
       if (ko.length > promptMax) {
-        errors.ko = `Use at most ${promptMax} characters.`;
+        errors.ko = translate("Use at most {max} characters.", { max: promptMax });
       }
       if (ja.length > promptMax) {
-        errors.ja = `Use at most ${promptMax} characters.`;
+        errors.ja = translate("Use at most {max} characters.", { max: promptMax });
       }
       return errors;
     });
@@ -277,7 +278,7 @@ export function ConfigurationPage() {
         { enabled, text, translations: { hi, bn, zh, ko, ja } });
       setNote(
         saved.enabled
-          ? `Saved. Path now prepends ${text.length} characters to every chat request.`
+          ? t("Saved. Path now prepends {count} characters to every chat request.", { count: text.length })
           : "Saved, but the default prompt is off. The text is kept.",
       );
       await prompt.reload();
@@ -314,7 +315,7 @@ export function ConfigurationPage() {
     const text = await file.text();
     if (text.length > promptMax) {
       promptForm.setErrors({
-        text: `That file has ${text.length.toLocaleString()} characters; the limit is ${promptMax.toLocaleString()}.`,
+        text: t("That file has {count} characters; the limit is {max}.", { count: text.length.toLocaleString(), max: promptMax.toLocaleString() }),
       });
       focusFirstError();
       return;
@@ -442,6 +443,7 @@ export function ConfigurationPage() {
 
   return (
     <>
+      <div className="config-stack">
       {!canWrite ? (
         <p className="note" role="note">
           This token is read-only. Changing mail settings, sending a test alert or rendering a
@@ -463,7 +465,35 @@ export function ConfigurationPage() {
       <Panel
         title={t("Default system prompt")}
         hint={currentPrompt?.enabled ? "prepended to every chat request" : undefined}
-        actions={prompt.loading && prompt.data ? <Updating label={t("Refreshing…")} /> : undefined}
+        actions={
+          <>
+            {prompt.loading && prompt.data ? <Updating label={t("Refreshing…")} /> : null}
+            {currentPrompt ? (
+              <>
+                {currentPrompt.enabled ? (
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={disablePrompt}
+                    disabled={promptForm.busy || !canWrite}
+                    title={readOnlyHint}
+                  >
+                    Disable
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={openPrompt}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  Edit prompt
+                </button>
+              </>
+            ) : null}
+          </>
+        }
       >
         {prompt.loading && !prompt.data ? (
           <SkeletonFacts rows={3} />
@@ -484,7 +514,7 @@ export function ConfigurationPage() {
                     {Math.ceil(currentPrompt.text.length / 4).toLocaleString()} tokens
                   </span>
                   {currentPrompt?.updated_at ? (
-                    <span>· updated {currentPrompt.updated_at}</span>
+                    <span>· updated {when(currentPrompt.updated_at)}</span>
                   ) : null}
                 </>
               ) : (
@@ -495,36 +525,54 @@ export function ConfigurationPage() {
               )}
             </p>
             <pre className="digest">{promptPreview}</pre>
-            <div className="config-actions">
-              {currentPrompt?.enabled ? (
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={disablePrompt}
-                  disabled={promptForm.busy || !canWrite}
-                  title={readOnlyHint}
-                >
-                  Disable
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="primary"
-                onClick={openPrompt}
-                disabled={!canWrite}
-                title={readOnlyHint}
-              >
-                Edit prompt
-              </button>
-            </div>
           </div>
         )}
       </Panel>
 
       <Panel
         title={t("Alert email")}
-        hint={currentMail ? `source: ${currentMail.source}` : undefined}
-        actions={mail.loading && mail.data ? <Updating label={t("Refreshing…")} /> : undefined}
+        hint={currentMail ? t("source: {source}", { source: currentMail.source }) : undefined}
+        actions={
+          <>
+            {mail.loading && mail.data ? <Updating label={t("Refreshing…")} /> : null}
+            {currentMail ? (
+              <>
+                {currentMail.configured ? (
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={disableMail}
+                    disabled={!canWrite}
+                    title={readOnlyHint}
+                  >
+                    Disable
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={busy || !canWrite}
+                  title={readOnlyHint}
+                  onClick={testAlert}
+                >
+                  Send test alert
+                </button>
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    form.reset({});
+                    setMailOpen(true);
+                  }}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  {currentMail.configured ? t("Edit email") : t("Configure email")}
+                </button>
+              </>
+            ) : null}
+          </>
+        }
       >
         {mail.loading && !mail.data ? (
           <SkeletonFacts rows={4} />
@@ -552,63 +600,29 @@ export function ConfigurationPage() {
                 </>
               )}
             </p>
-            <div className="config-actions">
-              {currentMail?.configured ? (
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={disableMail}
-                  disabled={!canWrite}
-                  title={readOnlyHint}
-                >
-                  Disable
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="ghost"
-                disabled={busy || !canWrite}
-                title={readOnlyHint}
-                onClick={testAlert}
-              >
-                Send test alert
-              </button>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  form.reset({});
-                  setMailOpen(true);
-                }}
-                disabled={!canWrite}
-                title={readOnlyHint}
-              >
-                {currentMail?.configured ? t("Edit email") : t("Configure email")}
-              </button>
-            </div>
           </div>
         )}
         <div className="config-subsection">
           <div className="config-sub-head">
             <h3 className="page-section-title">{t("Daily digest")}</h3>
-            <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
+            <span className="config-sub-actions">
+              <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
+              <button
+                type="button"
+                className="ghost small"
+                disabled={digestBusy || !canWrite}
+                title={readOnlyHint}
+                onClick={testDigest}
+              >
+                {digestBusy ? "Working…" : t("Render yesterday's digest")}
+              </button>
+            </span>
           </div>
           <p className="config-lede">
             {t(
               "One email a day with yesterday's requests, spend, tokens, failures and the slowest model. It reuses this mailbox and sends nothing for an empty day.",
             )}
           </p>
-          <div className="config-actions">
-            <button
-              type="button"
-              className="ghost"
-              disabled={digestBusy || !canWrite}
-              title={readOnlyHint}
-              onClick={testDigest}
-            >
-              {digestBusy ? "Working…" : t("Render yesterday's digest")}
-            </button>
-          </div>
           {digest?.text ? (
             <pre className="digest">{digest.subject ? `${digest.subject}\n\n` : ""}{digest.text}</pre>
           ) : null}
@@ -625,7 +639,7 @@ export function ConfigurationPage() {
         ) : settings.error ? (
           <ErrorNote error={settings.error} />
         ) : (
-          <dl className="facts">
+          <dl className="config-facts">
             <div>
               <dt>{t("Auth mode")}</dt>
               <dd>{gw?.auth_mode ?? "—"}</dd>
@@ -679,6 +693,7 @@ export function ConfigurationPage() {
           </dl>
         )}
       </Panel>
+      </div>
 
       {mailOpen ? (
         <Dialog

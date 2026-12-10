@@ -58,11 +58,13 @@ export function McpPage() {
       setProbe(result);
       setNote(
         result.ok
-          ? `${row.slug}: ${result.tool_count} tool${result.tool_count === 1 ? "" : "s"} in ${result.latency_ms}ms`
-          : `${row.slug}: ${result.error ?? "probe failed"}`,
+          ? (result.tool_count === 1
+              ? t("{slug}: {count} tool in {ms}ms", { slug: row.slug, count: result.tool_count, ms: result.latency_ms })
+              : t("{slug}: {count} tools in {ms}ms", { slug: row.slug, count: result.tool_count, ms: result.latency_ms }))
+          : t("{slug}: {error}", { slug: row.slug, error: result.error ?? t("Probe failed") }),
       );
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Probe failed");
+      setNote(e instanceof Error ? e.message : t("Probe failed"));
     }
   }
 
@@ -70,10 +72,10 @@ export function McpPage() {
     setError(null);
     try {
       await send("PATCH", `/admin/mcp/servers/${row.id}`, { enabled: !row.enabled });
-      setNote(`${row.slug} ${row.enabled ? t("disabled") : t("enabled")}.`);
+      setNote(t("{slug} {state}.", { slug: row.slug, state: row.enabled ? t("enabled") : t("disabled") }));
       await reload();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not change the server state");
+      setNote(e instanceof Error ? e.message : t("Could not change the server state"));
     }
   }
 
@@ -553,7 +555,7 @@ function InstallDialog({
       ? custom
         ? `${slug.trim()} → ${url.trim()}`
         : `${entry?.name} · ${entry?.url}`
-      : `${custom ? slug.trim() : entry?.slug} installs disabled — add its token to enable it`
+      : t("{slug} installs disabled — add its token to enable it", { slug: custom ? slug.trim() : (entry?.slug ?? "") })
     : custom
       ? "A slug, name and URL are required."
       : "Choose a server.";
@@ -772,7 +774,7 @@ function RotateDialog({
         event.preventDefault();
         void rotate();
       }}
-      summary={token.trim() ? `Replaces the credential for ${server.slug}.` : "Paste the new token."}
+      summary={token.trim() ? t("Replaces the credential for {slug}.", { slug: server.slug }) : t("Paste the new token.")}
       summaryDim={!token.trim()}
       error={error}
       actions={

@@ -146,23 +146,32 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
         ? modelList.note
         : `${suggestions.length} ${suggestions.length === 1 ? "model" : "models"} from ${provider?.slug ?? "the provider"}`;
     } else {
-      upstreamHint = `Type the id ${provider?.slug ?? "the provider"} expects`;
+      upstreamHint = t("Type the id {provider} expects", { provider: provider?.slug ?? "provider" });
     }
   }
   const priority = values.priority.trim() || "100";
+  const strategySuffix =
+    values.strategy === "fastest"
+      ? ` · ${t("fastest")}`
+      : values.strategy === "cheapest-viable"
+        ? ` · ${t("cheapest-viable")}`
+        : "";
   const summary = ready
-    ? `${values.publicModel.trim()} → ${provider?.slug ?? "provider"} / ${values.upstream.trim()} · priority ${priority}${
-        values.strategy !== "priority" ? ` · ${values.strategy}` : ""
-      }`
+    ? `${t("{public} → {provider} / {upstream} · priority {priority}", {
+        public: values.publicModel.trim(),
+        provider: provider?.slug ?? "provider",
+        upstream: values.upstream.trim(),
+        priority,
+      })}${strategySuffix}`
     : t("Fill the public model id, provider and upstream model to add this route.");
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
 
     const next: Partial<Record<ErrorKey, string>> = {};
-    if (!values.publicModel.trim()) next.publicModel = "A public model id is required.";
-    if (!values.providerId) next.providerId = "Choose a provider.";
-    if (!values.upstream.trim()) next.upstream = "An upstream model id is required.";
+    if (!values.publicModel.trim()) next.publicModel = t("A public model id is required.");
+    if (!values.providerId) next.providerId = t("Choose a provider.");
+    if (!values.upstream.trim()) next.upstream = t("An upstream model id is required.");
 
     for (const [key] of NUMBERS) {
       const raw = String(values[key]).trim();
@@ -304,7 +313,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                 <option value="">{t("Select a model…")}</option>
                 {suggestions.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.routed ? `${m.id} · already routed` : m.id}
+                    {m.routed ? t("{model} · already routed", { model: m.id }) : m.id}
                   </option>
                 ))}
                 <option value="__custom">{t("Other — type the id…")}</option>

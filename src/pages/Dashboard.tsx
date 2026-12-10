@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
-import { useI18n } from "../i18n";
+import { translate, useI18n } from "../i18n";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
@@ -56,10 +56,10 @@ const DAY_LONG = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "sh
 
 /** "13 Nov – 20 Nov 2026" instead of the ISO pair. */
 function rangeText(from: string, to: string): string {
-  if (!from || !to) return "Custom range";
+  if (!from || !to) return translate("Custom range");
   const start = new Date(`${from}T00:00:00`);
   const end = new Date(`${to}T00:00:00`);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Custom range";
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return translate("Custom range");
   return `${DAY_SHORT.format(start)} – ${DAY_LONG.format(end)}`;
 }
 
@@ -324,7 +324,7 @@ export function Dashboard() {
     .map((m) => ({
       label: m.model,
       value: Number(m.cost_usd),
-      title: `${m.model}: ${m.requests} requests · ${num(m.tokens)} tokens · ${usd(m.cost_usd)}`,
+      title: t("{model}: {count} requests · {tokens} tokens · {cost}", { model: m.model, count: m.requests, tokens: num(m.tokens), cost: usd(m.cost_usd) }),
     }))
     .sort((a, b) => b.value - a.value)
     .slice(0, 8);
@@ -369,8 +369,10 @@ export function Dashboard() {
   const coverageMs = SLOTS * bucketMs;
   const clamped = !custom && coverageMs < preset.spanMs - 60_000;
   const chartNote = clamped
-    ? `Bars are ${durationText(bucketMs)} wide, so the chart covers the most recent ` +
-      `${durationText(coverageMs)} of the ${preset.label} window. The KPIs above cover all ${preset.label}.`
+    ? t(
+        "Bars are {width} wide, so the chart covers the most recent {coverage} of the {window} window. The KPIs above cover all {window}.",
+        { width: durationText(bucketMs), coverage: durationText(coverageMs), window: preset.label },
+      )
     : null;
 
   const sampleNote = sampled
@@ -432,7 +434,7 @@ export function Dashboard() {
                 aria-haspopup="dialog"
                 title={t("Choose a date range")}
               >
-                Custom
+                {t("Custom")}
               </button>
             </div>
 

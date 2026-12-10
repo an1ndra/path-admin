@@ -194,7 +194,7 @@ export function RoutesPage() {
                       }}
                       disabled={!canWrite}
                       title={readOnlyHint}
-                      aria-label={`Delete route ${r.public_model_id}`}
+                      aria-label={t("Delete route {name}", { name: r.public_model_id })}
                     >
                       Delete
                     </button>
@@ -222,7 +222,7 @@ export function RoutesPage() {
         <ConfirmDialog
           title={t("Delete route?")}
           lede="Requests for this public model stop being served by this provider. Other routes for the same model are unaffected."
-          confirmLabel="Delete route"
+          confirmLabel={t("Delete route")}
           busy={deleteBusy}
           error={deleteError}
           summary={`${pendingDelete.public_model_id} → ${pendingDelete.provider} will be removed.`}

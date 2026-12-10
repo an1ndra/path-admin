@@ -255,9 +255,9 @@ export function UsersPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title={`Delete user “${pendingDelete.username}”?`}
+          title={t("Delete user “{username}”?", { username: pendingDelete.username })}
           lede="Their sessions end immediately and the account cannot sign in again. Configured IP rules and client keys are unaffected."
-          confirmLabel="Delete user"
+          confirmLabel={t("Delete user")}
           requireText={pendingDelete.username}
           busy={deleteBusy}
           error={deleteError}
