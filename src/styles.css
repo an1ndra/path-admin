@@ -479,10 +479,18 @@ button.ghost.small { height: 32px; padding: 0 12px; font-size: 12px; line-height
    actions in the panel headers, and gateway switches as label/value rows
    instead of tiles that wrap mid-row. */
 
-.config-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.config-stack { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; align-items: stretch; }
 .config-stack > .note, .config-stack > .page-head { grid-column: 1 / -1; }
-.config-stack .panel { margin-bottom: 0; }
-.config-stack .config-wide { grid-column: 1 / -1; }
+.config-stack > .panel { grid-column: span 2; margin-bottom: 0; }
+.config-stack > .backup-span3 { grid-column: span 3; }
+.config-stack > .config-wide { grid-column: 1 / -1; }
+.config-stack .panel > header h2 { text-transform: none; font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--text); }
+.config-stack .shell-panel-meta { flex: 1; }
+.config-stack .shell-panel-meta .badge { margin-right: auto; }
+@media (max-width: 1500px) {
+  .config-stack { grid-template-columns: 1fr 1fr; }
+  .config-stack > .panel:not(.config-wide) { grid-column: auto; }
+}
 @media (max-width: 1200px) { .config-stack { grid-template-columns: 1fr; } }
 .config-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
@@ -493,6 +501,7 @@ button.ghost.small { height: 32px; padding: 0 12px; font-size: 12px; line-height
 .config-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 button.primary.small { height: 32px; padding: 0 12px; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; }
+button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
 .config-runs { display: flex; flex-direction: column; gap: 8px; }
 .config-run-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
@@ -509,7 +518,9 @@ button.primary.small { height: 32px; padding: 0 12px; font-size: 12px; line-heig
 .fact-rows dd.fact-good { color: var(--good); }
 .config-foot-source { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
 .fact-preview { max-height: 260px; overflow: auto; }
-.config-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--input) 55%, transparent); }
+.config-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--input) 55%, transparent); margin-top: auto; }
+.config-stack .panel { display: flex; flex-direction: column; }
+.config-stack .panel > .scroll { flex: 1; display: flex; flex-direction: column; }
 .config-foot-btn { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent); cursor: pointer; border-radius: 6px; }
 .config-foot-btn:hover:not(:disabled) { text-decoration: underline; }
 .config-foot-btn.quiet { color: var(--muted); }

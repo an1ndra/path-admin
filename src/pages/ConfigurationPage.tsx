@@ -3,7 +3,7 @@ import { translate, useI18n } from "../i18n";
 import { api, download, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
-import { Badge, Panel, SkeletonFacts, Updating } from "../components/ui";
+import { Badge, Empty, Panel, SkeletonFacts, Updating } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import {
   Fields,
@@ -14,7 +14,7 @@ import {
 } from "../components/form";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { when } from "../format";
-import { Check, Copy, FileText, Send } from "lucide-react";
+import { Activity, Check, CircleAlert, Copy, Download, Eye, FileText, Play, Send } from "lucide-react";
 import type { GatewaySettings, SystemPromptSettings } from "../types";
 
 interface MailSettings {
@@ -67,6 +67,7 @@ interface BackupRunView {
   started_at: string;
   status: string;
   object_key?: string | null;
+  bucket?: string | null;
   size_bytes?: number | null;
   table_count?: number | null;
   row_count?: number | null;
@@ -219,6 +220,13 @@ function mailSections(current: MailSettings | null | undefined): {
   return { server, delivery };
 }
 
+function formatBytes(bytes?: number | null): string {
+  if (bytes == null) return "—";
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(2)} MB (${bytes.toLocaleString()} B)`;
+  if (bytes >= 1_000) return `${(bytes / 1_000).toFixed(2)} KB (${bytes.toLocaleString()} B)`;
+  return `${bytes.toLocaleString()} B`;
+}
+
 /** Gateway switches and delivery. Account and token live on Settings. */
 export function ConfigurationPage() {
   const { t } = useI18n();
@@ -232,7 +240,7 @@ export function ConfigurationPage() {
   );
   const backupDb = useAsync(() => api<BackupDbView>("/admin/backup-db"), [], "admin:backup-db");
   const backupS3 = useAsync(() => api<S3BackupView>("/admin/backup/settings"), [], "admin:backup-s3");
-  const backupRuns = useAsync(() => api<BackupRunView[]>("/admin/backup/runs?limit=5"), [], "admin:backup-runs");
+  const backupRuns = useAsync(() => api<BackupRunView[]>("/admin/backup/runs?limit=20"), [], "admin:backup-runs");
   const form = useForm({});
   const promptForm = useForm({});
   const backupForm = useForm({});
@@ -248,6 +256,7 @@ export function ConfigurationPage() {
   const [backupDbOpen, setBackupDbOpen] = useState(false);
   const [s3Open, setS3Open] = useState(false);
   const [s3Busy, setS3Busy] = useState(false);
+  const [inspectRun, setInspectRun] = useState<BackupRunView | null>(null);
   const [backupTestMsg, setBackupTestMsg] = useState<string | null>(null);
   const [s3TestMsg, setS3TestMsg] = useState<string | null>(null);
   const promptFile = useRef<HTMLInputElement>(null);
@@ -333,6 +342,44 @@ export function ConfigurationPage() {
     else {
       form.reset({});
       setMailOpen(true);
+    }
+  }
+
+  async function toggleBackupDb() {
+    const cur = backupDb.data;
+    if (!cur) return;
+    if (!cur.configured) {
+      backupForm.reset({});
+      setBackupTestMsg(null);
+      setBackupDbOpen(true);
+      return;
+    }
+    setNote(null);
+    try {
+      const saved = await send<BackupDbView>("PUT", "/admin/backup-db", { enabled: !cur.enabled });
+      setNote(saved.enabled ? "Backup database on." : "Backup database off. Snapshots stay in this database.");
+      await backupDb.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
+    }
+  }
+
+  async function toggleS3() {
+    const cur = backupS3.data;
+    if (!cur) return;
+    if (!cur.configured) {
+      s3Form.reset({});
+      setS3TestMsg(null);
+      setS3Open(true);
+      return;
+    }
+    setNote(null);
+    try {
+      const saved = await send<S3BackupView>("PUT", "/admin/backup/settings", { enabled: !cur.enabled });
+      setNote(saved.enabled ? "Scheduled backups on." : "Scheduled backups off.");
+      await backupS3.reload();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -909,7 +956,7 @@ export function ConfigurationPage() {
             <div className="config-body">
               <p className="config-lede">
                 {t(
-                  "Dispatches real-time alerts for budget thresholds, provider circuit trips, and elevated error rates. The webhook channel is separate and stays configured by environment.",
+                  "Dispatches real-time alerts for budget thresholds, provider circuit trips, and elevated error rates.",
                 )}
               </p>
               <dl className="fact-rows">
@@ -928,31 +975,6 @@ export function ConfigurationPage() {
                   </dd>
                 </div>
               </dl>
-            </div>
-            <div className="config-subsection">
-              <div className="config-sub-head">
-                <h3 className="page-section-title">{t("Daily digest")}</h3>
-                <span className="config-sub-actions">
-                  <span className="hint">{t("08:00 by default, GATEWAY_DIGEST_CRON")}</span>
-                  <button
-                    type="button"
-                    className="ghost small"
-                    disabled={digestBusy || !canWrite}
-                    title={readOnlyHint}
-                    onClick={testDigest}
-                  >
-                    {digestBusy ? "Working…" : t("Render yesterday's digest")}
-                  </button>
-                </span>
-              </div>
-              <p className="config-lede">
-                {t(
-                  "One email a day with yesterday's requests, spend, tokens, failures and the slowest model. It reuses this mailbox and sends nothing for an empty day.",
-                )}
-              </p>
-              {digest?.text ? (
-                <pre className="digest">{digest.subject ? `${digest.subject}\n\n` : ""}{digest.text}</pre>
-              ) : null}
             </div>
             <div className="config-card-foot">
               <span className="config-foot-source">
@@ -974,30 +996,80 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
+        title={t("Daily digest")}
+        actions={
+          <>
+            <Badge tone="info">{t("Scheduled")}</Badge>
+            <span className="hint">{t("08:00 UTC")}</span>
+            {digestBusy ? <Updating label={t("Working…")} /> : null}
+          </>
+        }
+      >
+        <div className="config-body">
+          <p className="config-lede">
+            {t(
+              "Sends one daily summary covering yesterday's requests, spend, tokens, failures, and slowest model.",
+            )}
+          </p>
+          <dl className="fact-rows">
+            <div>
+              <dt>{t("Schedule")}</dt>
+              <dd>{t("08:00 UTC daily")}</dd>
+            </div>
+            <div>
+              <dt>{t("Env override")}</dt>
+              <dd>GATEWAY_DIGEST_CRON</dd>
+            </div>
+            <div>
+              <dt>{t("Mailbox")}</dt>
+              <dd>{t("Reuses Alert SMTP")}</dd>
+            </div>
+          </dl>
+          {digest?.text ? (
+            <pre className="digest">{digest.subject ? `${digest.subject}\n\n` : ""}{digest.text}</pre>
+          ) : null}
+        </div>
+        <div className="config-card-foot">
+          <span className="config-foot-source" style={{ fontFamily: "inherit" }}>
+            {t("Skips empty days")}
+          </span>
+          <button
+            type="button"
+            className="ghost small"
+            disabled={digestBusy || !canWrite}
+            title={readOnlyHint}
+            onClick={testDigest}
+          >
+            <Eye size={13} aria-hidden="true" />
+            {digestBusy ? "Working…" : t("Render yesterday's digest")}
+          </button>
+        </div>
+      </Panel>
+
+      <Panel
+        className="backup-span3"
         title={t("Backup database")}
-        hint={t("recycle-bin snapshots")}
         actions={
           <>
             {backupDb.loading && backupDb.data ? <Updating label={t("Refreshing…")} /> : null}
             {backupDb.data ? (
               <>
+                <Badge tone={backupDb.data.configured && backupDb.data.enabled ? "good" : "neutral"} dot>
+                  {backupDb.data.configured && backupDb.data.enabled ? t("Active") : t("Inactive")}
+                </Badge>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={backupDb.data.configured && backupDb.data.enabled}
+                  aria-label={t("Backup database")}
+                  className="switch"
+                  onClick={() => void toggleBackupDb()}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                />
                 <button
                   type="button"
                   className="ghost small"
-                  disabled={!canWrite}
-                  title={readOnlyHint}
-                  onClick={() => {
-                    setNote(null);
-                    void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
-                      .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
-                      .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
-                  }}
-                >
-                  {t("Test connection")}
-                </button>
-                <button
-                  type="button"
-                  className="primary small"
                   onClick={() => {
                     setBackupTestMsg(null);
                     backupForm.reset({});
@@ -1006,7 +1078,7 @@ export function ConfigurationPage() {
                   disabled={!canWrite}
                   title={readOnlyHint}
                 >
-                  {backupDb.data.configured ? t("Edit backup DB") : t("Configure backup DB")}
+                  {backupDb.data.configured ? t("Edit") : t("Configure")}
                 </button>
               </>
             ) : null}
@@ -1018,57 +1090,80 @@ export function ConfigurationPage() {
         ) : backupDb.error ? (
           <ErrorNote error={backupDb.error} />
         ) : (
-          <div className="config-body">
-            <p className="config-lede">
-              {t(
-                "Deleted and revoked records are snapshotted before removal, so they can be restored from Trash. Point snapshots at a spare database to keep them off this one; the password is encrypted at rest and never shown.",
-              )}
-            </p>
-            <p className="config-status muted">
-              {backupDb.data?.configured && backupDb.data.enabled ? (
-                <>
-                  <Badge tone="good">on</Badge>
-                  <span>
-                    {backupDb.data.host}:{backupDb.data.port ?? 5432}/{backupDb.data.database} · password{" "}
-                    {backupDb.data.has_password ? "stored" : "not set"}
-                  </span>
-                </>
-              ) : backupDb.data?.configured ? (
-                <>
-                  <Badge tone="neutral">off</Badge>
-                  <span>{t("configured but off — snapshots stay in this database")}</span>
-                </>
-              ) : (
-                <>
-                  <Badge tone="neutral">off</Badge>
-                  <span>{t("snapshots are kept in this database")}</span>
-                </>
-              )}
-            </p>
-          </div>
+          <>
+            <div className="config-body">
+              <p className="config-lede">
+                {t(
+                  "Snapshots deleted and revoked records prior to removal so items can be restored from Trash on an isolated database.",
+                )}
+              </p>
+              <dl className="fact-rows">
+                <div>
+                  <dt>{t("Mode")}</dt>
+                  <dd>{t("Recycle-bin snapshots")}</dd>
+                </div>
+                <div>
+                  <dt>{t("Endpoint")}</dt>
+                  <dd>
+                    {backupDb.data?.configured
+                      ? `${backupDb.data.host}:${backupDb.data.port ?? 5432}/${backupDb.data.database}`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("Credentials")}</dt>
+                  <dd className={backupDb.data?.has_password ? "fact-good" : undefined}>
+                    {backupDb.data?.has_password ? t("Encrypted at rest") : t("Not set")}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div className="config-card-foot">
+              <span className="muted" style={{ fontSize: 12.5 }}>{t("PostgreSQL target")}</span>
+              <button
+                type="button"
+                className="ghost small"
+                disabled={!canWrite}
+                title={readOnlyHint}
+                onClick={() => {
+                  setNote(null);
+                  void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
+                    .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
+                    .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
+                }}
+              >
+                <Activity size={13} aria-hidden="true" />
+                {t("Test connection")}
+              </button>
+            </div>
+          </>
         )}
       </Panel>
 
       <Panel
+        className="backup-span3"
         title={t("Off-site backup")}
-        hint={backupS3.data?.configured ? backupS3.data.bucket ?? undefined : t("S3 / R2 bucket")}
         actions={
           <>
             {backupS3.loading && backupS3.data ? <Updating label={t("Refreshing…")} /> : null}
             {backupS3.data ? (
               <>
+                <Badge tone={backupS3.data.configured && backupS3.data.enabled ? "good" : "neutral"} dot>
+                  {backupS3.data.configured && backupS3.data.enabled ? t("Active") : t("Inactive")}
+                </Badge>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={backupS3.data.configured && backupS3.data.enabled}
+                  aria-label={t("Off-site backup")}
+                  className="switch"
+                  onClick={() => void toggleS3()}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                />
                 <button
                   type="button"
                   className="ghost small"
-                  disabled={s3Busy || !canWrite}
-                  title={readOnlyHint}
-                  onClick={() => void runS3Now()}
-                >
-                  {s3Busy ? "Working…" : t("Run backup now")}
-                </button>
-                <button
-                  type="button"
-                  className="primary small"
                   onClick={() => {
                     setS3TestMsg(null);
                     s3Form.reset({});
@@ -1077,7 +1172,7 @@ export function ConfigurationPage() {
                   disabled={!canWrite}
                   title={readOnlyHint}
                 >
-                  {backupS3.data.configured ? t("Edit bucket") : t("Configure bucket")}
+                  {backupS3.data.configured ? t("Edit") : t("Configure")}
                 </button>
               </>
             ) : null}
@@ -1093,78 +1188,131 @@ export function ConfigurationPage() {
             <div className="config-body">
               <p className="config-lede">
                 {t(
-                  "Scheduled snapshots of the whole database — except prompt logs and the response cache — uploaded to an S3-compatible bucket such as Cloudflare R2. A download unzips to a SQL dump you can restore with psql.",
+                  "Uploads scheduled full SQL archives to S3-compatible storage such as Cloudflare R2; downloads unzip to standard dumps compatible with psql.",
                 )}
               </p>
-              <p className="config-status muted">
-                {backupS3.data?.configured && backupS3.data.enabled ? (
-                  <>
-                    <Badge tone="good">on</Badge>
-                    <span>
-                      {backupS3.data.bucket} ·{" "}
-                      {backupS3.data.schedule_cron
-                        ? t("cron {cron}", { cron: backupS3.data.schedule_cron })
-                        : t("manual runs only")}
-                      {backupS3.data.retention_days
-                        ? ` · ${t("keeps {days} days", { days: backupS3.data.retention_days })}`
-                        : ""}
-                    </span>
-                  </>
-                ) : backupS3.data?.configured ? (
-                  <>
-                    <Badge tone="neutral">off</Badge>
-                    <span>{t("configured but off — no scheduled backups")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Badge tone="neutral">off</Badge>
-                    <span>{t("no bucket configured — backups stay on this server only")}</span>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="config-subsection">
-              <div className="config-sub-head">
-                <h3 className="page-section-title">{t("Recent runs")}</h3>
-              </div>
-              {backupRuns.loading && !backupRuns.data ? (
-                <SkeletonFacts rows={2} />
-              ) : backupRuns.error ? (
-                <ErrorNote error={backupRuns.error} />
-              ) : (backupRuns.data ?? []).length === 0 ? (
-                <p className="config-lede">{t("No runs yet.")}</p>
-              ) : (
-                <div className="config-runs">
-                  {(backupRuns.data ?? []).map((run) => (
-                    <div className="config-run-row" key={run.id}>
-                      <span className="muted">{when(run.started_at)}</span>
-                      <Badge tone={run.status === "success" ? "good" : run.status === "failed" ? "bad" : "info"}>
-                        {run.status}
-                      </Badge>
-                      <span className="muted">
-                        {run.size_bytes ? `${run.size_bytes.toLocaleString()} bytes` : "—"}
-                      </span>
-                      {run.status === "failed" && run.error ? (
-                        <span className="muted" title={run.error}>{run.error}</span>
-                      ) : null}
-                      {run.object_key ? (
-                        <button
-                          type="button"
-                          className="ghost small"
-                          onClick={() => void downloadRun(run)}
-                        >
-                          {t("Download")}
-                        </button>
-                      ) : null}
-                    </div>
-                  ))}
+              <dl className="fact-rows">
+                <div>
+                  <dt>{t("Bucket")}</dt>
+                  <dd>
+                    {backupS3.data?.configured
+                      ? `${backupS3.data.bucket}${(backupS3.data.endpoint ?? "").includes("r2.cloudflarestorage.com") ? " (R2)" : ""}`
+                      : "—"}
+                  </dd>
                 </div>
-              )}
+                <div>
+                  <dt>{t("Schedule")}</dt>
+                  <dd>
+                    {backupS3.data?.configured
+                      ? [
+                          backupS3.data.schedule_cron
+                            ? t("cron {cron}", { cron: backupS3.data.schedule_cron })
+                            : t("Manual only"),
+                          backupS3.data.retention_days
+                            ? t("{days}d retention", { days: backupS3.data.retention_days })
+                            : null,
+                        ].filter(Boolean).join(" · ")
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("Exclusions")}</dt>
+                  <dd>{t("Prompt logs & cache")}</dd>
+                </div>
+              </dl>
+            </div>
+            <div className="config-card-foot">
+              <span className="muted" style={{ fontSize: 12.5 }}>{t("S3-compatible storage")}</span>
+              <button
+                type="button"
+                className="primary small"
+                disabled={s3Busy || !canWrite || !backupS3.data?.configured}
+                title={readOnlyHint}
+                onClick={() => void runS3Now()}
+              >
+                <Play size={13} aria-hidden="true" />
+                {s3Busy ? "Working…" : t("Run backup now")}
+              </button>
             </div>
           </>
         )}
       </Panel>
 
+      <Panel
+        className="config-wide"
+        title={t("Backup runs")}
+        hint={backupRuns.data ? t("{count} shown", { count: backupRuns.data.length }) : undefined}
+        actions={backupRuns.loading && backupRuns.data ? <Updating label={t("Refreshing…")} /> : undefined}
+      >
+        {backupRuns.loading && !backupRuns.data ? (
+          <SkeletonFacts rows={3} />
+        ) : backupRuns.error ? (
+          <ErrorNote error={backupRuns.error} />
+        ) : (backupRuns.data ?? []).length === 0 ? (
+          <Empty
+            title={t("No backup runs yet")}
+          >
+            {t("Run a backup from Off-site backup, or wait for the schedule.")}
+          </Empty>
+        ) : (
+          <table className="rc-table">
+            <thead>
+              <tr>
+                <th>{t("Timestamp")}</th>
+                <th>{t("Target bucket")}</th>
+                <th>{t("Status")}</th>
+                <th>{t("Archive size")}</th>
+                <th>{t("Details")}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {(backupRuns.data ?? []).map((run) => (
+                <tr key={run.id}>
+                  <td className="muted" title={run.started_at} data-label={t("Timestamp")}>{when(run.started_at)}</td>
+                  <td data-label={t("Target bucket")}>{run.bucket ?? backupS3.data?.bucket ?? "—"}</td>
+                  <td data-label={t("Status")}>
+                    <Badge
+                      tone={run.status === "success" ? "good" : run.status === "failed" ? "bad" : "info"}
+                      dot
+                    >
+                      {run.status === "success" ? t("Success") : run.status === "failed" ? t("Failed") : t("Running")}
+                    </Badge>
+                  </td>
+                  <td data-label={t("Archive size")}>{formatBytes(run.size_bytes)}</td>
+                  <td className="muted" data-label={t("Details")}>
+                    {run.status === "failed"
+                      ? (run.error ?? "—")
+                      : t("Full SQL dump (.zip)")}
+                  </td>
+                  <td className="actions">
+                    {run.object_key ? (
+                      <button
+                        type="button"
+                        className="ghost small"
+                        onClick={() => void downloadRun(run)}
+                      >
+                        <Download size={13} aria-hidden="true" />
+                        {t("Download")}
+                      </button>
+                    ) : null}
+                    {run.status === "failed" ? (
+                      <button
+                        type="button"
+                        className="danger small"
+                        onClick={() => setInspectRun(run)}
+                      >
+                        <CircleAlert size={13} aria-hidden="true" />
+                        {t("Inspect error")}
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
 
       <Panel
         className="config-wide"
@@ -1467,6 +1615,25 @@ export function ConfigurationPage() {
           </DialogSection>
         </Dialog>
       ) : null}
+
+      {inspectRun ? (
+        <Dialog
+          title={t("Backup failed")}
+          lede={t("{when} · {bucket}", {
+            when: when(inspectRun.started_at),
+            bucket: inspectRun.bucket ?? backupS3.data?.bucket ?? "—",
+          })}
+          onClose={() => setInspectRun(null)}
+          actions={
+            <button type="button" className="dlg-secondary" onClick={() => setInspectRun(null)}>
+              {t("Close")}
+            </button>
+          }
+        >
+          <pre className="digest">{inspectRun.error ?? "—"}</pre>
+        </Dialog>
+      ) : null}
+
     </>
   );
 }
