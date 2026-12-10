@@ -213,11 +213,11 @@ export function IpAccessPage() {
             <thead>
               <tr>
                 <th>CIDR</th>
-                <th>Scope</th>
-                <th>Action</th>
-                <th>Note</th>
-                <th>State</th>
-                <th>Expires</th>
+                <th>{t("Scope")}</th>
+                <th>{t("Action")}</th>
+                <th>{t("Note")}</th>
+                <th>{t("State")}</th>
+                <th>{t("Expires")}</th>
                 <th>Created by</th>
                 <th />
               </tr>
@@ -300,13 +300,13 @@ export function IpAccessPage() {
             <thead>
               <tr>
                 <th>IP</th>
-                <th>Scope</th>
-                <th>Country</th>
-                <th>User agent</th>
-                <th>First seen</th>
-                <th>Last seen</th>
-                <th className="right">Requests</th>
-                <th>State</th>
+                <th>{t("Scope")}</th>
+                <th>{t("Country")}</th>
+                <th>{t("User agent")}</th>
+                <th>{t("First seen")}</th>
+                <th>{t("Last seen")}</th>
+                <th className="right">{t("Requests")}</th>
+                <th>{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -365,7 +365,7 @@ export function IpAccessPage() {
           error={form.error}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setOpen(false)}>Cancel</button>
+              <button type="button" className="dlg-secondary" onClick={() => setOpen(false)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={form.busy}>
                 {form.busy ? "Saving…" : "Save rule"}
               </button>

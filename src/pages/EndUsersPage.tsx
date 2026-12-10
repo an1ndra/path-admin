@@ -158,12 +158,12 @@ export function EndUsersPage() {
                     aria-label="Select all unblocked end users"
                   />
                 </th>
-                <th>End user</th>
-                <th className="right">Requests</th>
-                <th className="right">Tokens</th>
-                <th className="right">Spend</th>
-                <th>Last seen</th>
-                <th>State</th>
+                <th>{t("End user")}</th>
+                <th className="right">{t("Requests")}</th>
+                <th className="right">{t("Tokens")}</th>
+                <th className="right">{t("Spend")}</th>
+                <th>{t("Last seen")}</th>
+                <th>{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -266,9 +266,9 @@ export function EndUsersPage() {
             </>
           }
         >
-          <DialogSection label="Reason" note="optional; recorded in the audit log">
+          <DialogSection label={t("Reason")} note="optional; recorded in the audit log">
             <div className="dlg-field">
-              <label htmlFor="block-reason">Reason</label>
+              <label htmlFor="block-reason">{t("Reason")}</label>
               <input
                 id="block-reason"
                 className="dlg-input"

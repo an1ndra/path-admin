@@ -126,7 +126,7 @@ export function Layout() {
           type="button"
           className="shell-search"
           onClick={() => setPaletteOpen(true)}
-          aria-label="Search the console"
+          aria-label={t("Search the console")}
         >
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
             <path

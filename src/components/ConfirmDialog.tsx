@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { Dialog, DialogSection } from "./Dialog";
 
 /**
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [typed, setTyped] = useState("");
   const typedOk = !requireText || typed.trim() === requireText;
   const ready = typedOk && !busy;
@@ -58,7 +60,7 @@ export function ConfirmDialog({
       }
     >
       {requireText ? (
-        <DialogSection label="Confirm" note="this cannot be undone">
+        <DialogSection label={t("Confirm")} note="this cannot be undone">
           <div className="dlg-field">
             <label htmlFor="confirm-typed">
               Type <strong>{requireText}</strong> to continue

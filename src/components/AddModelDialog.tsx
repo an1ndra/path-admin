@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n";
 import { api, send } from "../api";
 import { Dialog, DialogSection } from "./Dialog";
 import { focusFirstError } from "./form";
@@ -68,6 +69,7 @@ const NUMBERS: [keyof Values, string][] = [
  * same public id and a higher priority is how a fallback chain is built.
  */
 export function AddModelDialog({ providers, onClose, onCreated }: Props) {
+  const { t } = useI18n();
   const [values, setValues] = useState<Values>(INITIAL);
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -208,7 +210,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
 
   return (
     <Dialog
-      title="Add model"
+      title={t("Add model")}
       lede="One public model id maps to one upstream deployment. Add a second route with the same public id and a higher priority to build a fallback chain."
       onClose={onClose}
       onSubmit={submit}
@@ -226,7 +228,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
         </>
       }
     >
-      <DialogSection label="Model" note="required">
+      <DialogSection label={t("Model")} note="required">
         <div className="dlg-grid three">
           <div className="dlg-field">
             <label htmlFor="route-public">
@@ -264,7 +266,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               aria-invalid={errors.providerId ? true : undefined}
               onChange={(e) => set("providerId", e.target.value)}
             >
-              <option value="">Select a provider…</option>
+              <option value="">{t("Select a provider…")}</option>
               {providers.map((p) => (
                 <option key={p.id} value={String(p.id)}>
                   {p.slug} · {p.type.toLowerCase()}
@@ -299,13 +301,13 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
                   set("upstream", e.target.value);
                 }}
               >
-                <option value="">Select a model…</option>
+                <option value="">{t("Select a model…")}</option>
                 {suggestions.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.routed ? `${m.id} · already routed` : m.id}
                   </option>
                 ))}
-                <option value="__custom">Other — type the id…</option>
+                <option value="__custom">{t("Other — type the id…")}</option>
               </select>
             ) : (
               <input
@@ -345,7 +347,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
         </div>
       </DialogSection>
 
-      <DialogSection label="Pricing" note="optional — blank keeps the route unpriced">
+      <DialogSection label={t("Pricing")} note="optional — blank keeps the route unpriced">
         <div className="dlg-grid three">
           {(
             [
@@ -396,10 +398,10 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
         </div>
       </DialogSection>
 
-      <DialogSection label="Routing" note="lower priority is tried first">
+      <DialogSection label={t("Routing")} note="lower priority is tried first">
         <div className="dlg-grid two">
           <div className="dlg-field">
-            <label htmlFor="route-priority">Priority</label>
+            <label htmlFor="route-priority">{t("Priority")}</label>
             <input
               id="route-priority"
               className="dlg-input"
@@ -414,7 +416,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
           </div>
 
           <div className="dlg-field">
-            <label htmlFor="route-strategy">Strategy</label>
+            <label htmlFor="route-strategy">{t("Strategy")}</label>
             <select
               id="route-strategy"
               className="dlg-input"
@@ -430,7 +432,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
           </div>
 
           <div className="dlg-field">
-            <label htmlFor="route-latency">Latency SLO</label>
+            <label htmlFor="route-latency">{t("Latency SLO")}</label>
             <span className="dlg-number">
               <input
                 id="route-latency"
@@ -457,7 +459,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
           </div>
 
           <div className="dlg-field">
-            <label htmlFor="route-context">Context length</label>
+            <label htmlFor="route-context">{t("Context length")}</label>
             <span className="dlg-number">
               <input
                 id="route-context"
@@ -485,7 +487,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
         </div>
       </DialogSection>
 
-      <DialogSection label="Caching" note="optional — off means every request goes upstream">
+      <DialogSection label={t("Caching")} note="optional — off means every request goes upstream">
         <div className="dlg-cache">
           <label className="dlg-tile">
             <input
@@ -494,7 +496,7 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               onChange={(e) => set("cacheEnabled", e.target.checked)}
             />
             <span>
-              <strong>Exact-match cache</strong>
+              <strong>{t("Exact-match cache")}</strong>
               <small>temperature 0, tool-free</small>
             </span>
           </label>
@@ -506,13 +508,13 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               onChange={(e) => set("semanticEnabled", e.target.checked)}
             />
             <span>
-              <strong>Semantic cache</strong>
+              <strong>{t("Semantic cache")}</strong>
               <small>needs an embedding model</small>
             </span>
           </label>
 
           <div className="dlg-field">
-            <label htmlFor="route-threshold">Semantic threshold</label>
+            <label htmlFor="route-threshold">{t("Semantic threshold")}</label>
             <input
               id="route-threshold"
               className="dlg-input"

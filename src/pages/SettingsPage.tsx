@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { api, gatewayOrigin, setToken } from "../api";
 import { useAsync } from "../useAsync";
 import { useAuth } from "../auth";
@@ -22,6 +23,7 @@ function describeScope(scope: string): string {
 
 /** Who you are and which token this console is using. Gateway switches live on Configuration. */
 export function SettingsPage() {
+  const { t } = useI18n();
   const { mode, signIn, signOut } = useAuth();
   const { mode: themeMode, colorBlind, resolved, setMode: setThemeMode, setColorBlind } = useTheme();
   const settings = useAsync(() => api<GatewaySettings>("/admin/settings"), [], "admin:settings");
@@ -46,7 +48,7 @@ export function SettingsPage() {
     <>
       <header className="page-head page-head-titled page-head-settings">
         <div className="page-head-titles">
-          <h1>Settings</h1>
+          <h1>{t("Settings")}</h1>
           <p className="page-sub">
             The identity this console is signed in as, what it is allowed to do, and which
             gateway and build it is talking to.
@@ -55,7 +57,7 @@ export function SettingsPage() {
       </header>
 
       <Panel
-        title="Session"
+        title={t("Session")}
         hint={mode === "proxy" ? "SSO proxy" : "admin token"}
         actions={settings.loading && settings.data ? <Updating label="Refreshing session…" /> : undefined}
       >
@@ -67,7 +69,7 @@ export function SettingsPage() {
           <div className="settings-body page-session">
             <div className="page-identity">
               <div className="page-identity-id">
-                <span className="page-eyebrow">Signed in as</span>
+                <span className="page-eyebrow">{t("Signed in as")}</span>
                 <span className="page-identity-value">{gw?.subject ?? "bootstrap token"}</span>
               </div>
               <div className="page-identity-badges">
@@ -82,17 +84,17 @@ export function SettingsPage() {
 
             <dl className="facts page-facts">
               <div>
-                <dt>Gateway</dt>
+                <dt>{t("Gateway")}</dt>
                 <dd>
                   <code>{gatewayOrigin || "same origin"}</code>
                 </dd>
               </div>
               <div>
-                <dt>Auth mode</dt>
+                <dt>{t("Auth mode")}</dt>
                 <dd>{gw?.auth_mode ?? mode ?? "—"}</dd>
               </div>
               <div>
-                <dt>Build</dt>
+                <dt>{t("Build")}</dt>
                 <dd>
                   <code>{__BUILD_ID__}</code>
                 </dd>
@@ -133,7 +135,7 @@ export function SettingsPage() {
                   <span className="page-token-hint">Applies to this tab only</span>
                 </div>
                 <label className="field page-token-field" htmlFor="settings-admin-token">
-                  <span>Admin token</span>
+                  <span>{t("Admin token")}</span>
                   <input
                     id="settings-admin-token"
                     type="password"
@@ -176,7 +178,7 @@ export function SettingsPage() {
         )}
       </Panel>
 
-      <Panel title="Appearance" hint="stored in this browser">
+      <Panel title={t("Appearance")} hint="stored in this browser">
         <div className="settings-body">
           <div className="page-appearance-row">
             <span className="page-appearance-label" id="theme-label">

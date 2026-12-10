@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "../i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { api } from "../api";
 import { NAV } from "../nav";
@@ -42,6 +43,7 @@ const PAGE_ENTRIES: Entry[] = NAV.flatMap((group) =>
  * opens, not on every page, and a failed lookup just leaves that group empty.
  */
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -183,7 +185,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       className="palette-backdrop"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Search the console">
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t("Search the console")}>
         <input
           ref={input}
           className="palette-input"
@@ -194,7 +196,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           }}
           onKeyDown={onKeyDown}
           placeholder="Search pages, keys, routes, providers, end users…"
-          aria-label="Search"
+          aria-label={t("Search")}
           autoComplete="off"
           spellCheck={false}
         />

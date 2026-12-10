@@ -155,7 +155,7 @@ export function UsagePage() {
         ) : usage.error ? (
           <ErrorNote error={usage.error} />
         ) : rows.length === 0 ? (
-          <Empty title="No requests in this window">
+          <Empty title={t("No requests in this window")}>
             Try a wider window, or clear the key and end-user filters.
           </Empty>
         ) : (
@@ -163,15 +163,15 @@ export function UsagePage() {
             <table>
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>Key</th>
-                  <th>End user</th>
-                  <th>Model</th>
-                  <th>Provider</th>
-                  <th className="right">Tokens</th>
+                  <th>{t("When")}</th>
+                  <th>{t("Key")}</th>
+                  <th>{t("End user")}</th>
+                  <th>{t("Model")}</th>
+                  <th>{t("Provider")}</th>
+                  <th className="right">{t("Tokens")}</th>
                   <th className="right">Cost</th>
-                  <th className="right">Latency</th>
-                  <th>Status</th>
+                  <th className="right">{t("Latency")}</th>
+                  <th>{t("Status")}</th>
                 </tr>
               </thead>
               <tbody>

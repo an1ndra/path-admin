@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -102,6 +103,7 @@ const CREDENTIAL: FieldSpec[] = [
 const FIELDS: FieldSpec[] = [...IDENTITY, ...ENDPOINT, ...VERTEX, ...CREDENTIAL];
 
 export function ProvidersPage() {
+  const { t } = useI18n();
   const providers = useAsync(() => api<ProviderRow[]>("/admin/providers"), [], "admin:providers");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -237,7 +239,7 @@ export function ProvidersPage() {
   function providerSections() {
     return (
       <>
-        <DialogSection label="Identity" note="how this upstream is referenced">
+        <DialogSection label={t("Identity")} note="how this upstream is referenced">
           <Fields
             spec={identitySpec}
             form={form}
@@ -248,7 +250,7 @@ export function ProvidersPage() {
           />
         </DialogSection>
         <DialogSection
-          label="Endpoint"
+          label={t("Endpoint")}
           note={vertex ? "derived from the location when blank" : undefined}
         >
           <Fields spec={endpointSpec} form={form} columns={3} />
@@ -259,7 +261,7 @@ export function ProvidersPage() {
           </DialogSection>
         ) : null}
         <DialogSection
-          label="Credential"
+          label={t("Credential")}
           note={editing ? "write-only — blank keeps the stored secret" : "encrypted at rest"}
         >
           <Fields spec={credentialSpec} form={form} />
@@ -301,7 +303,7 @@ export function ProvidersPage() {
     <>
       <div className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Providers</h1>
+          <h1>{t("Providers")}</h1>
           <p className="page-sub">
             Upstream endpoints and the credentials used to reach them. Routes point at a
             provider; the circuit state is per JVM.
@@ -327,7 +329,7 @@ export function ProvidersPage() {
       ) : null}
       {note ? <p className="note">{note}</p> : null}
       <Panel
-        title="Upstreams"
+        title={t("Upstreams")}
         hint="circuit state is per JVM"
         actions={providers.loading && providers.data ? <Updating label="Refreshing providers…" /> : undefined}
       >
@@ -341,12 +343,12 @@ export function ProvidersPage() {
           <table>
             <thead>
               <tr>
-                <th>Slug</th>
-                <th>Type</th>
-                <th>Base URL</th>
-                <th>Version</th>
-                <th>Credential</th>
-                <th>Circuit</th>
+                <th>{t("Slug")}</th>
+                <th>{t("Type")}</th>
+                <th>{t("Base URL")}</th>
+                <th>{t("Version")}</th>
+                <th>{t("Credential")}</th>
+                <th>{t("Circuit")}</th>
                 <th />
               </tr>
             </thead>
@@ -412,7 +414,7 @@ export function ProvidersPage() {
 
       {creating ? (
         <Dialog
-          title="New provider"
+          title={t("New provider")}
           lede="A provider is one upstream endpoint. Add routes after creating it so clients can reach its models."
           onClose={() => setCreating(false)}
           onSubmit={(event) => {

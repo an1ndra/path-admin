@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Copy } from "lucide-react";
 import { ApiError } from "../api";
 
 /**
@@ -39,6 +40,7 @@ export function ErrorNote({ error }: { error: unknown }) {
           </span>
         ) : null}
         <button className="ghost small" onClick={copy}>
+          <Copy size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
           {copied ? "Copied" : "Copy details"}
         </button>
       </div>

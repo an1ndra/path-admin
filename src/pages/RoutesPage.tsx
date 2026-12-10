@@ -84,7 +84,7 @@ export function RoutesPage() {
       ) : null}
 
       <Panel
-        title="Model routing"
+        title={t("Model routing")}
         hint="EWMA is per JVM"
         className="routes-panel"
         actions={
@@ -119,14 +119,14 @@ export function RoutesPage() {
             <thead>
               <tr>
                 <th scope="col">Public model</th>
-                <th scope="col" className="page-col-mid">Provider</th>
+                <th scope="col" className="page-col-mid">{t("Provider")}</th>
                 <th scope="col" className="page-col-wide">Upstream</th>
-                <th scope="col" className="page-col-optional">Strategy</th>
+                <th scope="col" className="page-col-optional">{t("Strategy")}</th>
                 <th scope="col" className="page-num page-col-optional">EWMA</th>
-                <th scope="col" className="page-num page-col-optional">Errors</th>
+                <th scope="col" className="page-num page-col-optional">{t("Errors")}</th>
                 <th scope="col" className="page-num page-col-optional">In $/M</th>
-                <th scope="col" className="page-col-optional">Cache</th>
-                <th scope="col">State</th>
+                <th scope="col" className="page-col-optional">{t("Cache")}</th>
+                <th scope="col">{t("State")}</th>
                 <th scope="col" className="page-col-actions">
                   <span className="page-sr">Actions</span>
                 </th>

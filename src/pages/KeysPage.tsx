@@ -428,15 +428,15 @@ export function KeysPage() {
                     aria-label="Select all active keys"
                   />
                 </th>
-                <th>Name</th>
-                <th>Masked key</th>
+                <th>{t("Name")}</th>
+                <th>{t("Masked key")}</th>
                 <th className="right">Credit</th>
-                <th className="right">Used</th>
+                <th className="right">{t("Used")}</th>
                 <th className="right">Daily</th>
                 <th className="right">End user/day</th>
                 <th className="right">RPM</th>
-                <th>Last used</th>
-                <th>State</th>
+                <th>{t("Last used")}</th>
+                <th>{t("State")}</th>
                 <th />
               </tr>
             </thead>
@@ -541,7 +541,7 @@ export function KeysPage() {
 
       {creating ? (
         <Dialog
-          title="New client key"
+          title={t("New client key")}
           lede="Shown once after creation. Budgets and limits are optional; per-key limits apply in addition to the project's."
           onClose={() => setCreating(false)}
           onSubmit={(event) => {
@@ -562,10 +562,10 @@ export function KeysPage() {
             </>
           }
         >
-          <DialogSection label="Identity">
+          <DialogSection label={t("Identity")}>
             <Fields spec={IDENTITY} form={form} />
           </DialogSection>
-          <DialogSection label="Budget caps" note="blank means no cap">
+          <DialogSection label={t("Budget caps")} note="blank means no cap">
             <Fields spec={BUDGETS} form={form} />
           </DialogSection>
           <DialogSection label="Rate and size limits">
@@ -597,7 +597,7 @@ export function KeysPage() {
             </>
           }
         >
-          <DialogSection label="Amount" note={`current credit cap ${usd(topUp.credit_limit_usd)}`}>
+          <DialogSection label={t("Amount")} note={`current credit cap ${usd(topUp.credit_limit_usd)}`}>
             <div className="dlg-field">
               <label htmlFor="topup-amount">
                 Amount to add <em>*</em>
@@ -661,10 +661,10 @@ export function KeysPage() {
             </>
           }
         >
-          <DialogSection label="Identity">
+          <DialogSection label={t("Identity")}>
             <Fields spec={IDENTITY} form={editForm} />
           </DialogSection>
-          <DialogSection label="Budget caps" note="blank keeps the current cap">
+          <DialogSection label={t("Budget caps")} note="blank keeps the current cap">
             <Fields spec={BUDGETS} form={editForm} />
           </DialogSection>
           <DialogSection label="Rate and size limits" note="blank keeps the current limit">

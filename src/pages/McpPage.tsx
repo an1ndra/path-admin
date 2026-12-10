@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Activity, Pencil, Plus, Power, RotateCw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -171,7 +172,8 @@ export function McpPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-            {t("Install server")}
+            <Plus size={15} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+          {t("Install server")}
         </button>
       </div>
 
@@ -293,6 +295,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
+                            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                             {t("Install")}
                           </button>
                           {row.entry ? (
@@ -303,6 +306,7 @@ export function McpPage() {
                               disabled={!canWrite}
                               title={readOnlyHint}
                             >
+                              <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                               {t("Edit template")}
                             </button>
                           ) : null}
@@ -316,6 +320,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
+                            <Activity size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                             {t("Probe")}
                           </button>
                           <button
@@ -325,6 +330,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
+                            <Power size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                             {server.enabled ? t("Disable") : t("Enable")}
                           </button>
                           <button
@@ -337,6 +343,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
+                            <RotateCw size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                             {t("Rotate")}
                           </button>
                           {row.entry ? (
@@ -347,6 +354,7 @@ export function McpPage() {
                               disabled={!canWrite}
                               title={readOnlyHint}
                             >
+                              <SlidersHorizontal size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                               {t("Template")}
                             </button>
                           ) : null}
@@ -360,6 +368,7 @@ export function McpPage() {
                             disabled={!canWrite}
                             title={readOnlyHint}
                           >
+                            <Trash2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                             {t("Delete")}
                           </button>
                         </>
@@ -488,6 +497,7 @@ function InstallDialog({
   onClose: () => void;
   onInstalled: (slug: string) => void | Promise<void>;
 }) {
+  const { t } = useI18n();
   const [choice, setChoice] = useState(initialSlug ?? CUSTOM);
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
@@ -571,10 +581,10 @@ function InstallDialog({
         </>
       }
     >
-      <DialogSection label="Server" note="catalogue entries carry their own endpoint">
+      <DialogSection label={t("Server")} note="catalogue entries carry their own endpoint">
         <div className="dlg-grid">
           <div className="dlg-field">
-            <label htmlFor="mcp-choice">Vendor</label>
+            <label htmlFor="mcp-choice">{t("Vendor")}</label>
             <select
               id="mcp-choice"
               className="dlg-input"
@@ -593,7 +603,7 @@ function InstallDialog({
                   {installed.has(item.slug) ? " (installed)" : ""}
                 </option>
               ))}
-              <option value={CUSTOM}>Custom server…</option>
+              <option value={CUSTOM}>{t("Custom server…")}</option>
             </select>
             <small>
               {entry?.notes ?? "Any Streamable HTTP MCP endpoint; https is required."}
@@ -603,7 +613,7 @@ function InstallDialog({
       </DialogSection>
 
       {custom ? (
-        <DialogSection label="Endpoint" note="required">
+        <DialogSection label={t("Endpoint")} note="required">
           <div className="dlg-grid three">
             <div className="dlg-field">
               <label htmlFor="mcp-slug">
@@ -649,12 +659,12 @@ function InstallDialog({
         </DialogSection>
       ) : null}
 
-      <DialogSection label="Credential" note="encrypted at rest">
+      <DialogSection label={t("Credential")} note="encrypted at rest">
         <div className="dlg-grid three">
           {custom ? (
             <>
               <div className="dlg-field">
-                <label htmlFor="mcp-auth">Auth</label>
+                <label htmlFor="mcp-auth">{t("Auth")}</label>
                 <select
                   id="mcp-auth"
                   className="dlg-input"
@@ -681,7 +691,7 @@ function InstallDialog({
             </>
           ) : null}
           <div className="dlg-field">
-            <label htmlFor="mcp-token">Token</label>
+            <label htmlFor="mcp-token">{t("Token")}</label>
             <input
               id="mcp-token"
               className="dlg-input"
@@ -705,7 +715,7 @@ function InstallDialog({
             </small>
           </div>
           <div className="dlg-field">
-            <label htmlFor="mcp-allowlist">Tool allowlist</label>
+            <label htmlFor="mcp-allowlist">{t("Tool allowlist")}</label>
             <input
               id="mcp-allowlist"
               className="dlg-input"
@@ -818,6 +828,7 @@ export function CatalogueDialog({
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
+  const { t } = useI18n();
   const [slug, setSlug] = useState(entry?.slug ?? "");
   const [name, setName] = useState(entry?.name ?? "");
   const [category, setCategory] = useState(entry?.category ?? "");
@@ -913,14 +924,14 @@ export function CatalogueDialog({
         </>
       }
     >
-      <DialogSection label="Server" note="required">
+      <DialogSection label={t("Server")} note="required">
         <div className="dlg-grid three">
           {field("cat-slug", "Slug", slug, setSlug, "acme", "prefixes every tool name", true)}
           {field("cat-name", "Name", name, setName, "Acme tools", undefined, true)}
           {field("cat-url", "URL", url, setUrl, "https://mcp.example.com/mcp", "https, or http on loopback", true)}
         </div>
       </DialogSection>
-      <DialogSection label="Auth" note="how the stored token is sent">
+      <DialogSection label={t("Auth")} note="how the stored token is sent">
         <div className="dlg-grid three">
           <div className="dlg-field">
             <label htmlFor="cat-transport">Transport</label>
@@ -935,7 +946,7 @@ export function CatalogueDialog({
             </select>
           </div>
           <div className="dlg-field">
-            <label htmlFor="cat-auth">Auth</label>
+            <label htmlFor="cat-auth">{t("Auth")}</label>
             <select
               id="cat-auth"
               className="dlg-input"
@@ -959,7 +970,7 @@ export function CatalogueDialog({
         </div>
         <div className="dlg-grid">
           <div className="dlg-field">
-            <label htmlFor="cat-notes">Notes</label>
+            <label htmlFor="cat-notes">{t("Notes")}</label>
             <input
               id="cat-notes"
               className="dlg-input"

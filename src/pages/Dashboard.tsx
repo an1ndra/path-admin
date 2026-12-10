@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
+import { useI18n } from "../i18n";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
@@ -120,9 +122,10 @@ function Kpi({
 
 /** The first paint: placeholders at the same rhythm as the real cards, never a row of zeros. */
 function DashboardSkeleton() {
+  const { t } = useI18n();
   return (
     <div className="dashboard-skeleton" aria-busy="true" aria-live="polite">
-      <p className="dashboard-sr-only">Loading dashboard…</p>
+      <p className="dashboard-sr-only">{t("Loading dashboard…")}</p>
       <div className="dashboard-sk-head" aria-hidden="true">
         <span className="dashboard-sk dashboard-sk-title" />
         <span className="dashboard-sk dashboard-sk-pill" />
@@ -147,6 +150,7 @@ function DashboardSkeleton() {
 }
 
 export function Dashboard() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as DashboardSearch;
   const rangeId = search.range ?? localStorage.getItem(RANGE_KEY) ?? "24h";
@@ -378,7 +382,7 @@ export function Dashboard() {
     <div className="dashboard">
       <div className="page-head page-head-titled dashboard-head">
         <div className="page-head-titles">
-          <h1>Dashboard</h1>
+          <h1>{t("Dashboard")}</h1>
           <p className="page-sub">
             {custom ? label : `Last ${label}`} · requests, spend, cache, latency and
             fallbacks for the window.
@@ -399,7 +403,8 @@ export function Dashboard() {
             onClick={refreshAll}
             disabled={stats.loading || usage.loading}
           >
-            Refresh
+            <RefreshCw size={14} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+            {t("Refresh")}
           </button>
           <div className="range-wrap">
             <div className="range dashboard-range" role="group" aria-label="Time range">
@@ -474,7 +479,7 @@ export function Dashboard() {
 
       <div className="dashboard-kpis">
         <Kpi
-          label="Requests"
+          label={t("Requests")}
           value={num(s.requests)}
           hint={successText}
           hintTone={successTone}
@@ -489,7 +494,7 @@ export function Dashboard() {
           }
         />
         <Kpi
-          label="Spend"
+          label={t("Spend")}
           value={usd(s.cost_usd)}
           hint={shortLabel}
           foot={
@@ -508,7 +513,7 @@ export function Dashboard() {
           }
         />
         <Kpi
-          label="Cache"
+          label={t("Cache")}
           value={`${Math.round(cacheRatio * 100)}%`}
           hint="prompt cache"
           meter={{
@@ -525,7 +530,7 @@ export function Dashboard() {
           }
         />
         <Kpi
-          label="Latency p95"
+          label={t("Latency p95")}
           value={ms(s.latency_ms?.p95)}
           hint="p95"
           foot={
@@ -537,7 +542,7 @@ export function Dashboard() {
         />
         {mcpStats.data ? (
           <Kpi
-            label="MCP calls"
+            label={t("MCP calls")}
             value={num(mcpStats.data.requests)}
             hint="last 24h"
             warn={mcpStats.data.errors > 0}
@@ -549,13 +554,13 @@ export function Dashboard() {
                   {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} of{" "}
                   {num((mcpServers.data ?? []).length)} servers enabled
                 </span>
-                <Link to="/mcp/analytics">View analytics</Link>
+                <Link to="/mcp/analytics">{t("View analytics")}</Link>
               </>
             }
           />
         ) : null}
         <Kpi
-          label="Fallbacks"
+          label={t("Fallbacks")}
           value={num(fallbacks)}
           hint={`of ${num(s.requests)}`}
           warn={fallbacks > 0}
@@ -582,7 +587,7 @@ export function Dashboard() {
         }
         actions={
           <>
-            {usage.loading && usage.data ? <Updating label="Refreshing…" /> : null}
+            {usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : null}
             <div className="segmented chart-metric" role="group" aria-label="Chart metric">
               {(
                 [
@@ -634,19 +639,19 @@ export function Dashboard() {
       </Panel>
 
       <div className="grid">
-        <Panel title="Spend by model" hint="top 8">
+        <Panel title={t("Spend by model")} hint="top 8">
           <Ranked data={byModel} format={(v) => usd(v)} />
         </Panel>
-        <Panel title="Requests by model" hint="top 8">
+        <Panel title={t("Requests by model")} hint="top 8">
           <Ranked data={byRequests} format={(v) => num(v)} />
         </Panel>
       </div>
 
       <div className="grid">
         <Panel
-          title="Providers"
+          title={t("Providers")}
           hint={providers.data ? `${providers.data.length} configured` : "circuit state"}
-          actions={providers.loading && providers.data ? <Updating label="Refreshing…" /> : undefined}
+          actions={providers.loading && providers.data ? <Updating label={t("Refreshing…")} /> : undefined}
         >
           {providers.loading && !providers.data ? (
             <SkeletonTable rows={3} columns={3} />
@@ -658,9 +663,9 @@ export function Dashboard() {
             <table>
               <thead>
                 <tr>
-                  <th>Provider</th>
-                  <th>Circuit</th>
-                  <th className="right">Traffic</th>
+                  <th>{t("Provider")}</th>
+                  <th>{t("Circuit")}</th>
+                  <th className="right">{t("Traffic")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -695,9 +700,9 @@ export function Dashboard() {
         </Panel>
 
         <Panel
-          title="Recent failures"
+          title={t("Recent failures")}
           hint={usage.loading && !usage.data ? "loading" : `${num(failures.length)} in ${label}`}
-          actions={usage.loading && usage.data ? <Updating label="Refreshing…" /> : undefined}
+          actions={usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : undefined}
         >
           {usage.loading && !usage.data ? (
             <SkeletonTable rows={4} columns={4} />
@@ -707,10 +712,10 @@ export function Dashboard() {
             <table>
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>Model</th>
+                  <th>{t("When")}</th>
+                  <th>{t("Model")}</th>
                   <th>Error</th>
-                  <th>Request id</th>
+                  <th>{t("Request id")}</th>
                 </tr>
               </thead>
               <tbody>

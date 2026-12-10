@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useI18n } from "../i18n";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -95,6 +96,7 @@ function mailSections(current: MailSettings | null | undefined): {
 
 /** Gateway switches and delivery. Account and token live on Settings. */
 export function ConfigurationPage() {
+  const { t } = useI18n();
   const settings = useAsync(() => api<GatewaySettings>("/admin/settings"), [], "admin:settings");
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
@@ -458,7 +460,7 @@ export function ConfigurationPage() {
       ) : null}
       <header className="page-head page-head-titled">
         <div className="page-head-titles">
-          <h1>Configuration</h1>
+          <h1>{t("Configuration")}</h1>
           <p className="page-sub">
             Gateway switches, alert delivery and the daily digest. Everything except email is
             set by environment and shown read-only.
@@ -468,9 +470,9 @@ export function ConfigurationPage() {
       {note ? <p className="note">{note}</p> : null}
 
       <Panel
-        title="Gateway"
+        title={t("Gateway")}
         hint={gw?.auth_mode === "proxy" ? "SSO proxy" : "token auth"}
-        actions={settings.loading && settings.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {settings.loading && !settings.data ? (
           <SkeletonFacts rows={7} />
@@ -479,15 +481,15 @@ export function ConfigurationPage() {
         ) : (
           <dl className="facts">
             <div>
-              <dt>Auth mode</dt>
+              <dt>{t("Auth mode")}</dt>
               <dd>{gw?.auth_mode ?? "—"}</dd>
             </div>
             <div>
-              <dt>Identity</dt>
+              <dt>{t("Identity")}</dt>
               <dd>{gw?.subject ?? "bootstrap token"}</dd>
             </div>
             <div>
-              <dt>Scopes</dt>
+              <dt>{t("Scopes")}</dt>
               <dd>
                 {(gw?.scopes ?? []).length > 0 ? (
                   (gw?.scopes ?? []).map((scope) => (
@@ -513,7 +515,7 @@ export function ConfigurationPage() {
               <dd>{gw?.demo_key_bootstrap ? "enabled" : "disabled"}</dd>
             </div>
             <div>
-              <dt>Prompt logging</dt>
+              <dt>{t("Prompt logging")}</dt>
               <dd>{gw?.prompt_logging ? "on (PII store)" : "off"}</dd>
             </div>
           </dl>
@@ -521,9 +523,9 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
-        title="Guardrails"
+        title={t("Guardrails")}
         hint="read-only here; set by environment"
-        actions={settings.loading && settings.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={settings.loading && settings.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {settings.loading && !settings.data ? (
           <SkeletonFacts rows={3} />
@@ -538,7 +540,7 @@ export function ConfigurationPage() {
               <dd>{gw?.guardrails?.redact_before_send ? "on" : "off"}</dd>
             </div>
             <div>
-              <dt>Moderation pre-flight</dt>
+              <dt>{t("Moderation pre-flight")}</dt>
               <dd>{gw?.guardrails?.moderation ? "on" : "off"}</dd>
             </div>
           </dl>
@@ -546,9 +548,9 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
-        title="Default system prompt"
+        title={t("Default system prompt")}
         hint={currentPrompt?.enabled ? "prepended to every chat request" : "off"}
-        actions={prompt.loading && prompt.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={prompt.loading && prompt.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {prompt.loading && !prompt.data ? (
           <SkeletonFacts rows={3} />
@@ -604,9 +606,9 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
-        title="Alert email"
+        title={t("Alert email")}
         hint={currentMail ? `source: ${currentMail.source}` : undefined}
-        actions={mail.loading && mail.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={mail.loading && mail.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {mail.loading && !mail.data ? (
           <SkeletonFacts rows={4} />
@@ -672,7 +674,7 @@ export function ConfigurationPage() {
         )}
       </Panel>
 
-      <Panel title="Daily digest" hint="08:00 by default, GATEWAY_DIGEST_CRON">
+      <Panel title={t("Daily digest")} hint="08:00 by default, GATEWAY_DIGEST_CRON">
         <div className="settings-body">
           <p className="muted">
             One email a day with yesterday's requests, spend, tokens, failures and the slowest
@@ -747,7 +749,7 @@ export function ConfigurationPage() {
 
       {promptOpen ? (
         <Dialog
-          title="Default system prompt"
+          title={t("Default system prompt")}
           lede="Path prepends this text as a system message ahead of every chat request. Caller system messages stay in place after it."
           wide
           onClose={() => setPromptOpen(false)}
@@ -774,7 +776,7 @@ export function ConfigurationPage() {
           }
         >
           <DialogSection
-            label="Prompt"
+            label={t("Prompt")}
             note={currentPrompt?.enabled ? "currently applied" : "currently off"}
           >
             <div className="prompt-tools">
@@ -816,7 +818,7 @@ export function ConfigurationPage() {
             </p>
           </DialogSection>
           <DialogSection
-            label="Translations"
+            label={t("Translations")}
             note="selected by the caller's Accept-Language"
           >
             <Fields spec={translationFields} form={promptForm} />

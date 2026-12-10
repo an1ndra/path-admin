@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n";
 import { gatewayOrigin, githubStart, send } from "../api";
 import { useAuth } from "../auth";
 
@@ -8,6 +9,7 @@ interface SessionResponse {
 
 /** Username/password or GitHub. The first boot shows a setup form instead. */
 export function Login() {
+  const { t } = useI18n();
   const { mode, setupRequired, githubEnabled, signIn, loginError } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -83,7 +85,7 @@ export function Login() {
         </p>
 
         <form onSubmit={submit} className="login-form">
-          <label htmlFor="username">Username</label>
+          <label htmlFor="username">{t("Username")}</label>
           <div className="login-field">
             <input
               id="username"
@@ -97,7 +99,7 @@ export function Login() {
             />
           </div>
 
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t("Password")}</label>
           <div className="login-field">
             <input
               id="password"
@@ -111,7 +113,7 @@ export function Login() {
 
           {setup ? (
             <>
-              <label htmlFor="confirm">Confirm password</label>
+              <label htmlFor="confirm">{t("Confirm password")}</label>
               <div className="login-field">
                 <input
                   id="confirm"

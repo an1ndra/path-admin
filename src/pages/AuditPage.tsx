@@ -112,7 +112,7 @@ export function AuditPage() {
             ))}
           </datalist>
         </label>
-        <button type="submit" className="ghost">Filter</button>
+        <button type="submit" className="ghost">{t("Filter")}</button>
         {action ? (
           <button
             type="button"
@@ -145,11 +145,11 @@ export function AuditPage() {
             <table>
               <thead>
                 <tr>
-                  <th>When</th>
-                  <th>Actor</th>
-                  <th>Action</th>
+                  <th>{t("When")}</th>
+                  <th>{t("Actor")}</th>
+                  <th>{t("Action")}</th>
                   <th>Target</th>
-                  <th>Details</th>
+                  <th>{t("Details")}</th>
                 </tr>
               </thead>
               <tbody>

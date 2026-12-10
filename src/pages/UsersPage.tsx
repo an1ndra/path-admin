@@ -167,12 +167,12 @@ export function UsersPage() {
           <table>
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Role</th>
+                <th>{t("Username")}</th>
+                <th>{t("Role")}</th>
                 <th>GitHub</th>
-                <th>Email</th>
-                <th>State</th>
-                <th>Last login</th>
+                <th>{t("Email")}</th>
+                <th>{t("State")}</th>
+                <th>{t("Last login")}</th>
                 <th />
               </tr>
             </thead>
@@ -210,7 +210,7 @@ export function UsersPage() {
 
       {creating ? (
         <Dialog
-          title="Create user"
+          title={t("Create user")}
           lede="A password account. GitHub accounts are created automatically for allowlisted logins."
           onClose={() => setCreating(false)}
           onSubmit={(event) => { event.preventDefault(); void create(); }}
@@ -218,7 +218,7 @@ export function UsersPage() {
           error={createForm.error}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setCreating(false)}>Cancel</button>
+              <button type="button" className="dlg-secondary" onClick={() => setCreating(false)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={createForm.busy}>
                 {createForm.busy ? "Creating…" : "Create user"}
               </button>
@@ -240,7 +240,7 @@ export function UsersPage() {
           error={editForm.error}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>Cancel</button>
+              <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>{t("Cancel")}</button>
               <button type="submit" className="dlg-primary" disabled={editForm.busy}>
                 {editForm.busy ? "Saving…" : "Save"}
               </button>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
@@ -94,6 +95,7 @@ export function McpAnalyticsPage() {
             onClick={() => stats.reload()}
             disabled={stats.loading}
           >
+            <RefreshCw size={14} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
             {t("Refresh")}
           </button>
           <div className="range-wrap">
@@ -297,7 +299,7 @@ export function McpAnalyticsPage() {
       <Panel
         title={t("Calls by server")}
         hint="top 8"
-        actions={stats.loading && stats.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={stats.loading && stats.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {data && data.by_server.length > 0 ? (
           <Ranked

@@ -85,7 +85,7 @@ export function AccessPage() {
       ) : null}
 
       {issued ? (
-        <Panel title="New token" hint="shown once">
+        <Panel title={t("New token")} hint="shown once">
           <div className="settings-body">
             <p className="muted">
               Give this token to <strong>{issued.name}</strong>. It cannot be shown again.
@@ -98,7 +98,7 @@ export function AccessPage() {
       ) : null}
 
       <Panel
-        title="Admin tokens"
+        title={t("Admin tokens")}
         hint="read-only tokens can GET but not mutate"
         actions={tokens.loading && tokens.data ? <Updating label="Refreshing tokens…" /> : undefined}
       >
@@ -115,13 +115,13 @@ export function AccessPage() {
           <table className="page-table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Role</th>
-                <th scope="col">Scopes</th>
-                <th scope="col">Masked token</th>
-                <th scope="col">State</th>
-                <th scope="col">Expires</th>
-                <th scope="col">Created</th>
+                <th scope="col">{t("Name")}</th>
+                <th scope="col">{t("Role")}</th>
+                <th scope="col">{t("Scopes")}</th>
+                <th scope="col">{t("Masked token")}</th>
+                <th scope="col">{t("State")}</th>
+                <th scope="col">{t("Expires")}</th>
+                <th scope="col">{t("Created")}</th>
                 <th scope="col" />
               </tr>
             </thead>
@@ -200,6 +200,7 @@ function CreateTokenDialog({
   onClose: () => void;
   onCreated: (created: CreatedAdminToken) => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [role, setRole] = useState("admin");
   const [expires, setExpires] = useState("");
@@ -255,7 +256,7 @@ function CreateTokenDialog({
         </>
       }
     >
-      <DialogSection label="Token" note="secret is shown once">
+      <DialogSection label={t("Token")} note="secret is shown once">
         <div className="dlg-grid two">
           <div className="dlg-field">
             <label htmlFor="token-name">
@@ -276,7 +277,7 @@ function CreateTokenDialog({
             <small>Use the person's name so the audit trail is readable.</small>
           </div>
           <div className="dlg-field">
-            <label htmlFor="token-role">Role</label>
+            <label htmlFor="token-role">{t("Role")}</label>
             <select
               id="token-role"
               className="dlg-input"
@@ -290,7 +291,7 @@ function CreateTokenDialog({
             <small>Viewer can see configuration and usage, never change it.</small>
           </div>
           <div className="dlg-field">
-            <label htmlFor="token-expires">Expires</label>
+            <label htmlFor="token-expires">{t("Expires")}</label>
             <input
               id="token-expires"
               className="dlg-input"

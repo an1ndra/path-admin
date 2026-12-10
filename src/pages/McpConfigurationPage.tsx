@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, gatewayOrigin, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
@@ -123,6 +124,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
+                      <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                       {t("Edit")}
                     </button>
                   </td>
@@ -144,6 +146,7 @@ export function McpConfigurationPage() {
             disabled={!canWrite}
             title={readOnlyHint}
           >
+            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
             {t("Add entry")}
           </button>
         }
@@ -194,6 +197,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
+                      <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                       {t("Edit")}
                     </button>
                     <button
@@ -206,6 +210,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
+                      <Trash2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
                       {t("Delete")}
                     </button>
                   </td>
@@ -312,6 +317,7 @@ function EditServerDialog({
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState(server.name);
   const [url, setUrl] = useState(server.url);
   const [transport, setTransport] = useState(server.transport);
@@ -399,7 +405,7 @@ function EditServerDialog({
         </>
       }
     >
-      <DialogSection label="Endpoint" note="required">
+      <DialogSection label={t("Endpoint")} note="required">
         <div className="dlg-grid three">
           {field("srv-name", "Name", name, setName, "GitHub")}
           {field("srv-url", "URL", url, setUrl, "https://…", "https, or http on loopback")}
@@ -420,7 +426,7 @@ function EditServerDialog({
       <DialogSection label="Auth and limits" note="write-only credential">
         <div className="dlg-grid three">
           <div className="dlg-field">
-            <label htmlFor="srv-auth">Auth</label>
+            <label htmlFor="srv-auth">{t("Auth")}</label>
             <select
               id="srv-auth"
               className="dlg-input"
@@ -442,7 +448,7 @@ function EditServerDialog({
           <label className="dlg-tile">
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             <span>
-              <strong>Enabled</strong>
+              <strong>{t("Enabled")}</strong>
               <small>disabled servers are hidden from every client</small>
             </span>
           </label>

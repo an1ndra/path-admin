@@ -77,7 +77,7 @@ export function SecurityPage() {
       <Panel
         title={t("Recent API calls")}
         hint={`${rows.length} shown · last 24h`}
-        actions={usage.loading && usage.data ? <Updating label="Refreshing…" /> : undefined}
+        actions={usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : undefined}
       >
         {usage.loading && !usage.data ? (
           <SkeletonTable rows={8} columns={7} />
@@ -91,12 +91,12 @@ export function SecurityPage() {
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Key</th>
-                <th>Client IP</th>
-                <th>User agent</th>
-                <th>Model</th>
-                <th>Status</th>
+                <th>{t("When")}</th>
+                <th>{t("Key")}</th>
+                <th>{t("Client IP")}</th>
+                <th>{t("User agent")}</th>
+                <th>{t("Model")}</th>
+                <th>{t("Status")}</th>
                 <th>Request</th>
               </tr>
             </thead>

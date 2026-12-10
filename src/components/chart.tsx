@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 /**
  * Three tiny dependency-free charts (vertical bars, a sparkline and a ranked list).
  * Everything is CSS boxes and text: no SVG, no chart library, no layout thrash.
@@ -192,7 +193,8 @@ export function Ranked({
   data: Bar[];
   format: (value: number) => string;
 }) {
-  if (data.length === 0) return <p className="empty">Nothing to rank yet.</p>;
+  const { t } = useI18n();
+  if (data.length === 0) return <p className="empty">{t("Nothing to rank yet.")}</p>;
   // Scale to the largest value, not to 1: spend per model is often sub-dollar,
   // and a floor of 1 made every bar invisible (0.01% width).
   const peak = Math.max(...data.map((d) => d.value));
