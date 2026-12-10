@@ -156,7 +156,17 @@ export function DeletedPage() {
             {t("Deleted and revoked records will appear here with a restore option.")}
           </Empty>
         ) : (
-          <table className="rc-table">
+          <table className="rc-table trash-table">
+            <colgroup>
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "22%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "8%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "9%" }} />
+              <col style={{ width: "9%" }} />
+              <col style={{ width: "16%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>{t("Type")}</th>
@@ -175,8 +185,8 @@ export function DeletedPage() {
                   <td data-label={t("Type")}>
                     <Badge tone="neutral">{t(TYPE_LABELS[row.entity_type] ?? row.entity_type)}</Badge>
                   </td>
-                  <td data-label={t("Name")}>{row.entity_label ?? row.entity_id}</td>
-                  <td className="muted" data-label={t("Deleted by")}>{row.actor ?? "—"}</td>
+                  <td className="page-trunc" title={row.entity_label ?? row.entity_id} data-label={t("Name")}>{row.entity_label ?? row.entity_id}</td>
+                  <td className="muted page-trunc" title={row.actor ?? ""} data-label={t("Deleted by")}>{row.actor ?? "—"}</td>
                   <td className="muted" data-label={t("Source")}>{row.source}</td>
                   <td className="muted" title={row.deleted_at} data-label={t("Deleted at")}>{when(row.deleted_at)}</td>
                   <td className="muted" data-label={t("Storage")}>{row.storage}</td>

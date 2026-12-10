@@ -495,6 +495,15 @@ button.primary.small { padding: 4px 10px; font-size: 12px; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
 .config-runs { display: flex; flex-direction: column; gap: 8px; }
 .config-run-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
+.backup-split { display: grid; grid-template-columns: 1fr 1fr; }
+.backup-split-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; }
+.backup-split-col:first-child { border-right: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .backup-split { grid-template-columns: 1fr; }
+  .backup-split-col:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+.trash-table { table-layout: fixed; }
+.trash-table td.actions { white-space: normal; }
 .config-facts { margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 24px; }
 .config-facts > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
