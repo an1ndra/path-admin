@@ -409,7 +409,7 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
 .error-box { border: 1px solid color-mix(in srgb, var(--bad) 33%, transparent); background: color-mix(in srgb, var(--bad) 6%, transparent); border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; }
 .error-line { color: var(--bad-text); }
 .error-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
-button.ghost.small { padding: 3px 8px; font-size: 12px; }
+button.ghost.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
 
 /* --- charts ------------------------------------------------------------ */
 
@@ -478,7 +478,7 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
    actions in the panel headers, and gateway switches as label/value rows
    instead of tiles that wrap mid-row. */
 
-.config-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.config-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
 .config-stack > .note, .config-stack > .page-head { grid-column: 1 / -1; }
 .config-stack .panel { margin-bottom: 0; }
 .config-stack .config-wide { grid-column: 1 / -1; }
@@ -491,17 +491,10 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 .config-subsection { border-top: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-button.primary.small { padding: 4px 10px; font-size: 12px; }
+button.primary.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
 .config-runs { display: flex; flex-direction: column; gap: 8px; }
 .config-run-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
-.backup-split { display: grid; grid-template-columns: 1fr 1fr; }
-.backup-split-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; }
-.backup-split-col:first-child { border-right: 1px solid var(--line); }
-@media (max-width: 900px) {
-  .backup-split { grid-template-columns: 1fr; }
-  .backup-split-col:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
-}
 .trash-table { table-layout: fixed; }
 .trash-table td.actions { white-space: normal; }
 .config-facts { margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 24px; }

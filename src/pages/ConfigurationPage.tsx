@@ -868,201 +868,197 @@ export function ConfigurationPage() {
       </Panel>
 
       <Panel
-        className="config-wide"
-        title={t("Backups")}
-        hint={t("recycle bin + off-site")}
+        title={t("Backup database")}
+        hint={t("recycle-bin snapshots")}
         actions={
           <>
             {backupDb.loading && backupDb.data ? <Updating label={t("Refreshing…")} /> : null}
-            {backupS3.loading && backupS3.data ? <Updating label={t("Refreshing…")} /> : null}
+            {backupDb.data ? (
+              <>
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                  onClick={() => {
+                    setNote(null);
+                    void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
+                      .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
+                      .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
+                  }}
+                >
+                  {t("Test connection")}
+                </button>
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    setBackupTestMsg(null);
+                    backupForm.reset({});
+                    setBackupDbOpen(true);
+                  }}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  {backupDb.data.configured ? t("Edit backup DB") : t("Configure backup DB")}
+                </button>
+              </>
+            ) : null}
           </>
         }
       >
-        <div className="backup-split">
-          <section className="backup-split-col" aria-label={t("Backup database")}>
-            <div className="config-sub-head">
-              <h3 className="page-section-title">{t("Backup database")}</h3>
-              {backupDb.data ? (
-                <span className="config-sub-actions">
-                  <button
-                    type="button"
-                    className="ghost small"
-                    disabled={!canWrite}
-                    title={readOnlyHint}
-                    onClick={() => {
-                      setNote(null);
-                      void send<{ latency_ms: number }>("POST", "/admin/backup-db/test", {})
-                        .then((r) => setNote(`Backup database test: connected in ${r.latency_ms}ms.`))
-                        .catch((e) => setNote(e instanceof Error ? e.message : "Failed"));
-                    }}
-                  >
-                    {t("Test connection")}
-                  </button>
-                  <button
-                    type="button"
-                    className="primary small"
-                    onClick={() => {
-                      setBackupTestMsg(null);
-                      backupForm.reset({});
-                      setBackupDbOpen(true);
-                    }}
-                    disabled={!canWrite}
-                    title={readOnlyHint}
-                  >
-                    {backupDb.data.configured ? t("Edit backup DB") : t("Configure backup DB")}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-            {backupDb.loading && !backupDb.data ? (
-              <SkeletonFacts rows={3} />
-            ) : backupDb.error ? (
-              <ErrorNote error={backupDb.error} />
-            ) : (
-              <>
-                <p className="config-lede">
-                  {t(
-                    "Deleted and revoked records are snapshotted before removal, so they can be restored from Trash. Point snapshots at a spare database to keep them off this one; the password is encrypted at rest and never shown.",
-                  )}
-                </p>
-                <p className="config-status muted">
-                  {backupDb.data?.configured && backupDb.data.enabled ? (
-                    <>
-                      <Badge tone="good">on</Badge>
-                      <span>
-                        {backupDb.data.host}:{backupDb.data.port ?? 5432}/{backupDb.data.database} · password{" "}
-                        {backupDb.data.has_password ? "stored" : "not set"}
-                      </span>
-                    </>
-                  ) : backupDb.data?.configured ? (
-                    <>
-                      <Badge tone="neutral">off</Badge>
-                      <span>{t("configured but off — snapshots stay in this database")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Badge tone="neutral">off</Badge>
-                      <span>{t("snapshots are kept in this database")}</span>
-                    </>
-                  )}
-                </p>
-              </>
-            )}
-          </section>
-
-          <section className="backup-split-col" aria-label={t("Off-site backup")}>
-            <div className="config-sub-head">
-              <h3 className="page-section-title">{t("Off-site backup")}</h3>
-              {backupS3.data ? (
-                <span className="config-sub-actions">
-                  <button
-                    type="button"
-                    className="ghost small"
-                    disabled={s3Busy || !canWrite}
-                    title={readOnlyHint}
-                    onClick={() => void runS3Now()}
-                  >
-                    {s3Busy ? "Working…" : t("Run backup now")}
-                  </button>
-                  <button
-                    type="button"
-                    className="primary small"
-                    onClick={() => {
-                      setS3TestMsg(null);
-                      s3Form.reset({});
-                      setS3Open(true);
-                    }}
-                    disabled={!canWrite}
-                    title={readOnlyHint}
-                  >
-                    {backupS3.data.configured ? t("Edit bucket") : t("Configure bucket")}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-            {backupS3.loading && !backupS3.data ? (
-              <SkeletonFacts rows={3} />
-            ) : backupS3.error ? (
-              <ErrorNote error={backupS3.error} />
-            ) : (
-              <>
-                <p className="config-lede">
-                  {t(
-                    "Scheduled snapshots of the whole database — except prompt logs and the response cache — uploaded to an S3-compatible bucket such as Cloudflare R2. A download unzips to a SQL dump you can restore with psql.",
-                  )}
-                </p>
-                <p className="config-status muted">
-                  {backupS3.data?.configured && backupS3.data.enabled ? (
-                    <>
-                      <Badge tone="good">on</Badge>
-                      <span>
-                        {backupS3.data.bucket} ·{" "}
-                        {backupS3.data.schedule_cron
-                          ? t("cron {cron}", { cron: backupS3.data.schedule_cron })
-                          : t("manual runs only")}
-                        {backupS3.data.retention_days
-                          ? ` · ${t("keeps {days} days", { days: backupS3.data.retention_days })}`
-                          : ""}
-                      </span>
-                    </>
-                  ) : backupS3.data?.configured ? (
-                    <>
-                      <Badge tone="neutral">off</Badge>
-                      <span>{t("configured but off — no scheduled backups")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Badge tone="neutral">off</Badge>
-                      <span>{t("no bucket configured — backups stay on this server only")}</span>
-                    </>
-                  )}
-                </p>
-              </>
-            )}
-          </section>
-        </div>
-
-        {backupS3.data ? (
-          <div className="config-subsection">
-            <div className="config-sub-head">
-              <h3 className="page-section-title">{t("Recent runs")}</h3>
-            </div>
-            {backupRuns.loading && !backupRuns.data ? (
-              <SkeletonFacts rows={2} />
-            ) : backupRuns.error ? (
-              <ErrorNote error={backupRuns.error} />
-            ) : (backupRuns.data ?? []).length === 0 ? (
-              <p className="config-lede">{t("No runs yet.")}</p>
-            ) : (
-              <div className="config-runs">
-                {(backupRuns.data ?? []).map((run) => (
-                  <div className="config-run-row" key={run.id}>
-                    <span className="muted">{when(run.started_at)}</span>
-                    <Badge tone={run.status === "success" ? "good" : run.status === "failed" ? "bad" : "info"}>
-                      {run.status}
-                    </Badge>
-                    <span className="muted">
-                      {run.size_bytes ? `${run.size_bytes.toLocaleString()} bytes` : "—"}
-                    </span>
-                    {run.status === "failed" && run.error ? (
-                      <span className="muted" title={run.error}>{run.error}</span>
-                    ) : null}
-                    {run.object_key ? (
-                      <button
-                        type="button"
-                        className="ghost small"
-                        onClick={() => void downloadRun(run)}
-                      >
-                        {t("Download")}
-                      </button>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            )}
+        {backupDb.loading && !backupDb.data ? (
+          <SkeletonFacts rows={3} />
+        ) : backupDb.error ? (
+          <ErrorNote error={backupDb.error} />
+        ) : (
+          <div className="config-body">
+            <p className="config-lede">
+              {t(
+                "Deleted and revoked records are snapshotted before removal, so they can be restored from Trash. Point snapshots at a spare database to keep them off this one; the password is encrypted at rest and never shown.",
+              )}
+            </p>
+            <p className="config-status muted">
+              {backupDb.data?.configured && backupDb.data.enabled ? (
+                <>
+                  <Badge tone="good">on</Badge>
+                  <span>
+                    {backupDb.data.host}:{backupDb.data.port ?? 5432}/{backupDb.data.database} · password{" "}
+                    {backupDb.data.has_password ? "stored" : "not set"}
+                  </span>
+                </>
+              ) : backupDb.data?.configured ? (
+                <>
+                  <Badge tone="neutral">off</Badge>
+                  <span>{t("configured but off — snapshots stay in this database")}</span>
+                </>
+              ) : (
+                <>
+                  <Badge tone="neutral">off</Badge>
+                  <span>{t("snapshots are kept in this database")}</span>
+                </>
+              )}
+            </p>
           </div>
-        ) : null}
+        )}
       </Panel>
+
+      <Panel
+        title={t("Off-site backup")}
+        hint={backupS3.data?.configured ? backupS3.data.bucket ?? undefined : t("S3 / R2 bucket")}
+        actions={
+          <>
+            {backupS3.loading && backupS3.data ? <Updating label={t("Refreshing…")} /> : null}
+            {backupS3.data ? (
+              <>
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={s3Busy || !canWrite}
+                  title={readOnlyHint}
+                  onClick={() => void runS3Now()}
+                >
+                  {s3Busy ? "Working…" : t("Run backup now")}
+                </button>
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    setS3TestMsg(null);
+                    s3Form.reset({});
+                    setS3Open(true);
+                  }}
+                  disabled={!canWrite}
+                  title={readOnlyHint}
+                >
+                  {backupS3.data.configured ? t("Edit bucket") : t("Configure bucket")}
+                </button>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        {backupS3.loading && !backupS3.data ? (
+          <SkeletonFacts rows={3} />
+        ) : backupS3.error ? (
+          <ErrorNote error={backupS3.error} />
+        ) : (
+          <>
+            <div className="config-body">
+              <p className="config-lede">
+                {t(
+                  "Scheduled snapshots of the whole database — except prompt logs and the response cache — uploaded to an S3-compatible bucket such as Cloudflare R2. A download unzips to a SQL dump you can restore with psql.",
+                )}
+              </p>
+              <p className="config-status muted">
+                {backupS3.data?.configured && backupS3.data.enabled ? (
+                  <>
+                    <Badge tone="good">on</Badge>
+                    <span>
+                      {backupS3.data.bucket} ·{" "}
+                      {backupS3.data.schedule_cron
+                        ? t("cron {cron}", { cron: backupS3.data.schedule_cron })
+                        : t("manual runs only")}
+                      {backupS3.data.retention_days
+                        ? ` · ${t("keeps {days} days", { days: backupS3.data.retention_days })}`
+                        : ""}
+                    </span>
+                  </>
+                ) : backupS3.data?.configured ? (
+                  <>
+                    <Badge tone="neutral">off</Badge>
+                    <span>{t("configured but off — no scheduled backups")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="neutral">off</Badge>
+                    <span>{t("no bucket configured — backups stay on this server only")}</span>
+                  </>
+                )}
+              </p>
+            </div>
+            <div className="config-subsection">
+              <div className="config-sub-head">
+                <h3 className="page-section-title">{t("Recent runs")}</h3>
+              </div>
+              {backupRuns.loading && !backupRuns.data ? (
+                <SkeletonFacts rows={2} />
+              ) : backupRuns.error ? (
+                <ErrorNote error={backupRuns.error} />
+              ) : (backupRuns.data ?? []).length === 0 ? (
+                <p className="config-lede">{t("No runs yet.")}</p>
+              ) : (
+                <div className="config-runs">
+                  {(backupRuns.data ?? []).map((run) => (
+                    <div className="config-run-row" key={run.id}>
+                      <span className="muted">{when(run.started_at)}</span>
+                      <Badge tone={run.status === "success" ? "good" : run.status === "failed" ? "bad" : "info"}>
+                        {run.status}
+                      </Badge>
+                      <span className="muted">
+                        {run.size_bytes ? `${run.size_bytes.toLocaleString()} bytes` : "—"}
+                      </span>
+                      {run.status === "failed" && run.error ? (
+                        <span className="muted" title={run.error}>{run.error}</span>
+                      ) : null}
+                      {run.object_key ? (
+                        <button
+                          type="button"
+                          className="ghost small"
+                          onClick={() => void downloadRun(run)}
+                        >
+                          {t("Download")}
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </Panel>
+
 
       <Panel
         className="config-wide"
