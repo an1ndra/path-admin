@@ -185,7 +185,7 @@ html, body { max-width: 100%; }
 }
 .panel > .scroll::-webkit-scrollbar-track { background: transparent; }
 .panel > .scroll > table { min-width: 640px; }
-.panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.panel > header { display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .hint { color: var(--muted); font-size: 12px; }
 
 table { width: 100%; border-collapse: collapse; min-width: 100%; }
@@ -520,7 +520,6 @@ button.danger.small { height: 32px; padding: 0 12px; font-size: 12px; line-heigh
 .fact-preview { max-height: 260px; overflow: auto; }
 .config-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--input) 55%, transparent); margin-top: auto; }
 .config-stack .panel { display: flex; flex-direction: column; }
-.shell .config-stack .panel > header { align-items: center; }
 .config-stack .panel > .scroll { flex: 1; display: flex; flex-direction: column; }
 .config-foot-btn { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--accent); cursor: pointer; border-radius: 6px; }
 .config-foot-btn:hover:not(:disabled) { text-decoration: underline; }

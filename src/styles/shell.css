@@ -269,6 +269,8 @@
   padding-top: 0;
   padding-bottom: 0;
 }
+/* Segmented buttons fill their pill instead of taking the meta-row height. */
+.shell .segmented button { height: auto; }
 .shell .shell-panel > header {
   flex-wrap: wrap;
   row-gap: 4px;
