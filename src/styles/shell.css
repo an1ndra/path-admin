@@ -958,13 +958,17 @@
 
 /* Indented sub-pages under a parent nav item (MCP servers → Analytics / Configuration). */
 .shell .shell-nav-sublink {
-  min-height: 34px;
-  margin-left: 18px;
-  padding-left: 12px;
+  min-height: 30px;
+  margin: 3px 0 2px 22px;
+  padding: 4px 10px;
   font-size: 12.5px;
+  line-height: 1.25;
 }
 .shell .shell-nav-sublink::before {
   width: 4px;
   height: 4px;
   border-radius: 50%;
+}
+.shell .shell-nav-sublink:first-of-type {
+  margin-top: 5px;
 }
