@@ -305,8 +305,9 @@ export function ProvidersPage() {
         <div className="page-head-titles">
           <h1>{t("Providers")}</h1>
           <p className="page-sub">
-            Upstream endpoints and the credentials used to reach them. Routes point at a
-            provider; the circuit state is per JVM.
+            {t(
+              "Upstream endpoints and the credentials used to reach them. Routes point at a provider; the circuit state is per JVM.",
+            )}
           </p>
         </div>
         <button
@@ -319,7 +320,7 @@ export function ProvidersPage() {
           disabled={!canWrite}
           title={readOnlyHint}
         >
-          New provider
+          {t("New provider")}
         </button>
       </div>
       {!canWrite ? (
@@ -344,10 +345,10 @@ export function ProvidersPage() {
             <thead>
               <tr>
                 <th>{t("Slug")}</th>
-                <th>{t("Type")}</th>
+                <th className="page-col-mid">{t("Type")}</th>
                 <th>{t("Base URL")}</th>
-                <th>{t("Version")}</th>
-                <th>{t("Credential")}</th>
+                <th className="page-col-wide">{t("Version")}</th>
+                <th className="page-col-wide">{t("Credential")}</th>
                 <th>{t("Circuit")}</th>
                 <th />
               </tr>
@@ -356,10 +357,10 @@ export function ProvidersPage() {
               {(providers.data ?? []).map((p) => (
                 <tr key={p.id}>
                   <td>{p.slug}</td>
-                  <td className="muted">{p.type}</td>
-                  <td className="muted mono">{p.base_url}</td>
-                  <td className="muted">{p.api_version ?? "—"}</td>
-                  <td className="muted mono">{p.credential_hint ?? "—"}</td>
+                  <td className="muted page-col-mid">{p.type}</td>
+                  <td className="muted mono page-trunc" title={p.base_url}>{p.base_url}</td>
+                  <td className="muted page-col-wide">{p.api_version ?? "—"}</td>
+                  <td className="muted mono page-col-wide">{p.credential_hint ?? "—"}</td>
                   <td>
                     <Badge
                       tone={

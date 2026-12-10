@@ -90,8 +90,8 @@ export function McpConfigurationPage() {
               <tr>
                 <th>{t("Server")}</th>
                 <th>{t("Endpoint")}</th>
-                <th>{t("Auth")}</th>
-                <th>{t("Tool")}</th>
+                <th className="page-col-mid">{t("Auth")}</th>
+                <th className="page-col-wide">{t("Tool")}</th>
                 <th>{t("State")}</th>
                 <th />
               </tr>
@@ -103,15 +103,15 @@ export function McpConfigurationPage() {
                     {row.name}
                     <div className="muted mono">{row.slug}</div>
                   </td>
-                  <td className="muted mono" title={row.url} style={{ wordBreak: "break-all" }}>
+                  <td className="muted mono page-trunc" title={row.url}>
                     {hostOf(row.url)}
                   </td>
-                  <td className="muted">
+                  <td className="muted page-col-mid">
                     {row.auth_type}
                     {row.auth_header ? ` · ${row.auth_header}` : ""}
                     <div className="muted mono">{row.credential_hint ?? "no token"}</div>
                   </td>
-                  <td className="muted mono">{row.tool_allowlist || "all"}</td>
+                  <td className="muted mono page-col-wide">{row.tool_allowlist || "all"}</td>
                   <td>
                     <Badge tone={row.enabled ? "good" : "warn"}>
                       {row.enabled ? t("enabled") : t("disabled")}
@@ -164,7 +164,7 @@ export function McpConfigurationPage() {
               <tr>
                 <th>{t("Name")}</th>
                 <th>{t("Endpoint")}</th>
-                <th>{t("Auth")}</th>
+                <th className="page-col-mid">{t("Auth")}</th>
                 <th>{t("Installed")}</th>
                 <th />
               </tr>
@@ -176,10 +176,10 @@ export function McpConfigurationPage() {
                     {entry.name}
                     <div className="muted mono">{entry.slug}</div>
                   </td>
-                  <td className="muted mono" title={entry.url} style={{ wordBreak: "break-all" }}>
+                  <td className="muted mono page-trunc" title={entry.url}>
                     {hostOf(entry.url)}
                   </td>
-                  <td className="muted">
+                  <td className="muted page-col-mid">
                     {entry.auth_type}
                     {entry.auth_header ? ` · ${entry.auth_header}` : ""}
                   </td>
@@ -225,10 +225,10 @@ export function McpConfigurationPage() {
       <Panel title={t("Client setup")} hint={t("one endpoint for every client")}>
         <div style={{ padding: "12px 16px", display: "grid", gap: 10 }}>
           <p className="muted" style={{ margin: 0 }}>
-            Clients authenticate with their own <span className="mono">sk-gw-…</span> key; the
-            vendor credential never leaves the gateway. Restrict a key with{" "}
-            <span className="mono">allowed_mcp_servers</span> and{" "}
-            <span className="mono">allowed_mcp_tools</span> on the client key.
+            {t("Clients authenticate with their own")}{" "}
+            <span className="mono">sk-gw-…</span> {t("key; the vendor credential never leaves the gateway. Restrict a key with")}{" "}
+            <span className="mono">allowed_mcp_servers</span> {t("and")}{" "}
+            <span className="mono">allowed_mcp_tools</span> {t("on the client key.")}
           </p>
           <pre className="mono" style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12 }}>
             {`claude mcp add --transport http path ${endpoint} \\
@@ -250,9 +250,7 @@ export function McpConfigurationPage() {
             )}
           </pre>
           <p className="muted" style={{ margin: 0 }}>
-            On <span className="mono">/mcp</span> tools arrive namespaced as{" "}
-            <span className="mono">slug__tool</span>; on <span className="mono">/mcp/{"{slug}"}</span>{" "}
-            a single server keeps its own tool names.
+            {t("On /mcp tools arrive namespaced as slug__tool; on /mcp/{slug} a single server keeps its own tool names.")}
           </p>
         </div>
       </Panel>

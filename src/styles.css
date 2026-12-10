@@ -388,6 +388,15 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
 .facts dt { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .facts dd { margin: 0; font-size: 13px; color: var(--text); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .facts dd code { font-size: 12px; color: var(--muted); }
+/* Single-line truncated cells; the .page-table scoped twin lives in shell.css. */
+.page-trunc { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .panel > .scroll > table { min-width: 0; }
+  th, td { padding: 8px 10px; }
+  .page-trunc { max-width: 130px; }
+  td.actions { white-space: normal; }
+  .budget-track { display: none; }
+}
 .digest {
   margin: 12px 0 0; padding: 12px 14px; overflow-x: auto;
   background: var(--input); border: 1px solid var(--line); border-radius: 6px;
@@ -473,20 +482,26 @@ button.ghost.small { padding: 3px 8px; font-size: 12px; }
 .config-stack > .note, .config-stack > .page-head { grid-column: 1 / -1; }
 .config-stack .panel { margin-bottom: 0; }
 .config-stack .config-wide { grid-column: 1 / -1; }
-@media (max-width: 1024px) { .config-stack { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .config-stack { grid-template-columns: 1fr; } }
 .config-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-lede { margin: 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 .config-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.config-status .badge { flex: none; }
+.config-status > span:not(.badge) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .config-subsection { border-top: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 button.primary.small { padding: 4px 10px; font-size: 12px; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
-.config-facts { margin: 0; padding: 4px 16px 10px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; }
-.config-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); min-width: 0; }
-.config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); flex: none; }
-.config-facts dd { margin: 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; text-align: right; overflow-wrap: anywhere; }
-@media (max-width: 700px) { .config-facts { grid-template-columns: 1fr; } }
+.config-facts { margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 24px; }
+.config-facts > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.config-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.config-facts dd { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+@media (max-width: 1200px) { .config-facts { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } }
+@media (max-width: 480px) { .config-facts { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .config-stack .shell-panel > header .shell-panel-meta { flex: 1 1 100%; justify-content: flex-start; }
+}
 
 /* --- add-model dialog ---------------------------------------------------
    Self-contained tokens: the dialog follows the design spec exactly without

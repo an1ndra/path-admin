@@ -174,9 +174,9 @@ export function IpAccessPage() {
         <div className="page-head-titles">
           <h1>{t("IP access")}</h1>
           <p className="page-sub">
-            Deny wins. An allow rule turns its scope into an allowlist, so add one only when
-            you are ready to block every other address. Rules are checked before a key or
-            admin token.
+            {t(
+              "Deny wins. An allow rule turns its scope into an allowlist, so add one only when you are ready to block every other address. Rules are checked before a key or admin token.",
+            )}
           </p>
         </div>
         <button
@@ -205,8 +205,9 @@ export function IpAccessPage() {
           <ErrorNote error={rules.error} />
         ) : ruleRows.length === 0 ? (
           <Empty title={t("No IP rules")}>
-            The gateway currently accepts every address that can reach it, subject to the
-            usual auth and rate limits.
+            {t(
+              "The gateway currently accepts every address that can reach it, subject to the usual auth and rate limits.",
+            )}
           </Empty>
         ) : (
           <table>
@@ -215,10 +216,10 @@ export function IpAccessPage() {
                 <th>{t("CIDR")}</th>
                 <th>{t("Scope")}</th>
                 <th>{t("Action")}</th>
-                <th>{t("Note")}</th>
+                <th className="page-col-mid">{t("Note")}</th>
                 <th>{t("State")}</th>
-                <th>{t("Expires")}</th>
-                <th>{t("Created by")}</th>
+                <th className="page-col-wide">{t("Expires")}</th>
+                <th className="page-col-wide">{t("Created by")}</th>
                 <th />
               </tr>
             </thead>
@@ -228,14 +229,14 @@ export function IpAccessPage() {
                   <td className="mono">{row.cidr}</td>
                   <td><Badge tone="neutral">{row.scope}</Badge></td>
                   <td><Badge tone={row.action === "deny" ? "bad" : "good"}>{row.action}</Badge></td>
-                  <td className="muted">{row.note ?? "—"}</td>
+                  <td className="muted page-col-mid">{row.note ?? "—"}</td>
                   <td>
                     <Badge tone={row.expired ? "neutral" : row.enabled ? "good" : "neutral"} dot>
                       {row.expired ? "expired" : row.enabled ? "active" : t("disabled")}
                     </Badge>
                   </td>
-                  <td className="muted">{row.expires_at ? when(row.expires_at) : "never"}</td>
-                  <td className="muted">{row.created_by ?? "—"}</td>
+                  <td className="muted page-col-wide">{row.expires_at ? when(row.expires_at) : "never"}</td>
+                  <td className="muted page-col-wide">{row.created_by ?? "—"}</td>
                   <td className="actions">
                     <button
                       type="button"
@@ -273,10 +274,10 @@ export function IpAccessPage() {
             checked={publicOnly}
             onChange={(e) => setPublicOnly(e.target.checked)}
           />
-          Public addresses only
+          {t("Public addresses only")}
         </label>
         <span className="muted">
-          Loopback, private (10/8, 172.16/12, 192.168/16) and container addresses are hidden.
+          {t("Loopback, private (10/8, 172.16/12, 192.168/16) and container addresses are hidden.")}
         </span>
       </div>
 
@@ -301,10 +302,10 @@ export function IpAccessPage() {
               <tr>
                 <th>{t("IP")}</th>
                 <th>{t("Scope")}</th>
-                <th>{t("Country")}</th>
+                <th className="page-col-mid">{t("Country")}</th>
                 <th>{t("User agent")}</th>
-                <th>{t("First seen")}</th>
-                <th>{t("Last seen")}</th>
+                <th className="page-col-wide">{t("First seen")}</th>
+                <th className="page-col-mid">{t("Last seen")}</th>
                 <th className="right">{t("Requests")}</th>
                 <th>{t("State")}</th>
                 <th />
@@ -318,12 +319,12 @@ export function IpAccessPage() {
                     {isInternal(row.ip) ? <Badge tone="neutral">internal</Badge> : null}
                   </td>
                   <td><Badge tone="neutral">{row.scope}</Badge></td>
-                  <td>{row.country ?? "—"}</td>
+                  <td className="page-col-mid">{row.country ?? "—"}</td>
                   <td className="muted page-trunc" title={row.user_agent ?? ""}>
                     {row.user_agent ?? "—"}
                   </td>
-                  <td className="muted">{when(row.first_seen)}</td>
-                  <td className="muted">{when(row.last_seen)}</td>
+                  <td className="muted page-col-wide">{when(row.first_seen)}</td>
+                  <td className="muted page-col-mid">{when(row.last_seen)}</td>
                   <td className="right">{num(row.requests)}</td>
                   <td>
                     <Badge tone={row.blocked ? "bad" : "good"} title={row.block_reason ?? undefined}>

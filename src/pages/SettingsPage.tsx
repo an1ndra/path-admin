@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useI18n } from "../i18n";
+import { translate, useI18n } from "../i18n";
 import { api, gatewayOrigin, setToken } from "../api";
 import { useAsync } from "../useAsync";
 import { useAuth } from "../auth";
@@ -18,7 +18,7 @@ const SCOPE_COPY: Record<string, string> = {
 };
 
 function describeScope(scope: string): string {
-  return SCOPE_COPY[scope] ?? "Granted to this identity by the gateway.";
+  return translate(SCOPE_COPY[scope] ?? "Granted to this identity by the gateway.");
 }
 
 /** Who you are and which token this console is using. Gateway switches live on Configuration. */
@@ -50,8 +50,9 @@ export function SettingsPage() {
         <div className="page-head-titles">
           <h1>{t("Settings")}</h1>
           <p className="page-sub">
-            The identity this console is signed in as, what it is allowed to do, and which
-            gateway and build it is talking to.
+            {t(
+              "The identity this console is signed in as, what it is allowed to do, and which gateway and build it is talking to.",
+            )}
           </p>
         </div>
       </header>
@@ -77,7 +78,7 @@ export function SettingsPage() {
                   {mode === "proxy" ? t("SSO proxy") : t("Admin token")}
                 </Badge>
                 <Badge tone={readOnly ? "neutral" : "info"} dot>
-                  {readOnly ? "read-only" : "read and write"}
+                  {readOnly ? t("read-only") : t("read and write")}
                 </Badge>
               </div>
             </div>
@@ -147,12 +148,12 @@ export function SettingsPage() {
                     aria-describedby="settings-token-help"
                   />
                   <small id="settings-token-help">
-                    Stored in sessionStorage only; never a cookie and never a URL. Signing out clears it.
+                    {t("Stored in sessionStorage only; never a cookie and never a URL. Signing out clears it.")}
                   </small>
                 </label>
                 <div className="page-token-actions">
                   <button type="button" className="ghost" onClick={signOut}>
-                    Sign out
+                    {t("Sign out")}
                   </button>
                   <button
                     type="button"
@@ -160,7 +161,7 @@ export function SettingsPage() {
                     disabled={!token.trim()}
                     onClick={applyToken}
                   >
-                    Use token
+                    {t("Use token")}
                   </button>
                 </div>
                 {note ? (
@@ -208,8 +209,9 @@ export function SettingsPage() {
             <span>
               <strong>{t("Colour-blind friendly palette")}</strong>
               <small>
-                Status uses blue, orange and vermillion instead of red and green. Every state is
-                still written out, so colour is never the only signal.
+                {t(
+                  "Status uses blue, orange and vermillion instead of red and green. Every state is still written out, so colour is never the only signal.",
+                )}
               </small>
             </span>
           </label>

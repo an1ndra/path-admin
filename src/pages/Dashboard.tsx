@@ -387,8 +387,8 @@ export function Dashboard() {
         <div className="page-head-titles">
           <h1>{t("Dashboard")}</h1>
           <p className="page-sub">
-            {custom ? label : `Last ${label}`} · requests, spend, cache, latency and
-            fallbacks for the window.
+            {custom ? label : t("Last {label}", { label })} ·{" "}
+            {t("requests, spend, cache, latency and fallbacks for the window.")}
           </p>
         </div>
         <div className="dashboard-controls">
@@ -637,7 +637,7 @@ export function Dashboard() {
             }
             label={t("{metric} over time, {window}", { metric: metric === "spend" ? t("Spend") : metric === "latency" ? t("Latency") : t("Requests"), window: label })}
             note={chartNote}
-            emptyHint={`No requests recorded in this ${custom ? "range" : `${label} window`} yet.`}
+            emptyHint={custom ? t("No requests recorded in this range yet.") : t("No requests recorded in this {window} window yet.", { window: label })}
           />
         )}
       </Panel>
@@ -719,18 +719,18 @@ export function Dashboard() {
                   <th>{t("When")}</th>
                   <th>{t("Model")}</th>
                   <th>{t("Error")}</th>
-                  <th>{t("Request id")}</th>
+                  <th className="page-col-wide">{t("Request id")}</th>
                 </tr>
               </thead>
               <tbody>
                 {failures.slice(0, 10).map((row) => (
                   <tr key={row.id}>
                     <td className="muted">{when(row.at)}</td>
-                    <td>{row.model}</td>
+                    <td className="page-trunc" title={row.model ?? ""}>{row.model}</td>
                     <td title={row.error_message ?? ""}>
                       <Badge tone="bad">{row.error_code ?? row.status}</Badge>
                     </td>
-                    <td className="muted mono">{row.request_id ?? row.upstream_request_id ?? "—"}</td>
+                    <td className="muted mono page-col-wide">{row.request_id ?? row.upstream_request_id ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>

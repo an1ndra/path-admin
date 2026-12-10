@@ -53,8 +53,9 @@ export function SecurityPage() {
         <div className="page-head-titles">
           <h1>{t("Security")}</h1>
           <p className="page-sub">
-            Recent API calls with the key, client address and user agent that made them.
-            Addresses can be WARP/tunnel private addresses when the caller is on Cloudflare.
+            {t(
+              "Recent API calls with the key, client address and user agent that made them. Addresses can be WARP/tunnel private addresses when the caller is on Cloudflare.",
+            )}
           </p>
         </div>
         <button type="button" className="ghost" onClick={exportCsv} disabled={rows.length === 0}>
@@ -95,9 +96,9 @@ export function SecurityPage() {
                 <th>{t("Key")}</th>
                 <th>{t("Client IP")}</th>
                 <th>{t("User agent")}</th>
-                <th>{t("Model")}</th>
+                <th className="page-col-mid">{t("Model")}</th>
                 <th>{t("Status")}</th>
-                <th>{t("Request")}</th>
+                <th className="page-col-wide">{t("Request")}</th>
               </tr>
             </thead>
             <tbody>
@@ -109,13 +110,13 @@ export function SecurityPage() {
                   <td className="muted page-trunc" title={row.user_agent ?? ""}>
                     {row.user_agent ?? "—"}
                   </td>
-                  <td className="mono">{row.model ?? "—"}</td>
+                  <td className="mono page-col-mid">{row.model ?? "—"}</td>
                   <td>
                     <Badge tone={row.status === "error" ? "bad" : "good"}>
                       {row.status === "error" ? (row.error_code ?? "error") : "ok"}
                     </Badge>
                   </td>
-                  <td className="muted mono" title={row.request_id ?? ""}>
+                  <td className="muted mono page-col-wide" title={row.request_id ?? ""}>
                     {row.request_id ? row.request_id.slice(0, 8) : "—"}
                   </td>
                 </tr>

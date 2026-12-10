@@ -988,6 +988,14 @@
 @media (max-width: 620px) {
   .page-col-wide { display: none; }
 }
+/* Phones: tighter cells and truncations so essential columns and row
+   actions stay on screen instead of behind a horizontal scrollbar. */
+@media (max-width: 640px) {
+  .page-table th,
+  .page-table td { padding: 8px 10px; }
+  .page-table tbody th.page-model { max-width: 140px; }
+  .page-table .page-trunc { max-width: 130px; }
+}
 
 /* Indented sub-pages under a parent nav item (MCP servers → Analytics / Configuration). */
 .shell .shell-nav-sublink {

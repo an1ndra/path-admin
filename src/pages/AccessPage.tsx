@@ -52,8 +52,9 @@ export function AccessPage() {
         <div className="page-head-titles">
           <h1>{t("Access")}</h1>
           <p className="page-sub">
-            Admin tokens identify people who can read or change this gateway. Give everyone
-            their own token so access is revocable without rotating the bootstrap token.
+            {t(
+              "Admin tokens identify people who can read or change this gateway. Give everyone their own token so access is revocable without rotating the bootstrap token.",
+            )}
           </p>
         </div>
         <button
@@ -108,20 +109,19 @@ export function AccessPage() {
           <ErrorNote error={tokens.error} />
         ) : rows.length === 0 ? (
           <Empty title={t("No admin tokens yet")}>
-            Create one token per person. The bootstrap <code>GATEWAY_ADMIN_TOKEN</code> is
-            separate and always has full access.
+            {t("Create one token per person. The bootstrap")} <code>GATEWAY_ADMIN_TOKEN</code> {t("is separate and always has full access.")}
           </Empty>
         ) : (
           <table className="page-table">
             <thead>
               <tr>
                 <th scope="col">{t("Name")}</th>
-                <th scope="col">{t("Role")}</th>
+                <th scope="col" className="page-col-mid">{t("Role")}</th>
                 <th scope="col">{t("Scopes")}</th>
                 <th scope="col">{t("Masked token")}</th>
                 <th scope="col">{t("State")}</th>
-                <th scope="col">{t("Expires")}</th>
-                <th scope="col">{t("Created")}</th>
+                <th scope="col" className="page-col-wide">{t("Expires")}</th>
+                <th scope="col" className="page-col-wide">{t("Created")}</th>
                 <th scope="col" />
               </tr>
             </thead>
@@ -129,7 +129,7 @@ export function AccessPage() {
               {rows.map((token) => (
                 <tr key={token.id}>
                   <td>{token.name}</td>
-                  <td><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
+                  <td className="page-col-mid"><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
                   <td>
                     <Badge tone={token.scopes.includes("write") ? "info" : "neutral"}>
                       {token.scopes}
@@ -141,8 +141,8 @@ export function AccessPage() {
                       {token.expired ? "expired" : token.enabled ? "active" : "revoked"}
                     </Badge>
                   </td>
-                  <td className="muted">{token.expires_at ? when(token.expires_at) : "never"}</td>
-                  <td className="muted">{when(token.created_at)}</td>
+                  <td className="muted page-col-wide">{token.expires_at ? when(token.expires_at) : "never"}</td>
+                  <td className="muted page-col-wide">{when(token.created_at)}</td>
                   <td className="actions">
                     <button
                       type="button"

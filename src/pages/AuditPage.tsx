@@ -87,18 +87,19 @@ export function AuditPage() {
         <div className="page-head-titles">
           <h1>{t("Audit")}</h1>
           <p className="page-sub">
-            Every write against the admin API: who did it, what changed and when. The log is
-            append-only; credentials in the details are redacted before storage.
+            {t(
+              "Every write against the admin API: who did it, what changed and when. The log is append-only; credentials in the details are redacted before storage.",
+            )}
           </p>
         </div>
         <button type="button" className="ghost" onClick={exportCsv} disabled={rows.length === 0}>
-          Export CSV
+          {t("Export CSV")}
         </button>
       </header>
 
       <form className="page-toolbar" onSubmit={apply}>
         <label className="grow">
-          Exact action
+          {t("Exact action")}
           <input
             type="search"
             list="audit-actions"
@@ -129,7 +130,7 @@ export function AuditPage() {
 
       <Panel
         title={t("Admin audit")}
-        hint={action ? `action: ${action}` : "all actions"}
+        hint={action ? t("action: {action}", { action }) : t("all actions")}
         actions={audit.loading && audit.data ? <Updating label={t("Refreshing audit…")} /> : undefined}
       >
         {audit.loading && !audit.data ? (
@@ -148,8 +149,8 @@ export function AuditPage() {
                   <th>{t("When")}</th>
                   <th>{t("Actor")}</th>
                   <th>{t("Action")}</th>
-                  <th>{t("Target")}</th>
-                  <th>{t("Details")}</th>
+                  <th className="page-col-mid">{t("Target")}</th>
+                  <th className="page-col-wide">{t("Details")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,8 +159,8 @@ export function AuditPage() {
                     <td className="muted" title={row.at}>{when(row.at)}</td>
                     <td>{row.actor}</td>
                     <td className="mono">{row.action}</td>
-                    <td className="muted">{row.target ?? "—"}</td>
-                    <td>
+                    <td className="muted page-col-mid">{row.target ?? "—"}</td>
+                    <td className="page-col-wide">
                       {row.details ? (
                         <details>
                           <summary className="muted mono">{preview(row.details)}</summary>

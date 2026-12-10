@@ -347,7 +347,7 @@ export function McpAnalyticsPage() {
             <thead>
               <tr>
                 <th>{t("When")}</th>
-                <th>{t("Key")}</th>
+                <th className="page-col-mid">{t("Key")}</th>
                 <th>{t("Server")}</th>
                 <th>{t("Tool")}</th>
                 <th>{t("Result")}</th>
@@ -357,7 +357,7 @@ export function McpAnalyticsPage() {
               {(calls.data?.data ?? []).map((row, index) => (
                 <tr key={`${row.at}-${index}`}>
                   <td className="muted">{when(row.at)}</td>
-                  <td className="muted">{row.key_name ?? "—"}</td>
+                  <td className="muted page-col-mid">{row.key_name ?? "—"}</td>
                   <td className="muted mono">{row.server ?? "—"}</td>
                   <td className="muted mono">{row.tool ?? "—"}</td>
                   <td>

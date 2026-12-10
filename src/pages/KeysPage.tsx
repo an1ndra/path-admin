@@ -331,8 +331,9 @@ export function KeysPage() {
         <div className="page-head-titles">
           <h1>{t("Client keys")}</h1>
           <p className="page-sub">
-            What applications authenticate with. Each key carries its own budgets, rate limits
-            and model allowlist, in addition to its project's caps.
+            {t(
+              "What applications authenticate with. Each key carries its own budgets, rate limits and model allowlist, in addition to its project's caps.",
+            )}
           </p>
         </div>
         <button
@@ -361,9 +362,7 @@ export function KeysPage() {
         </p>
       ) : null}
       <div className="page-toolbar">
-        <label>
-          Show keys
-          <select
+        <label>{t("Show keys")}<select
             value={filter}
             onChange={(e) => {
               const next = e.target.value as "all" | "active" | "revoked";
@@ -372,7 +371,7 @@ export function KeysPage() {
             }}
           >
             <option value="all">All ({allRows.length})</option>
-            <option value="active">Active ({allRows.filter((k) => k.enabled).length})</option>
+            <option value="active">{t("Active ({count})", { count: allRows.filter((k) => k.enabled).length })}</option>
             <option value="revoked">{t("Revoked ({count})", { count: allRows.filter((k) => !k.enabled).length })}</option>
           </select>
         </label>
@@ -429,13 +428,13 @@ export function KeysPage() {
                   />
                 </th>
                 <th>{t("Name")}</th>
-                <th>{t("Masked key")}</th>
+                <th className="page-col-wide">{t("Masked key")}</th>
                 <th className="right">{t("Credit")}</th>
                 <th className="right">{t("Used")}</th>
-                <th className="right">{t("Daily")}</th>
-                <th className="right">{t("End user/day")}</th>
-                <th className="right">{t("RPM")}</th>
-                <th>{t("Last used")}</th>
+                <th className="right page-col-mid">{t("Daily")}</th>
+                <th className="right page-col-mid">{t("End user/day")}</th>
+                <th className="right page-col-wide">{t("RPM")}</th>
+                <th className="page-col-wide">{t("Last used")}</th>
                 <th>{t("State")}</th>
                 <th />
               </tr>
@@ -459,7 +458,7 @@ export function KeysPage() {
                       {k.name}
                     </Link>
                   </td>
-                  <td className="muted mono">{k.masked_key ?? k.prefix ?? "—"}</td>
+                  <td className="muted mono page-col-wide">{k.masked_key ?? k.prefix ?? "—"}</td>
                   <td className="right">{usd(k.credit_limit_usd)}</td>
                   <td className="right">
                     {ratio !== null ? (
@@ -481,10 +480,10 @@ export function KeysPage() {
                       usd(k.used_usd)
                     )}
                   </td>
-                  <td className="right">{usd(k.daily_limit_usd)}</td>
-                  <td className="right">{usd(k.end_user_daily_limit_usd)}</td>
-                  <td className="right">{k.rpm_limit ?? "—"}</td>
-                  <td className="muted">{when(k.last_used_at)}</td>
+                  <td className="right page-col-mid">{usd(k.daily_limit_usd)}</td>
+                  <td className="right page-col-mid">{usd(k.end_user_daily_limit_usd)}</td>
+                  <td className="right page-col-wide">{k.rpm_limit ?? "—"}</td>
+                  <td className="muted page-col-wide">{when(k.last_used_at)}</td>
                   <td>
                     <Badge tone={k.enabled ? "good" : "neutral"}>{k.enabled ? "active" : "revoked"}</Badge>
                   </td>

@@ -248,8 +248,8 @@ export function McpPage() {
               <tr>
                 <th>{t("Server")}</th>
                 <th>{t("Endpoint")}</th>
-                <th>{t("Auth")}</th>
-                <th>{t("Token")}</th>
+                <th className="page-col-mid">{t("Auth")}</th>
+                <th className="page-col-wide">{t("Token")}</th>
                 <th>{t("State")}</th>
                 <th />
               </tr>
@@ -266,14 +266,14 @@ export function McpPage() {
                         {row.category ? ` · ${row.category}` : ""}
                       </div>
                     </td>
-                    <td className="muted mono" title={row.endpoint} style={{ wordBreak: "break-all" }}>
+                    <td className="muted mono page-trunc" title={row.endpoint}>
                       {hostOf(row.endpoint)}
                     </td>
-                    <td className="muted">
+                    <td className="muted page-col-mid">
                       {row.auth}
                       {row.authHeader ? ` · ${row.authHeader}` : ""}
                     </td>
-                    <td className="muted mono">{server?.credential_hint ?? "—"}</td>
+                    <td className="muted mono page-col-wide">{server?.credential_hint ?? "—"}</td>
                     <td>
                       {!server ? (
                         <Badge tone="warn">{t("not installed")}</Badge>

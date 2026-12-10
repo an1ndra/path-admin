@@ -488,7 +488,7 @@ export function ConfigurationPage() {
                   disabled={!canWrite}
                   title={readOnlyHint}
                 >
-                  Edit prompt
+                  {t("Edit prompt")}
                 </button>
               </>
             ) : null}
@@ -502,8 +502,7 @@ export function ConfigurationPage() {
         ) : (
           <div className="config-body">
             <p className="config-lede">
-              Path sends this prompt first, then the caller's messages. A caller's own
-              system prompt is kept, not replaced.
+              {t("Path sends this prompt first, then the caller's messages. A caller's own system prompt is kept, not replaced.")}
             </p>
             <p className="config-status muted">
               {currentPrompt?.enabled ? (
@@ -514,15 +513,15 @@ export function ConfigurationPage() {
                       count: currentPrompt.text.length.toLocaleString(),
                       tokens: Math.ceil(currentPrompt.text.length / 4).toLocaleString(),
                     })}
+                    {currentPrompt?.updated_at ? (
+                      <> · {t("updated {when}", { when: when(currentPrompt.updated_at) })}</>
+                    ) : null}
                   </span>
-                  {currentPrompt?.updated_at ? (
-                    <span>· {t("updated {when}", { when: when(currentPrompt.updated_at) })}</span>
-                  ) : null}
                 </>
               ) : (
                 <>
                   <Badge tone="neutral">off</Badge>
-                  <span>callers still send their own prompts</span>
+                  <span>{t("callers still send their own prompts")}</span>
                 </>
               )}
             </p>
@@ -557,7 +556,7 @@ export function ConfigurationPage() {
                   title={readOnlyHint}
                   onClick={testAlert}
                 >
-                  Send test alert
+                  {t("Send test alert")}
                 </button>
                 <button
                   type="button"
@@ -583,22 +582,23 @@ export function ConfigurationPage() {
         ) : (
           <div className="config-body">
             <p className="config-lede">
-              Covers budget thresholds, provider circuits, provider error rates and the daily
-              digest. The webhook channel is separate and stays configured by environment.
+              {t(
+                "Covers budget thresholds, provider circuits, provider error rates and the daily digest. The webhook channel is separate and stays configured by environment.",
+              )}
             </p>
             <p className="config-status muted">
               {currentMail?.configured ? (
                 <>
                   <Badge tone="good">on</Badge>
                   <span>
-                    {currentMail.host}:{currentMail.port ?? 587} → {currentMail.to}
+                    {currentMail.host}:{currentMail.port ?? 587} → {currentMail.to} · password{" "}
+                    {currentMail.has_password ? "stored" : "not set"}
                   </span>
-                  <span>· password {currentMail.has_password ? "stored" : "not set"}</span>
                 </>
               ) : (
                 <>
                   <Badge tone="neutral">off</Badge>
-                  <span>alerts go nowhere until this is configured</span>
+                  <span>{t("alerts go nowhere until this is configured")}</span>
                 </>
               )}
             </p>
@@ -671,7 +671,7 @@ export function ConfigurationPage() {
             </div>
             <div>
               <dt>{t("Public catalogue")}</dt>
-              <dd>{gw?.public_models ? t("GET /v1/models is open") : "key required"}</dd>
+              <dd>{gw?.public_models ? t("GET /v1/models is open") : t("key required")}</dd>
             </div>
             <div>
               <dt>{t("Demo key on first boot")}</dt>
@@ -679,7 +679,7 @@ export function ConfigurationPage() {
             </div>
             <div>
               <dt>{t("Prompt logging")}</dt>
-              <dd>{gw?.prompt_logging ? "on (PII store)" : "off"}</dd>
+              <dd>{gw?.prompt_logging ? t("on (PII store)") : t("off")}</dd>
             </div>
             <div>
               <dt>{t("Prompt-log redaction")}</dt>

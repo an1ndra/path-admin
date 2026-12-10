@@ -99,8 +99,9 @@ export function EndUsersPage() {
         <div className="page-head-titles">
           <h1>{t("End users")}</h1>
           <p className="page-sub">
-            The caller's own customer ids, aggregated from usage. Blocking one refuses every
-            request carrying that <code>end_user</code>, whichever key sends it.
+            {t("The caller's own customer ids, aggregated from usage. Blocking one refuses every request carrying that")}{" "}
+            <code>end_user</code>
+            {t(", whichever key sends it.")}
           </p>
         </div>
       </header>
@@ -160,9 +161,9 @@ export function EndUsersPage() {
                 </th>
                 <th>{t("End user")}</th>
                 <th className="right">{t("Requests")}</th>
-                <th className="right">{t("Tokens")}</th>
+                <th className="right page-col-mid">{t("Tokens")}</th>
                 <th className="right">{t("Spend")}</th>
-                <th>{t("Last seen")}</th>
+                <th className="page-col-wide">{t("Last seen")}</th>
                 <th>{t("State")}</th>
                 <th />
               </tr>
@@ -179,15 +180,15 @@ export function EndUsersPage() {
                       aria-label={t("Select {name}", { name: row.end_user })}
                     />
                   </td>
-                  <td className="mono">
+                  <td className="mono page-trunc" title={row.end_user}>
                     <Link to="/usage" search={{ endUser: row.end_user }} className="link">
                       {row.end_user}
                     </Link>
                   </td>
                   <td className="right">{num(row.requests)}</td>
-                  <td className="right">{num(row.total_tokens)}</td>
+                  <td className="right page-col-mid">{num(row.total_tokens)}</td>
                   <td className="right">{usd(row.cost_usd)}</td>
-                  <td className="muted">{when(row.last_seen)}</td>
+                  <td className="muted page-col-wide">{when(row.last_seen)}</td>
                   <td>
                     <Badge tone={row.blocked ? "bad" : "good"}>{row.blocked ? "blocked" : "allowed"}</Badge>
                   </td>

@@ -166,12 +166,12 @@ export function UsagePage() {
                 <tr>
                   <th>{t("When")}</th>
                   <th>{t("Key")}</th>
-                  <th>{t("End user")}</th>
+                  <th className="page-col-wide">{t("End user")}</th>
                   <th>{t("Model")}</th>
-                  <th>{t("Provider")}</th>
+                  <th className="page-col-mid">{t("Provider")}</th>
                   <th className="right">{t("Tokens")}</th>
                   <th className="right">{t("Cost")}</th>
-                  <th className="right">{t("Latency")}</th>
+                  <th className="right page-col-mid">{t("Latency")}</th>
                   <th>{t("Status")}</th>
                 </tr>
               </thead>
@@ -180,7 +180,7 @@ export function UsagePage() {
                   <tr key={row.id}>
                     <td className="muted" title={row.at}>{when(row.at)}</td>
                     <td>{row.key_name ?? row.key_id ?? "—"}</td>
-                    <td className="muted">
+                    <td className="muted page-col-wide">
                       {row.end_user ? (
                         <a className="link" href={`/usage?endUser=${encodeURIComponent(row.end_user)}`}>
                           {row.end_user}
@@ -189,11 +189,11 @@ export function UsagePage() {
                         "—"
                       )}
                     </td>
-                    <td className="mono">{row.model ?? "—"}</td>
-                    <td className="muted">{row.provider ?? "—"}</td>
+                    <td className="mono page-trunc" title={row.model ?? ""}>{row.model ?? "—"}</td>
+                    <td className="muted page-col-mid">{row.provider ?? "—"}</td>
                     <td className="right">{num(row.total_tokens)}</td>
                     <td className="right">{usd(row.cost_usd)}</td>
-                    <td className="right">{ms(row.latency_ms)}</td>
+                    <td className="right page-col-mid">{ms(row.latency_ms)}</td>
                     <td>
                       <Badge
                         tone={row.status === "error" ? "bad" : "good"}
