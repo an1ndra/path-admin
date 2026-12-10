@@ -194,7 +194,7 @@ export function McpPage() {
           <>
             <input
               className="dlg-input"
-              style={{ width: 190, height: 30 }}
+              style={{ width: 190, height: 32 }}
               value={query}
               placeholder={t("Search servers…")}
               aria-label={t("Search servers")}
@@ -222,7 +222,7 @@ export function McpPage() {
             </div>
             <button
               type="button"
-              className="ghost"
+              className="ghost small"
               onClick={() => setCatalogueEdit("new")}
               disabled={!canWrite}
               title={readOnlyHint}

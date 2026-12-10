@@ -316,10 +316,11 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
 }
 .page-toolbar .toolbar-check input { height: auto; }
 .page-toolbar select, .page-toolbar input {
-  height: 34px; padding: 0 9px;
+  height: 32px; padding: 0 9px;
   background: var(--input); border: 1px solid var(--control-line); border-radius: 6px;
   color: var(--text); font: inherit; font-size: 12px;
 }
+.page-toolbar button { height: 32px; display: inline-flex; align-items: center; padding-top: 0; padding-bottom: 0; }
 .page-toolbar select:focus-visible, .page-toolbar input:focus-visible {
   outline: none; border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
@@ -409,7 +410,7 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
 .error-box { border: 1px solid color-mix(in srgb, var(--bad) 33%, transparent); background: color-mix(in srgb, var(--bad) 6%, transparent); border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; }
 .error-line { color: var(--bad-text); }
 .error-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; }
-button.ghost.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
+button.ghost.small { height: 32px; padding: 0 12px; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; }
 
 /* --- charts ------------------------------------------------------------ */
 
@@ -431,7 +432,7 @@ button.ghost.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
 .ranked-value { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .range { display: flex; gap: 4px; }
-.range button { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.range button { font: inherit; font-size: 12px; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .range button.on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 
 .icon-btn { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; }
@@ -491,7 +492,7 @@ button.ghost.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
 .config-subsection { border-top: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .config-sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .config-sub-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-button.primary.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
+button.primary.small { height: 32px; padding: 0 12px; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; }
 .config-body .digest, .config-subsection .digest { margin: 0; }
 .config-runs { display: flex; flex-direction: column; gap: 8px; }
 .config-run-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; }
@@ -758,11 +759,11 @@ button.primary.small { padding: 5px 12px; font-size: 12px; line-height: 1.4; }
 /* --- appearance ---------------------------------------------------------- */
 
 .segmented {
-  display: inline-flex; gap: 3px; padding: 3px; width: fit-content;
+  display: inline-flex; align-items: stretch; gap: 3px; padding: 3px; width: fit-content; height: 32px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--input);
 }
 .segmented button {
-  font: inherit; font-size: 12px; padding: 6px 12px; border: 0; border-radius: 6px;
+  font: inherit; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; border: 0; border-radius: 6px;
   background: transparent; color: var(--muted); cursor: pointer;
 }
 .segmented button:hover { color: var(--text); }

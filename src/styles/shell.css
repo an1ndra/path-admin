@@ -255,6 +255,20 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* Every control in a panel header shares one height (32px): the small
+   primary/ghost buttons, full-size header buttons, inputs and segmented
+   filters all line up on the same baseline row. */
+.shell .shell-panel-meta button,
+.shell .shell-panel-meta input,
+.shell .shell-panel-meta select {
+  height: 32px;
+}
+.shell .shell-panel-meta button {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .shell .shell-panel > header {
   flex-wrap: wrap;
   row-gap: 4px;
