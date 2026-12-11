@@ -15,6 +15,9 @@ export function ErrorNote({ error }: { error: unknown }) {
 
   const api = error instanceof ApiError ? error : null;
   const message = error instanceof Error ? error.message : String(error);
+  // Known backend messages (e.g. "No such endpoint.") localize via the dictionary;
+  // unknown messages fall back to themselves. Clipboard copies keep the original.
+  const displayMessage = t(message);
 
   async function copy() {
     const text = api ? api.toText() : message;
@@ -30,7 +33,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   return (
     <div className="error-box">
       <div className="error-line">
-        <strong>{message}</strong>
+        <strong>{displayMessage}</strong>
       </div>
       <div className="error-meta">
         {api ? <span className="badge neutral">HTTP {api.status}</span> : null}
