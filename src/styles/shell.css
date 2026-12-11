@@ -1033,13 +1033,17 @@
   .page-table .page-trunc { max-width: 90px; }
 }
 
+/* Multi-line cell content (name over slug, auth over credential hint) stacks
+   as one block at every width; the phone rules below only re-align it. */
+.rc-table td .cell-stack { display: flex; flex-direction: column; }
+
 /* Phones: data tables become card lists — one record per card, every field
    as a "Label  value" row (labels from data-label), actions at the card foot.
    Nothing is truncated or hidden; columns that yield at tablet widths
    reappear here as labelled rows. */
 @media (max-width: 640px) {
   .panel > .scroll > table.rc-table { display: block; width: 100%; min-width: 0; overflow: visible; }
-  .rc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rc-table thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .rc-table tbody { display: block; }
   .rc-table tbody tr { display: block; position: relative; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .rc-table tbody tr:last-child { border-bottom: 0; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, gatewayOrigin, send } from "../api";
 import { useAsync } from "../useAsync";
@@ -82,9 +82,17 @@ export function McpConfigurationPage() {
   const serversFiltered = serverQuery.trim() !== "" || serverState !== "all";
 
   const catalogueRows = catalogue.data ?? [];
-  const catalogueCategories = [
-    ...new Set(catalogueRows.map((entry) => entry.category).filter((c): c is string => Boolean(c))),
-  ].sort();
+  const catalogueCategories = useMemo(
+    () =>
+      [
+        ...new Set(
+          (catalogue.data ?? [])
+            .map((entry) => entry.category)
+            .filter((c): c is string => Boolean(c)),
+        ),
+      ].sort(),
+    [catalogue.data],
+  );
   // If the selected category's last entry was deleted, the filter resets to all
   // instead of stranding the select on a value with no matching option.
   const effectiveCatalogueCategory = catalogueCategories.includes(catalogueCategory)
@@ -127,6 +135,16 @@ export function McpConfigurationPage() {
       setCataloguePage(1);
     }
   }, [catalogue.data, catalogueCategory, catalogueCategories]);
+
+  // Keep raw page state in sync when the result set shrinks underneath it
+  // (deleting the last row of the last page, disabling a filtered server):
+  // the clamped display page must become the stored page, not a transient.
+  useEffect(() => {
+    if (serverPage > serverPageCount) setServerPage(serverPageCount);
+  }, [serverPage, serverPageCount]);
+  useEffect(() => {
+    if (cataloguePage > cataloguePageCount) setCataloguePage(cataloguePageCount);
+  }, [cataloguePage, cataloguePageCount]);
 
   return (
     <>
@@ -259,7 +277,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                      <Pencil size={13} aria-hidden="true" />
                       {t("Edit")}
                     </button>
                   </td>
@@ -320,7 +338,7 @@ export function McpConfigurationPage() {
             disabled={!canWrite}
             title={readOnlyHint}
           >
-            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+            <Plus size={13} aria-hidden="true" />
             {t("Add entry")}
           </button>
         }
@@ -442,7 +460,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                      <Pencil size={13} aria-hidden="true" />
                       {t("Edit")}
                     </button>
                     <button
@@ -456,7 +474,7 @@ export function McpConfigurationPage() {
                       disabled={!canWrite}
                       title={readOnlyHint}
                     >
-                      <Trash2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                      <Trash2 size={13} aria-hidden="true" />
                       {t("Delete")}
                     </button>
                   </td>

@@ -45,7 +45,7 @@ export function ErrorNote({ error }: { error: unknown }) {
           </span>
         ) : null}
         <button className="ghost small" onClick={copy}>
-          <Copy size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+          <Copy size={13} aria-hidden="true" />
           {copied ? t("Copied") : t("Copy details")}
         </button>
         <span className="visually-hidden" role="status" aria-live="polite">
