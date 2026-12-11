@@ -1039,7 +1039,7 @@
    reappear here as labelled rows. */
 @media (max-width: 640px) {
   .panel > .scroll > table.rc-table { display: block; width: 100%; min-width: 0; overflow: visible; }
-  .rc-table thead { display: none; }
+  .rc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rc-table tbody { display: block; }
   .rc-table tbody tr { display: block; position: relative; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .rc-table tbody tr:last-child { border-bottom: 0; }

@@ -869,6 +869,8 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Next installed servers page": "अगला स्थापित सर्वर पृष्ठ",
     "Previous catalogue templates page": "पिछला कैटलॉग टेम्पलेट पृष्ठ",
     "Next catalogue templates page": "अगला कैटलॉग टेम्पलेट पृष्ठ",
+    "Category": "श्रेणी",
+    "Filter catalogue templates by category": "कैटलॉग टेम्पलेट को श्रेणी अनुसार फ़िल्टर करें",
   },
   zh: {
     "Show password": "显示密码",
@@ -1725,6 +1727,8 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Next installed servers page": "下一页已安装服务器",
     "Previous catalogue templates page": "上一页目录模板",
     "Next catalogue templates page": "下一页目录模板",
+    "Category": "类别",
+    "Filter catalogue templates by category": "按类别筛选目录模板",
   },
   ko: {
     "Show password": "비밀번호 표시",
@@ -2581,6 +2585,8 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Next installed servers page": "다음 설치된 서버 페이지",
     "Previous catalogue templates page": "이전 카탈로그 템플릿 페이지",
     "Next catalogue templates page": "다음 카탈로그 템플릿 페이지",
+    "Category": "카테고리",
+    "Filter catalogue templates by category": "카탈로그 템플릿을 카테고리별로 필터",
   },
   ja: {
     "Show password": "パスワードを表示",
@@ -3437,6 +3443,8 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Next installed servers page": "次のインストール済みサーバーページ",
     "Previous catalogue templates page": "前のカタログテンプレートページ",
     "Next catalogue templates page": "次のカタログテンプレートページ",
+    "Category": "カテゴリ",
+    "Filter catalogue templates by category": "カタログテンプレートをカテゴリで絞り込み",
   },
 };
 

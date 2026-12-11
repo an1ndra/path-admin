@@ -31,7 +31,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   }
 
   return (
-    <div className="error-box">
+    <div className="error-box" role="alert">
       <div className="error-line">
         <strong>{displayMessage}</strong>
       </div>
@@ -48,6 +48,9 @@ export function ErrorNote({ error }: { error: unknown }) {
           <Copy size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
           {copied ? t("Copied") : t("Copy details")}
         </button>
+        <span className="visually-hidden" role="status" aria-live="polite">
+          {copied ? t("Copied") : ""}
+        </span>
       </div>
     </div>
   );
