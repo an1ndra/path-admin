@@ -824,6 +824,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Filter by category": "श्रेणी अनुसार फ़िल्टर",
     "All categories": "सभी श्रेणियाँ",
     "No catalogue entries match that filter.": "कोई कैटलॉग प्रविष्टि उस फ़िल्टर से मेल नहीं खाती।",
+    "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "यहाँ आप डिफ़ॉल्ट सिस्टम प्रॉम्प्ट और अलर्ट डिलीवरी बदल सकते हैं, साथ ही बैकअप भी; गेटवे स्विच पर्यावरण से सेट होते हैं और केवल-पढ़ने के रूप में दिखाए जाते हैं।",
   },
   zh: {
     Operate: "运维",
@@ -1635,6 +1636,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Filter by category": "按类别筛选",
     "All categories": "所有类别",
     "No catalogue entries match that filter.": "没有与该筛选器匹配的目录条目。",
+    "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "在这里您可以更改默认系统提示词和警报投递以及备份；网关开关由环境变量设置并以只读形式显示。",
   },
   ko: {
     Operate: "운영",
@@ -2446,6 +2448,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Filter by category": "카테고리별 필터",
     "All categories": "모든 카테고리",
     "No catalogue entries match that filter.": "해당 필터와 일치하는 카탈로그 항목이 없습니다.",
+    "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "여기에서 기본 시스템 프롬프트와 알림 전달, 백업을 변경할 수 있으며, 환경 변수로 설정되어 읽기 전용으로 표시되는 게이트웨이 스위치도 확인할 수 있습니다.",
   },
   ja: {
     Operate: "運用",
@@ -3257,6 +3260,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Filter by category": "カテゴリで絞り込み",
     "All categories": "すべてのカテゴリ",
     "No catalogue entries match that filter.": "そのフィルターに一致するカタログ項目はありません。",
+    "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "ここではデフォルトのシステムプロンプトやアラート配信、バックアップを変更できます。また、環境変数で設定され読み取り専用として表示されるゲートウェイのスイッチも確認できます。",
   },
 };
 
