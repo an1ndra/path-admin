@@ -450,6 +450,10 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
   display: flex; flex-direction: column; gap: 4px;
   font-size: 11px; color: var(--muted);
 }
+.page-toolbar .toolbar-field {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 11px; color: var(--muted);
+}
 .page-toolbar .grow { flex: 1; min-width: 190px; }
 .page-toolbar .toolbar-check {
   flex-direction: row; align-items: center; gap: 6px;
@@ -474,7 +478,8 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
   margin-top: 10px; padding: 10px 16px; border-top: 1px solid var(--line);
 }
 .pager button { height: 32px; display: inline-flex; align-items: center; padding-top: 0; padding-bottom: 0; }
-.pager button[aria-disabled="true"] { opacity: .7; color: var(--faint); cursor: not-allowed; }
+.pager button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
+.pager button[aria-disabled="true"]:hover { background: transparent; }
 td.actions svg, .page-toolbar svg, .shell-panel-meta svg, .error-box svg { vertical-align: -2px; margin-right: 5px; }
 .visually-hidden {
   position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: -1px; padding: 0;

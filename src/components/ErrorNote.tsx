@@ -11,6 +11,7 @@ import { ApiError } from "../api";
 export function ErrorNote({ error }: { error: unknown }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   if (!error) return null;
 
   const api = error instanceof ApiError ? error : null;
@@ -24,16 +25,20 @@ export function ErrorNote({ error }: { error: unknown }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      setCopyFailed(false);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      setCopied(false);
+      setCopyFailed(true);
+      setTimeout(() => setCopyFailed(false), 1500);
     }
   }
 
   return (
-    <div className="error-box" role="alert">
-      <div className="error-line">
-        <strong>{displayMessage}</strong>
+    <div className="error-box">
+      <div role="alert">
+        <div className="error-line">
+          <strong>{displayMessage}</strong>
+        </div>
       </div>
       <div className="error-meta">
         {api ? <span className="badge neutral">HTTP {api.status}</span> : null}
@@ -44,12 +49,12 @@ export function ErrorNote({ error }: { error: unknown }) {
             request {api.requestId}
           </span>
         ) : null}
-        <button className="ghost small" onClick={copy}>
+        <button type="button" className="ghost small" onClick={copy}>
           <Copy size={13} aria-hidden="true" />
-          {copied ? t("Copied") : t("Copy details")}
+          {t("Copy details")}
         </button>
-        <span className="visually-hidden" role="status" aria-live="polite">
-          {copied ? t("Copied") : ""}
+        <span className="muted" role="status" aria-live="polite">
+          {copied ? t("Copied") : copyFailed ? t("Copy failed") : ""}
         </span>
       </div>
     </div>

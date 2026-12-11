@@ -44,6 +44,8 @@ export function McpConfigurationPage() {
   const [catalogueCategory, setCatalogueCategory] = useState("");
   const [cataloguePage, setCataloguePage] = useState(1);
   const [serverPage, setServerPage] = useState(1);
+  const [announcedServerCount, setAnnouncedServerCount] = useState(0);
+  const [announcedCatalogueCount, setAnnouncedCatalogueCount] = useState(0);
 
   async function reload() {
     servers.reload();
@@ -146,6 +148,17 @@ export function McpConfigurationPage() {
     if (cataloguePage > cataloguePageCount) setCataloguePage(cataloguePageCount);
   }, [cataloguePage, cataloguePageCount]);
 
+  // Debounced counts for the per-panel live regions, so typing in search does
+  // not announce on every keystroke.
+  useEffect(() => {
+    const id = setTimeout(() => setAnnouncedServerCount(visibleServers.length), 300);
+    return () => clearTimeout(id);
+  }, [visibleServers.length]);
+  useEffect(() => {
+    const id = setTimeout(() => setAnnouncedCatalogueCount(visibleCatalogue.length), 300);
+    return () => clearTimeout(id);
+  }, [visibleCatalogue.length]);
+
   return (
     <>
       <div className="page-head page-head-titled">
@@ -196,9 +209,9 @@ export function McpConfigurationPage() {
                   }}
                 />
               </label>
-              <label>
-                {t("State")}
-                <div className="segmented chart-metric" role="group" aria-label={t("Filter installed servers by state")}>
+              <div className="toolbar-field">
+                <span id="mcp-config-server-state-label">{t("State")}</span>
+                <div className="segmented chart-metric" role="group" aria-labelledby="mcp-config-server-state-label">
                   {(
                     [
                       ["all", t("All")],
@@ -210,6 +223,7 @@ export function McpConfigurationPage() {
                       key={id}
                       type="button"
                       aria-pressed={serverState === id}
+                      aria-label={id === "all" ? t("All installed servers") : id === "enabled" ? t("Enabled installed servers") : t("Disabled installed servers")}
                       className={serverState === id ? "on" : undefined}
                       onClick={() => {
                         setServerState(id);
@@ -220,17 +234,20 @@ export function McpConfigurationPage() {
                     </button>
                   ))}
                 </div>
-              </label>
+              </div>
             </div>
-            <span className="visually-hidden" role="status" aria-live="polite">
-              {visibleServers.length === 0
-                ? t("No servers match that filter.")
-                : t("{count} shown", { count: visibleServers.length })}
-            </span>
+            {serverPageCount <= 1 ? (
+              <span className="visually-hidden" role="status" aria-live="polite">
+                {announcedServerCount === 0
+                  ? t("No servers match that filter.")
+                  : t("{count} shown", { count: announcedServerCount })}
+              </span>
+            ) : null}
             {visibleServers.length === 0 ? (
               <Empty>{t("No servers match that filter.")}</Empty>
             ) : (
           <table className="rc-table">
+            <caption className="visually-hidden">{t("Installed servers")}</caption>
             <thead>
               <tr>
                 <th scope="col">{t("Server")}</th>
@@ -272,7 +289,7 @@ export function McpConfigurationPage() {
                     <button
                       type="button"
                       className="ghost"
-                      aria-label={`Edit ${row.name}`}
+                      aria-label={t("Edit installed server {name}", { name: row.name })}
                       onClick={() => setEditing(row)}
                       disabled={!canWrite}
                       title={readOnlyHint}
@@ -384,9 +401,9 @@ export function McpConfigurationPage() {
                   ))}
                 </select>
               </label>
-              <label>
-                {t("State")}
-                <div className="segmented chart-metric" role="group" aria-label={t("Filter catalogue templates by state")}>
+              <div className="toolbar-field">
+                <span id="mcp-config-catalogue-state-label">{t("State")}</span>
+                <div className="segmented chart-metric" role="group" aria-labelledby="mcp-config-catalogue-state-label">
                   {(
                     [
                       ["all", t("All")],
@@ -398,6 +415,7 @@ export function McpConfigurationPage() {
                       key={id}
                       type="button"
                       aria-pressed={catalogueState === id}
+                      aria-label={id === "all" ? t("All catalogue templates") : id === "installed" ? t("Installed catalogue templates") : t("Not installed catalogue templates")}
                       className={catalogueState === id ? "on" : undefined}
                       onClick={() => {
                         setCatalogueState(id);
@@ -408,17 +426,20 @@ export function McpConfigurationPage() {
                     </button>
                   ))}
                 </div>
-              </label>
+              </div>
             </div>
-            <span className="visually-hidden" role="status" aria-live="polite">
-              {visibleCatalogue.length === 0
-                ? t("No catalogue entries match that filter.")
-                : t("{count} shown", { count: visibleCatalogue.length })}
-            </span>
+            {cataloguePageCount <= 1 ? (
+              <span className="visually-hidden" role="status" aria-live="polite">
+                {announcedCatalogueCount === 0
+                  ? t("No catalogue entries match that filter.")
+                  : t("{count} shown", { count: announcedCatalogueCount })}
+              </span>
+            ) : null}
             {visibleCatalogue.length === 0 ? (
               <Empty>{t("No catalogue entries match that filter.")}</Empty>
             ) : (
           <table className="rc-table">
+            <caption className="visually-hidden">{t("Catalogue templates")}</caption>
             <thead>
               <tr>
                 <th scope="col">{t("Name")}</th>
@@ -455,7 +476,7 @@ export function McpConfigurationPage() {
                     <button
                       type="button"
                       className="ghost"
-                      aria-label={`Edit ${entry.name}`}
+                      aria-label={t("Edit catalogue template {name}", { name: entry.name })}
                       onClick={() => setCatalogueEdit(entry)}
                       disabled={!canWrite}
                       title={readOnlyHint}
@@ -466,7 +487,7 @@ export function McpConfigurationPage() {
                     <button
                       type="button"
                       className="danger"
-                      aria-label={`Delete ${entry.name}`}
+                      aria-label={t("Delete catalogue template {name}", { name: entry.name })}
                       onClick={() => {
                         setError(null);
                         setCatalogueDelete(entry);
