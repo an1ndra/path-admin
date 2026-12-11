@@ -123,37 +123,6 @@ export function McpConfigurationPage() {
             ? t("{count} shown", { count: visibleServers.length })
             : t("endpoint, auth and limits")
         }
-        actions={
-          <>
-            <input
-              className="dlg-input"
-              style={{ width: 190, height: 32 }}
-              value={serverQuery}
-              placeholder={t("Search servers…")}
-              aria-label={t("Search servers")}
-              onChange={(e) => setServerQuery(e.target.value)}
-            />
-            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
-              {(
-                [
-                  ["all", t("All")],
-                  ["enabled", t("Enabled")],
-                  ["disabled", t("Disabled")],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={serverState === id}
-                  className={serverState === id ? "on" : undefined}
-                  onClick={() => setServerState(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </>
-        }
       >
         {servers.loading && !servers.data ? (
           <SkeletonTable rows={3} columns={5} />
@@ -161,9 +130,39 @@ export function McpConfigurationPage() {
           <ErrorNote error={servers.error} />
         ) : (servers.data ?? []).length === 0 ? (
           <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
-        ) : visibleServers.length === 0 ? (
-          <Empty>{t("No servers match that filter.")}</Empty>
         ) : (
+          <>
+            <div className="page-toolbar" style={{ padding: "12px 16px 0" }}>
+              <input
+                className="grow"
+                value={serverQuery}
+                placeholder={t("Search servers…")}
+                aria-label={t("Search servers")}
+                onChange={(e) => setServerQuery(e.target.value)}
+              />
+              <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+                {(
+                  [
+                    ["all", t("All")],
+                    ["enabled", t("Enabled")],
+                    ["disabled", t("Disabled")],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={serverState === id}
+                    className={serverState === id ? "on" : undefined}
+                    onClick={() => setServerState(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {visibleServers.length === 0 ? (
+              <Empty>{t("No servers match that filter.")}</Empty>
+            ) : (
           <table className="rc-table">
             <thead>
               <tr>
@@ -212,6 +211,8 @@ export function McpConfigurationPage() {
               ))}
             </tbody>
           </table>
+            )}
+          </>
         )}
       </Panel>
 
@@ -222,61 +223,6 @@ export function McpConfigurationPage() {
             ? t("{count} shown", { count: visibleCatalogue.length })
             : t("stored in the database")
         }
-        actions={
-          <>
-            <input
-              className="dlg-input"
-              style={{ width: 190, height: 32 }}
-              value={catalogueQuery}
-              placeholder={t("Search catalogue…")}
-              aria-label={t("Search catalogue")}
-              onChange={(e) => setCatalogueQuery(e.target.value)}
-            />
-            <select
-              className="dlg-input"
-              style={{ height: 32 }}
-              value={catalogueCategory}
-              aria-label={t("Filter by category")}
-              onChange={(e) => setCatalogueCategory(e.target.value)}
-            >
-              <option value="">{t("All categories")}</option>
-              {catalogueCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
-              {(
-                [
-                  ["all", t("All")],
-                  ["installed", t("Installed")],
-                  ["not-installed", t("Not installed")],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={catalogueState === id}
-                  className={catalogueState === id ? "on" : undefined}
-                  onClick={() => setCatalogueState(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => setCatalogueEdit("new")}
-              disabled={!canWrite}
-              title={readOnlyHint}
-            >
-              <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              {t("Add entry")}
-            </button>
-          </>
-        }
       >
         {catalogue.loading && !catalogue.data ? (
           <SkeletonTable rows={4} columns={4} />
@@ -284,9 +230,62 @@ export function McpConfigurationPage() {
           <ErrorNote error={catalogue.error} />
         ) : (catalogue.data ?? []).length === 0 ? (
           <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
-        ) : visibleCatalogue.length === 0 ? (
-          <Empty>{t("No catalogue entries match that filter.")}</Empty>
         ) : (
+          <>
+            <div className="page-toolbar" style={{ padding: "12px 16px 0" }}>
+              <input
+                className="grow"
+                value={catalogueQuery}
+                placeholder={t("Search catalogue…")}
+                aria-label={t("Search catalogue")}
+                onChange={(e) => setCatalogueQuery(e.target.value)}
+              />
+              <select
+                style={{ width: 180 }}
+                value={catalogueCategory}
+                aria-label={t("Filter by category")}
+                onChange={(e) => setCatalogueCategory(e.target.value)}
+              >
+                <option value="">{t("All categories")}</option>
+                {catalogueCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+              <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+                {(
+                  [
+                    ["all", t("All")],
+                    ["installed", t("Installed")],
+                    ["not-installed", t("Not installed")],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={catalogueState === id}
+                    className={catalogueState === id ? "on" : undefined}
+                    onClick={() => setCatalogueState(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setCatalogueEdit("new")}
+                disabled={!canWrite}
+                title={readOnlyHint}
+              >
+                <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+                {t("Add entry")}
+              </button>
+            </div>
+            {visibleCatalogue.length === 0 ? (
+              <Empty>{t("No catalogue entries match that filter.")}</Empty>
+            ) : (
           <table className="rc-table">
             <thead>
               <tr>
@@ -347,6 +346,8 @@ export function McpConfigurationPage() {
               ))}
             </tbody>
           </table>
+            )}
+          </>
         )}
       </Panel>
 
