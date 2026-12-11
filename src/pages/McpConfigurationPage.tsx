@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, gatewayOrigin, send } from "../api";
 import { useAsync } from "../useAsync";
@@ -118,6 +118,16 @@ export function McpConfigurationPage() {
     currentCataloguePage * PAGE_SIZE,
   );
 
+  // If the selected category disappears from the data (e.g. its last entry was
+  // deleted), clear the state itself — not just the derived filter — so a later
+  // entry with the same category does not silently re-apply the old filter.
+  useEffect(() => {
+    if (catalogue.data && catalogueCategory && !catalogueCategories.includes(catalogueCategory)) {
+      setCatalogueCategory("");
+      setCataloguePage(1);
+    }
+  }, [catalogue.data, catalogueCategory, catalogueCategories]);
+
   return (
     <>
       <div className="page-head page-head-titled">
@@ -154,10 +164,9 @@ export function McpConfigurationPage() {
           <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
         ) : (
           <>
-            <div className="page-toolbar" style={{ padding: "12px 16px 0", alignItems: "center" }}>
+            <div className="page-toolbar panel-toolbar">
               <input
                 className="grow"
-                style={{ height: 32 }}
                 value={serverQuery}
                 placeholder={t("Search servers…")}
                 aria-label={t("Search servers")}
@@ -166,7 +175,7 @@ export function McpConfigurationPage() {
                   setServerPage(1);
                 }}
               />
-              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter installed servers by state")}>
+              <div className="segmented chart-metric" role="group" aria-label={t("Filter installed servers by state")}>
                 {(
                   [
                     ["all", t("All")],
@@ -302,10 +311,9 @@ export function McpConfigurationPage() {
           <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
         ) : (
           <>
-            <div className="page-toolbar" style={{ padding: "12px 16px 0", alignItems: "center" }}>
+            <div className="page-toolbar panel-toolbar">
               <input
                 className="grow"
-                style={{ height: 32 }}
                 value={catalogueQuery}
                 placeholder={t("Search catalogue…")}
                 aria-label={t("Search catalogue")}
@@ -315,7 +323,7 @@ export function McpConfigurationPage() {
                 }}
               />
               <select
-                style={{ width: 180, height: 32 }}
+                style={{ width: 180 }}
                 value={effectiveCatalogueCategory}
                 aria-label={t("Filter by category")}
                 onChange={(e) => {
@@ -330,7 +338,7 @@ export function McpConfigurationPage() {
                   </option>
                 ))}
               </select>
-              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter catalogue templates by state")}>
+              <div className="segmented chart-metric" role="group" aria-label={t("Filter catalogue templates by state")}>
                 {(
                   [
                     ["all", t("All")],
