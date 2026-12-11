@@ -208,71 +208,212 @@ td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
 .error { color: var(--bad); }
 .warn-line { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--warn); font-size: 13px; }
 
+/*
+ * Login / first-run setup: a split screen in the spirit of Infisical's signup —
+ * a quiet form pane on the left, a showcase pane on the right. Path keeps its
+ * own accent and copy; the showcase collapses away below 1020px.
+ */
 .login {
-  min-height: 100vh; display: grid; place-items: center; padding: 24px;
-  background:
-    radial-gradient(60rem 30rem at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 60%),
-    var(--bg);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(400px, 42%) minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--text);
+}
+.login-pane {
+  display: flex; flex-direction: column;
+  padding: 20px 36px 26px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
 }
 .login-panel {
-  width: 100%; max-width: 430px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-  padding: 28px; display: flex; flex-direction: column; gap: 10px;
-  box-shadow: 0 24px 60px var(--shadow);
+  flex: 1; width: 100%; max-width: 470px; margin: 0 auto;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 40px 0 32px;
 }
-.login-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: .02em; }
+.login-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; min-height: 34px;
+}
+.login-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; letter-spacing: .01em; }
+.login-lang select {
+  height: 32px; max-width: 160px;
+  background: var(--input); color: var(--text);
+  border: 1px solid var(--line); border-radius: 7px;
+  font: inherit; font-size: 12.5px; padding: 0 8px; cursor: pointer;
+}
+.login-lang select:focus-visible {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .login-tag {
   font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
   border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px;
 }
-.login-panel h1 { font-size: 18px; margin: 6px 0 0; }
-.login-lede { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.login-panel h1 {
+  font-size: 30px; line-height: 1.2; font-weight: 550; letter-spacing: -.01em;
+  margin: 0 0 10px;
+}
+.login-lede { margin: 0 0 26px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .login-lede code, .login-hint code {
   color: var(--text); background: var(--input); border: 1px solid var(--line);
   border-radius: 4px; padding: 1px 5px; font-size: 11px;
 }
-.login-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.login-form { display: flex; flex-direction: column; gap: 8px; }
 .login-form > label {
-  font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  margin-top: 12px;
+  font-size: 12.5px; font-weight: 500; color: var(--muted);
 }
+.login-form > label:first-of-type { margin-top: 0; }
 .login-field { position: relative; display: flex; }
 .login-field input {
-  width: 100%; height: 40px; padding: 0 64px 0 12px; border-radius: 7px;
+  width: 100%; height: 46px; padding: 0 48px 0 14px; border-radius: 8px;
   background: var(--input); border: 1px solid var(--line); color: var(--text); font: inherit;
 }
-.login-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.login-field input::placeholder { color: var(--faint); }
+.login-field input:focus-visible {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .login-field input[aria-invalid="true"] { border-color: var(--bad); }
 .login-reveal {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
   background: transparent; border: 0; color: var(--muted); font: inherit; font-size: 11px;
-  padding: 4px 8px; border-radius: 5px; cursor: pointer;
+  padding: 8px; border-radius: 6px; cursor: pointer;
 }
 .login-reveal:hover { color: var(--text); background: var(--hover); }
+.login-reveal:focus-visible {
+  outline: none; color: var(--text);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .login-hint { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
 .login-error {
   margin: 0; padding: 8px 10px; border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--bad) 33%, transparent); background: color-mix(in srgb, var(--bad) 6%, transparent); color: var(--bad-text); font-size: 12px;
 }
 .login-submit {
-  margin-top: 4px; height: 40px; border: 0; border-radius: 7px;
-  background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer;
+  margin-top: 18px; height: 46px; border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
 }
 .login-submit:hover:not(:disabled) { background: var(--accent-hover); }
+.login-submit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .login-submit:disabled { opacity: .5; cursor: default; }
 .login-or {
-  margin: 10px 0 0; text-align: center;
-  font-size: 11px; color: var(--muted);
+  display: flex; align-items: center; gap: 14px;
+  margin: 18px 0; color: var(--faint); font-size: 12px;
+}
+.login-or::before, .login-or::after {
+  content: ""; flex: 1; height: 1px; background: var(--line);
 }
 .login-github {
-  width: 100%; height: 40px; border-radius: 7px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--text);
-  font: inherit; font-weight: 600; cursor: pointer;
+  width: 100%; height: 46px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--input); color: var(--text);
+  font: inherit; font-weight: 550; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
 }
+.login-github svg { width: 19px; height: 19px; flex: none; }
 .login-github:hover:not(:disabled) { background: var(--hover); }
+.login-github:focus-visible {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .login-github:disabled { opacity: .5; cursor: default; }
 .login-foot {
-  margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
-  font-size: 11px; color: var(--muted); line-height: 1.5;
+  width: 100%; max-width: 470px; margin: 0 auto; padding-top: 10px;
+  text-align: center;
+  font-size: 11.5px; color: var(--faint); line-height: 1.55;
+}
+
+/* --- login showcase pane ------------------------------------------------ */
+
+.login-showcase {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+}
+.login-showcase-art {
+  position: absolute; left: -378px; top: 50%;
+  transform: translateY(-50%);
+  width: 816px; height: 816px;
+  color: var(--line-strong); opacity: .55;
+  pointer-events: none;
+}
+/* Dial layers rotate around the viewBox centre, one slow revolution each —
+   the same differential-speed trick as Infisical's signup background. */
+@keyframes login-dial-spin {
+  to { transform: rotate(360deg); }
+}
+.login-dial-140, .login-dial-95, .login-dial-70, .login-dial-45 {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: login-dial-spin 140s linear infinite;
+}
+.login-dial-95 { animation-duration: 95s; }
+.login-dial-70 { animation-duration: 70s; }
+.login-dial-45 { animation-duration: 45s; }
+.login-showcase-copy {
+  position: relative; z-index: 1;
+  max-width: 660px;
+  padding: 40px 48px;
+}
+.login-eyebrow {
+  margin: 0 0 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--accent);
+}
+.login-showcase-copy h2 {
+  margin: 0; font-size: clamp(34px, 3.6vw, 48px); line-height: 1.14;
+  font-weight: 550; letter-spacing: -.018em; text-transform: none;
+  color: var(--text);
+}
+.login-showcase-copy mark {
+  background: var(--accent); color: var(--accent-ink);
+  padding: 0 10px; border-radius: 5px; white-space: nowrap;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.login-showcase-sub {
+  margin: 20px 0 0; max-width: 46ch;
+  color: var(--muted); font-size: 16px; line-height: 1.6;
+}
+
+/* Showcase copy rises in on load, eyebrow → headline → highlight → sub-copy.
+   `backwards` holds the from-frame during each delay; with reduced motion the
+   animation is removed and the text is simply there, at full opacity. */
+@keyframes login-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.login-eyebrow { animation: login-rise .6s ease-out .05s backwards; }
+.login-showcase-copy h2 { animation: login-rise .7s ease-out .18s backwards; }
+.login-showcase-copy mark {
+  display: inline-block;
+  animation: login-rise .55s ease-out .38s backwards;
+}
+.login-showcase-sub { animation: login-rise .65s ease-out .42s backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .login-eyebrow,
+  .login-showcase-copy h2,
+  .login-showcase-copy mark,
+  .login-showcase-sub,
+  .login-dial-140, .login-dial-95, .login-dial-70, .login-dial-45 { animation: none; }
+}
+
+@media (max-width: 1020px) {
+  /* One column: the form pane takes the whole viewport. */
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-showcase { display: none; }
+  .login-pane { border-right: 0; }
+}
+@media (max-width: 560px) {
+  .login-pane { padding: 16px 20px 22px; }
+  .login-panel { padding: 32px 0 24px; }
+  .login-panel h1 { font-size: 26px; }
 }
 
 /* --- write paths ------------------------------------------------------- */
