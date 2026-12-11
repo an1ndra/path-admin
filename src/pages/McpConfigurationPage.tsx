@@ -85,10 +85,15 @@ export function McpConfigurationPage() {
   const catalogueCategories = [
     ...new Set(catalogueRows.map((entry) => entry.category).filter((c): c is string => Boolean(c))),
   ].sort();
+  // If the selected category's last entry was deleted, the filter resets to all
+  // instead of stranding the select on a value with no matching option.
+  const effectiveCatalogueCategory = catalogueCategories.includes(catalogueCategory)
+    ? catalogueCategory
+    : "";
   const visibleCatalogue = catalogueRows.filter((entry) => {
     if (catalogueState === "installed" && !entry.installed) return false;
     if (catalogueState === "not-installed" && entry.installed) return false;
-    if (catalogueCategory && entry.category !== catalogueCategory) return false;
+    if (effectiveCatalogueCategory && entry.category !== effectiveCatalogueCategory) return false;
     const needle = catalogueQuery.trim().toLowerCase();
     return (
       !needle ||
@@ -98,7 +103,7 @@ export function McpConfigurationPage() {
     );
   });
   const catalogueFiltered =
-    catalogueQuery.trim() !== "" || catalogueState !== "all" || catalogueCategory !== "";
+    catalogueQuery.trim() !== "" || catalogueState !== "all" || effectiveCatalogueCategory !== "";
 
   const serverPageCount = Math.max(1, Math.ceil(visibleServers.length / PAGE_SIZE));
   const currentServerPage = Math.min(serverPage, serverPageCount);
@@ -239,7 +244,7 @@ export function McpConfigurationPage() {
             {serverPageCount > 1 ? (
               <div className="pager">
                 <span className="muted">
-                  {t("Page {page} of {pages} · {count} shown", {
+                  {t("Page {page} of {pages} · {count} entries", {
                     page: currentServerPage,
                     pages: serverPageCount,
                     count: visibleServers.length,
@@ -274,6 +279,18 @@ export function McpConfigurationPage() {
             ? t("{count} shown", { count: visibleCatalogue.length })
             : t("stored in the database")
         }
+        actions={
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => setCatalogueEdit("new")}
+            disabled={!canWrite}
+            title={readOnlyHint}
+          >
+            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
+            {t("Add entry")}
+          </button>
+        }
       >
         {catalogue.loading && !catalogue.data ? (
           <SkeletonTable rows={4} columns={4} />
@@ -297,7 +314,7 @@ export function McpConfigurationPage() {
               />
               <select
                 style={{ width: 180, height: 32 }}
-                value={catalogueCategory}
+                value={effectiveCatalogueCategory}
                 aria-label={t("Filter by category")}
                 onChange={(e) => {
                   setCatalogueCategory(e.target.value);
@@ -333,17 +350,6 @@ export function McpConfigurationPage() {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="ghost"
-                style={{ height: 32 }}
-                onClick={() => setCatalogueEdit("new")}
-                disabled={!canWrite}
-                title={readOnlyHint}
-              >
-                <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                {t("Add entry")}
-              </button>
             </div>
             {visibleCatalogue.length === 0 ? (
               <Empty>{t("No catalogue entries match that filter.")}</Empty>
@@ -412,7 +418,7 @@ export function McpConfigurationPage() {
             {cataloguePageCount > 1 ? (
               <div className="pager">
                 <span className="muted">
-                  {t("Page {page} of {pages} · {count} shown", {
+                  {t("Page {page} of {pages} · {count} entries", {
                     page: currentCataloguePage,
                     pages: cataloguePageCount,
                     count: visibleCatalogue.length,
