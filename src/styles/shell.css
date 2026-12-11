@@ -1018,7 +1018,7 @@
   .routes-panel .shell-panel-meta .hint { display: none; }
   .shell-panel > .scroll > .page-table { min-width: 0; }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .page-col-mid { display: none; }
 }
 @media (max-width: 620px) {
@@ -1033,13 +1033,22 @@
   .page-table .page-trunc { max-width: 90px; }
 }
 
+/* Multi-line cell content (name over slug, auth over credential hint) stacks
+   as one block at every width; the phone rules below only re-align it. */
+.rc-table td .cell-stack { display: flex; flex-direction: column; }
+
 /* Phones: data tables become card lists — one record per card, every field
    as a "Label  value" row (labels from data-label), actions at the card foot.
    Nothing is truncated or hidden; columns that yield at tablet widths
-   reappear here as labelled rows. */
-@media (max-width: 640px) {
+   reappear here as labelled rows. The breakpoint sits above 640px because
+   the installed-servers table only fits its real layout from ~660px up;
+   between 641px and 672px it would clip row actions behind inner scroll. */
+@media (max-width: 672px) {
   .panel > .scroll > table.rc-table { display: block; width: 100%; min-width: 0; overflow: visible; }
-  .rc-table thead { display: none; }
+  .rc-table thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  /* Interactive header cells (select-all checkboxes) leave the tab order on
+     phones instead of becoming invisible focus stops inside the clipped thead. */
+  .rc-table thead th.row-check { display: none; }
   .rc-table tbody { display: block; }
   .rc-table tbody tr { display: block; position: relative; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .rc-table tbody tr:last-child { border-bottom: 0; }
@@ -1055,6 +1064,9 @@
   .rc-table td.actions::before { content: none; }
   .rc-table td.actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
   .rc-table td.actions button { margin: 0; }
+  /* Multi-line cell content (name over slug, auth over hint) stacks as one
+     right-aligned block instead of splitting across the flex row. */
+  .rc-table td .cell-stack { align-items: flex-end; text-align: right; }
 }
 
 /* Indented sub-pages under a parent nav item (MCP servers → Analytics / Configuration). */
