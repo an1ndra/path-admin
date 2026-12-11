@@ -1044,6 +1044,9 @@
 @media (max-width: 640px) {
   .panel > .scroll > table.rc-table { display: block; width: 100%; min-width: 0; overflow: visible; }
   .rc-table thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  /* Interactive header cells (select-all checkboxes) leave the tab order on
+     phones instead of becoming invisible focus stops inside the clipped thead. */
+  .rc-table thead th.row-check { display: none; }
   .rc-table tbody { display: block; }
   .rc-table tbody tr { display: block; position: relative; padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .rc-table tbody tr:last-child { border-bottom: 0; }
