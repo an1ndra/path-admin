@@ -227,16 +227,22 @@ export function McpConfigurationPage() {
               {pagedServers.map((row) => (
                 <tr key={row.id}>
                   <td data-label={t("Server")}>
-                    {row.name}
-                    <div className="muted mono">{row.slug}</div>
+                    <div className="cell-stack">
+                      <span>{row.name}</span>
+                      <span className="muted mono">{row.slug}</span>
+                    </div>
                   </td>
                   <td className="muted mono page-trunc" title={row.url} data-label={t("Endpoint")}>
                     {hostOf(row.url)}
                   </td>
                   <td className="muted page-col-mid" data-label={t("Auth")}>
-                    {row.auth_type}
-                    {row.auth_header ? ` · ${row.auth_header}` : ""}
-                    <div className="muted mono">{row.credential_hint ?? "no token"}</div>
+                    <div className="cell-stack">
+                      <span>
+                        {row.auth_type}
+                        {row.auth_header ? ` · ${row.auth_header}` : ""}
+                      </span>
+                      <span className="muted mono">{row.credential_hint ?? "no token"}</span>
+                    </div>
                   </td>
                   <td className="muted mono page-col-wide" data-label={t("Tool")}>{row.tool_allowlist || "all"}</td>
                   <td data-label={t("State")}>
@@ -408,8 +414,10 @@ export function McpConfigurationPage() {
               {pagedCatalogue.map((entry) => (
                 <tr key={entry.slug}>
                   <td data-label={t("Name")}>
-                    {entry.name}
-                    <div className="muted mono">{entry.slug}</div>
+                    <div className="cell-stack">
+                      <span>{entry.name}</span>
+                      <span className="muted mono">{entry.slug}</span>
+                    </div>
                   </td>
                   <td className="muted mono page-trunc" title={entry.url} data-label={t("Endpoint")}>
                     {hostOf(entry.url)}
