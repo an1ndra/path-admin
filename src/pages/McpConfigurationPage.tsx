@@ -227,7 +227,7 @@ export function McpConfigurationPage() {
                       key={id}
                       type="button"
                       aria-pressed={serverState === id}
-                      aria-label={id === "all" ? t("All installed servers") : id === "enabled" ? t("Enabled installed servers") : t("Disabled installed servers")}
+                      aria-label={`${label} — ${t("Installed servers")}`}
                       className={serverState === id ? "on" : undefined}
                       onClick={() => {
                         setServerState(id);
@@ -320,7 +320,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   aria-disabled={currentServerPage <= 1}
-                  aria-label={t("Previous installed servers page")}
+                  aria-label={`${t("Previous")} — ${t("Installed servers")}`}
                   onClick={() => {
                     if (currentServerPage > 1) setServerPage(currentServerPage - 1);
                   }}
@@ -331,7 +331,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   aria-disabled={currentServerPage >= serverPageCount}
-                  aria-label={t("Next installed servers page")}
+                  aria-label={`${t("Next")} — ${t("Installed servers")}`}
                   onClick={() => {
                     if (currentServerPage < serverPageCount) setServerPage(currentServerPage + 1);
                   }}
@@ -419,7 +419,7 @@ export function McpConfigurationPage() {
                       key={id}
                       type="button"
                       aria-pressed={catalogueState === id}
-                      aria-label={id === "all" ? t("All catalogue templates") : id === "installed" ? t("Installed catalogue templates") : t("Not installed catalogue templates")}
+                      aria-label={`${label} — ${t("Catalogue templates")}`}
                       className={catalogueState === id ? "on" : undefined}
                       onClick={() => {
                         setCatalogueState(id);
@@ -521,7 +521,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   aria-disabled={currentCataloguePage <= 1}
-                  aria-label={t("Previous catalogue templates page")}
+                  aria-label={`${t("Previous")} — ${t("Catalogue templates")}`}
                   onClick={() => {
                     if (currentCataloguePage > 1) setCataloguePage(currentCataloguePage - 1);
                   }}
@@ -532,7 +532,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   aria-disabled={currentCataloguePage >= cataloguePageCount}
-                  aria-label={t("Next catalogue templates page")}
+                  aria-label={`${t("Next")} — ${t("Catalogue templates")}`}
                   onClick={() => {
                     if (currentCataloguePage < cataloguePageCount)
                       setCataloguePage(currentCataloguePage + 1);
