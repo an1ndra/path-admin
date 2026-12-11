@@ -13,6 +13,7 @@ import { useToast } from "../components/Toast";
 import type { McpCatalogueEntry, McpServerRow } from "../types";
 
 const PAGE_SIZE = 25;
+const LIVE_DEBOUNCE_MS = 300;
 
 /**
  * MCP configuration: the settings of servers already installed (endpoint, auth, allowlist,
@@ -44,8 +45,8 @@ export function McpConfigurationPage() {
   const [catalogueCategory, setCatalogueCategory] = useState("");
   const [cataloguePage, setCataloguePage] = useState(1);
   const [serverPage, setServerPage] = useState(1);
-  const [announcedServerCount, setAnnouncedServerCount] = useState(0);
-  const [announcedCatalogueCount, setAnnouncedCatalogueCount] = useState(0);
+  const [announcedServerCount, setAnnouncedServerCount] = useState<number | null>(null);
+  const [announcedCatalogueCount, setAnnouncedCatalogueCount] = useState<number | null>(null);
 
   async function reload() {
     servers.reload();
@@ -151,11 +152,14 @@ export function McpConfigurationPage() {
   // Debounced counts for the per-panel live regions, so typing in search does
   // not announce on every keystroke.
   useEffect(() => {
-    const id = setTimeout(() => setAnnouncedServerCount(visibleServers.length), 300);
+    const id = setTimeout(() => setAnnouncedServerCount(visibleServers.length), LIVE_DEBOUNCE_MS);
     return () => clearTimeout(id);
   }, [visibleServers.length]);
   useEffect(() => {
-    const id = setTimeout(() => setAnnouncedCatalogueCount(visibleCatalogue.length), 300);
+    const id = setTimeout(
+      () => setAnnouncedCatalogueCount(visibleCatalogue.length),
+      LIVE_DEBOUNCE_MS,
+    );
     return () => clearTimeout(id);
   }, [visibleCatalogue.length]);
 
@@ -236,13 +240,13 @@ export function McpConfigurationPage() {
                 </div>
               </div>
             </div>
-            {serverPageCount <= 1 ? (
-              <span className="visually-hidden" role="status" aria-live="polite">
-                {announcedServerCount === 0
+            <span className="visually-hidden" role="status" aria-live="polite">
+              {announcedServerCount === null
+                ? ""
+                : announcedServerCount === 0
                   ? t("No servers match that filter.")
                   : t("{count} shown", { count: announcedServerCount })}
-              </span>
-            ) : null}
+            </span>
             {visibleServers.length === 0 ? (
               <Empty>{t("No servers match that filter.")}</Empty>
             ) : (
@@ -305,7 +309,7 @@ export function McpConfigurationPage() {
             )}
             {serverPageCount > 1 ? (
               <div className="pager">
-                <span className="muted" role="status" aria-live="polite">
+                <span className="muted">
                   {t("Page {page} of {pages} · {count} entries", {
                     page: currentServerPage,
                     pages: serverPageCount,
@@ -428,13 +432,13 @@ export function McpConfigurationPage() {
                 </div>
               </div>
             </div>
-            {cataloguePageCount <= 1 ? (
-              <span className="visually-hidden" role="status" aria-live="polite">
-                {announcedCatalogueCount === 0
+            <span className="visually-hidden" role="status" aria-live="polite">
+              {announcedCatalogueCount === null
+                ? ""
+                : announcedCatalogueCount === 0
                   ? t("No catalogue entries match that filter.")
                   : t("{count} shown", { count: announcedCatalogueCount })}
-              </span>
-            ) : null}
+            </span>
             {visibleCatalogue.length === 0 ? (
               <Empty>{t("No catalogue entries match that filter.")}</Empty>
             ) : (
@@ -506,7 +510,7 @@ export function McpConfigurationPage() {
             )}
             {cataloguePageCount > 1 ? (
               <div className="pager">
-                <span className="muted" role="status" aria-live="polite">
+                <span className="muted">
                   {t("Page {page} of {pages} · {count} entries", {
                     page: currentCataloguePage,
                     pages: cataloguePageCount,

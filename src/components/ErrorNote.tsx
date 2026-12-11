@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { Copy } from "lucide-react";
 import { ApiError } from "../api";
+
+const COPY_FEEDBACK_MS = 1500;
 
 /**
  * Renders a failed call with what an operator needs to act on it: the message, the error
@@ -12,6 +14,13 @@ export function ErrorNote({ error }: { error: unknown }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const feedbackTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current);
+    },
+    [],
+  );
   if (!error) return null;
 
   const api = error instanceof ApiError ? error : null;
@@ -22,15 +31,19 @@ export function ErrorNote({ error }: { error: unknown }) {
 
   async function copy() {
     const text = api ? api.toText() : message;
+    if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setCopyFailed(false);
-      setTimeout(() => setCopied(false), 1500);
     } catch {
+      setCopied(false);
       setCopyFailed(true);
-      setTimeout(() => setCopyFailed(false), 1500);
     }
+    feedbackTimer.current = window.setTimeout(() => {
+      setCopied(false);
+      setCopyFailed(false);
+    }, COPY_FEEDBACK_MS);
   }
 
   return (
