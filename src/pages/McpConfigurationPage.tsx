@@ -166,7 +166,7 @@ export function McpConfigurationPage() {
                   setServerPage(1);
                 }}
               />
-              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter by state")}>
+              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter installed servers by state")}>
                 {(
                   [
                     ["all", t("All")],
@@ -243,7 +243,7 @@ export function McpConfigurationPage() {
             )}
             {serverPageCount > 1 ? (
               <div className="pager">
-                <span className="muted">
+                <span className="muted" role="status" aria-live="polite">
                   {t("Page {page} of {pages} · {count} entries", {
                     page: currentServerPage,
                     pages: serverPageCount,
@@ -254,6 +254,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   disabled={currentServerPage <= 1}
+                  aria-label={t("Previous installed servers page")}
                   onClick={() => setServerPage(currentServerPage - 1)}
                 >
                   {t("Previous")}
@@ -262,6 +263,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   disabled={currentServerPage >= serverPageCount}
+                  aria-label={t("Next installed servers page")}
                   onClick={() => setServerPage(currentServerPage + 1)}
                 >
                   {t("Next")}
@@ -328,7 +330,7 @@ export function McpConfigurationPage() {
                   </option>
                 ))}
               </select>
-              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter by state")}>
+              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter catalogue templates by state")}>
                 {(
                   [
                     ["all", t("All")],
@@ -417,7 +419,7 @@ export function McpConfigurationPage() {
             )}
             {cataloguePageCount > 1 ? (
               <div className="pager">
-                <span className="muted">
+                <span className="muted" role="status" aria-live="polite">
                   {t("Page {page} of {pages} · {count} entries", {
                     page: currentCataloguePage,
                     pages: cataloguePageCount,
@@ -428,6 +430,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   disabled={currentCataloguePage <= 1}
+                  aria-label={t("Previous catalogue templates page")}
                   onClick={() => setCataloguePage(currentCataloguePage - 1)}
                 >
                   {t("Previous")}
@@ -436,6 +439,7 @@ export function McpConfigurationPage() {
                   type="button"
                   className="ghost"
                   disabled={currentCataloguePage >= cataloguePageCount}
+                  aria-label={t("Next catalogue templates page")}
                   onClick={() => setCataloguePage(currentCataloguePage + 1)}
                 >
                   {t("Next")}

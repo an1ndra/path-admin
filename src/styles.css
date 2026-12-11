@@ -468,8 +468,9 @@ td.actions button { padding: 4px 8px; font-size: 12px; margin-left: 6px; }
 }
 .pager {
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+  margin-top: 10px; padding: 10px 16px; border-top: 1px solid var(--line);
 }
+.pager button { height: 32px; display: inline-flex; align-items: center; padding-top: 0; padding-bottom: 0; }
 .pager .muted { margin-right: auto; font-size: 11px; }
 
 .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); display: grid; place-items: center; padding: 24px; z-index: 10; }
