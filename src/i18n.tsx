@@ -862,6 +862,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Purge permanently": "स्थायी रूप से हटाएँ",
     "No payload stored.": "कोई पेलोड सहेजा नहीं गया।",
     "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "यहाँ आप डिफ़ॉल्ट सिस्टम प्रॉम्प्ट और अलर्ट डिलीवरी बदल सकते हैं, साथ ही बैकअप भी; गेटवे स्विच पर्यावरण से सेट होते हैं और केवल-पढ़ने के रूप में दिखाए जाते हैं।",
+    "Page {page} of {pages} · {count} shown": "पृष्ठ {page} / {pages} · {count} दिखाए गए",
   },
   zh: {
     "Show password": "显示密码",
@@ -1711,6 +1712,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Purge permanently": "永久删除",
     "No payload stored.": "没有存储的数据负载。",
     "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "在这里您可以更改默认系统提示词和警报投递以及备份；网关开关由环境变量设置并以只读形式显示。",
+    "Page {page} of {pages} · {count} shown": "第 {page} / {pages} 页 · 显示 {count} 条",
   },
   ko: {
     "Show password": "비밀번호 표시",
@@ -2560,6 +2562,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Purge permanently": "영구 삭제",
     "No payload stored.": "저장된 페이로드가 없습니다.",
     "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "여기에서 기본 시스템 프롬프트와 알림 전달, 백업을 변경할 수 있으며, 환경 변수로 설정되어 읽기 전용으로 표시되는 게이트웨이 스위치도 확인할 수 있습니다.",
+    "Page {page} of {pages} · {count} shown": "{pages}페이지 중 {page} · {count}개 표시",
   },
   ja: {
     "Show password": "パスワードを表示",
@@ -3409,6 +3412,7 @@ const STRINGS: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Purge permanently": "完全に削除",
     "No payload stored.": "保存されたペイロードはありません。",
     "The default system prompt and alert delivery you can change here, plus backups, and the gateway switches set by environment and shown read-only.": "ここではデフォルトのシステムプロンプトやアラート配信、バックアップを変更できます。また、環境変数で設定され読み取り専用として表示されるゲートウェイのスイッチも確認できます。",
+    "Page {page} of {pages} · {count} shown": "ページ {page} / {pages} · {count} 件を表示",
   },
 };
 

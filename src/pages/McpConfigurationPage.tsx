@@ -12,6 +12,8 @@ import { useI18n } from "../i18n";
 import { useToast } from "../components/Toast";
 import type { McpCatalogueEntry, McpServerRow } from "../types";
 
+const PAGE_SIZE = 25;
+
 /**
  * MCP configuration: the settings of servers already installed (endpoint, auth, allowlist,
  * timeouts), the database catalogue templates they were installed from, and how a client
@@ -40,6 +42,8 @@ export function McpConfigurationPage() {
   const [catalogueQuery, setCatalogueQuery] = useState("");
   const [catalogueState, setCatalogueState] = useState<"all" | "installed" | "not-installed">("all");
   const [catalogueCategory, setCatalogueCategory] = useState("");
+  const [cataloguePage, setCataloguePage] = useState(1);
+  const [serverPage, setServerPage] = useState(1);
 
   async function reload() {
     servers.reload();
@@ -96,6 +100,19 @@ export function McpConfigurationPage() {
   const catalogueFiltered =
     catalogueQuery.trim() !== "" || catalogueState !== "all" || catalogueCategory !== "";
 
+  const serverPageCount = Math.max(1, Math.ceil(visibleServers.length / PAGE_SIZE));
+  const currentServerPage = Math.min(serverPage, serverPageCount);
+  const pagedServers = visibleServers.slice(
+    (currentServerPage - 1) * PAGE_SIZE,
+    currentServerPage * PAGE_SIZE,
+  );
+  const cataloguePageCount = Math.max(1, Math.ceil(visibleCatalogue.length / PAGE_SIZE));
+  const currentCataloguePage = Math.min(cataloguePage, cataloguePageCount);
+  const pagedCatalogue = visibleCatalogue.slice(
+    (currentCataloguePage - 1) * PAGE_SIZE,
+    currentCataloguePage * PAGE_SIZE,
+  );
+
   return (
     <>
       <div className="page-head page-head-titled">
@@ -132,15 +149,19 @@ export function McpConfigurationPage() {
           <Empty>Nothing installed yet. Install a server from MCP servers first.</Empty>
         ) : (
           <>
-            <div className="page-toolbar" style={{ padding: "12px 16px 0" }}>
+            <div className="page-toolbar" style={{ padding: "12px 16px 0", alignItems: "center" }}>
               <input
                 className="grow"
+                style={{ height: 32 }}
                 value={serverQuery}
                 placeholder={t("Search servers…")}
                 aria-label={t("Search servers")}
-                onChange={(e) => setServerQuery(e.target.value)}
+                onChange={(e) => {
+                  setServerQuery(e.target.value);
+                  setServerPage(1);
+                }}
               />
-              <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter by state")}>
                 {(
                   [
                     ["all", t("All")],
@@ -153,7 +174,10 @@ export function McpConfigurationPage() {
                     type="button"
                     aria-pressed={serverState === id}
                     className={serverState === id ? "on" : undefined}
-                    onClick={() => setServerState(id)}
+                    onClick={() => {
+                      setServerState(id);
+                      setServerPage(1);
+                    }}
                   >
                     {label}
                   </button>
@@ -175,7 +199,7 @@ export function McpConfigurationPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleServers.map((row) => (
+              {pagedServers.map((row) => (
                 <tr key={row.id}>
                   <td data-label={t("Server")}>
                     {row.name}
@@ -212,6 +236,33 @@ export function McpConfigurationPage() {
             </tbody>
           </table>
             )}
+            {serverPageCount > 1 ? (
+              <div className="pager">
+                <span className="muted">
+                  {t("Page {page} of {pages} · {count} shown", {
+                    page: currentServerPage,
+                    pages: serverPageCount,
+                    count: visibleServers.length,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={currentServerPage <= 1}
+                  onClick={() => setServerPage(currentServerPage - 1)}
+                >
+                  {t("Previous")}
+                </button>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={currentServerPage >= serverPageCount}
+                  onClick={() => setServerPage(currentServerPage + 1)}
+                >
+                  {t("Next")}
+                </button>
+              </div>
+            ) : null}
           </>
         )}
       </Panel>
@@ -232,19 +283,26 @@ export function McpConfigurationPage() {
           <Empty>No catalogue entries. Add one and it appears in the install dialog.</Empty>
         ) : (
           <>
-            <div className="page-toolbar" style={{ padding: "12px 16px 0" }}>
+            <div className="page-toolbar" style={{ padding: "12px 16px 0", alignItems: "center" }}>
               <input
                 className="grow"
+                style={{ height: 32 }}
                 value={catalogueQuery}
                 placeholder={t("Search catalogue…")}
                 aria-label={t("Search catalogue")}
-                onChange={(e) => setCatalogueQuery(e.target.value)}
+                onChange={(e) => {
+                  setCatalogueQuery(e.target.value);
+                  setCataloguePage(1);
+                }}
               />
               <select
-                style={{ width: 180 }}
+                style={{ width: 180, height: 32 }}
                 value={catalogueCategory}
                 aria-label={t("Filter by category")}
-                onChange={(e) => setCatalogueCategory(e.target.value)}
+                onChange={(e) => {
+                  setCatalogueCategory(e.target.value);
+                  setCataloguePage(1);
+                }}
               >
                 <option value="">{t("All categories")}</option>
                 {catalogueCategories.map((category) => (
@@ -253,7 +311,7 @@ export function McpConfigurationPage() {
                   </option>
                 ))}
               </select>
-              <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+              <div className="segmented chart-metric" style={{ height: 32 }} role="group" aria-label={t("Filter by state")}>
                 {(
                   [
                     ["all", t("All")],
@@ -266,7 +324,10 @@ export function McpConfigurationPage() {
                     type="button"
                     aria-pressed={catalogueState === id}
                     className={catalogueState === id ? "on" : undefined}
-                    onClick={() => setCatalogueState(id)}
+                    onClick={() => {
+                      setCatalogueState(id);
+                      setCataloguePage(1);
+                    }}
                   >
                     {label}
                   </button>
@@ -275,6 +336,7 @@ export function McpConfigurationPage() {
               <button
                 type="button"
                 className="ghost"
+                style={{ height: 32 }}
                 onClick={() => setCatalogueEdit("new")}
                 disabled={!canWrite}
                 title={readOnlyHint}
@@ -297,7 +359,7 @@ export function McpConfigurationPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleCatalogue.map((entry) => (
+              {pagedCatalogue.map((entry) => (
                 <tr key={entry.slug}>
                   <td data-label={t("Name")}>
                     {entry.name}
@@ -347,6 +409,33 @@ export function McpConfigurationPage() {
             </tbody>
           </table>
             )}
+            {cataloguePageCount > 1 ? (
+              <div className="pager">
+                <span className="muted">
+                  {t("Page {page} of {pages} · {count} shown", {
+                    page: currentCataloguePage,
+                    pages: cataloguePageCount,
+                    count: visibleCatalogue.length,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={currentCataloguePage <= 1}
+                  onClick={() => setCataloguePage(currentCataloguePage - 1)}
+                >
+                  {t("Previous")}
+                </button>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={currentCataloguePage >= cataloguePageCount}
+                  onClick={() => setCataloguePage(currentCataloguePage + 1)}
+                >
+                  {t("Next")}
+                </button>
+              </div>
+            ) : null}
           </>
         )}
       </Panel>
