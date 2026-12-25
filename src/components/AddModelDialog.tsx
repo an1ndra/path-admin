@@ -1,14 +1,28 @@
 import { useEffect, useState } from "react";
+import {
+  Button,
+  Checkbox,
+  Input,
+  InputGroup,
+  Label,
+  ListBox,
+  Select,
+  TextField,
+  cn,
+} from "@heroui/react";
 import { useI18n } from "../i18n";
 import { api, send } from "../api";
 import { Dialog, DialogSection } from "./Dialog";
 import { focusFirstError } from "./form";
-import type { ProviderModelList, ProviderRow } from "../types";
+import type { ProviderModelList, ProviderRow, RouteRow } from "../types";
 
 interface Props {
   providers: ProviderRow[];
   onClose: () => void;
   onCreated: () => void | Promise<void>;
+  /** Existing route to edit, or the template to duplicate. */
+  route?: RouteRow;
+  mode?: "edit" | "duplicate";
 }
 
 interface Values {
@@ -64,13 +78,39 @@ const NUMBERS: [keyof Values, string][] = [
   ["semanticThreshold", "semantic_threshold"],
 ];
 
+const HINT_CLASS = "block min-h-[14px] truncate text-xs leading-[14px] text-muted";
+const ERROR_CLASS = "block min-h-[14px] truncate text-xs leading-[14px] text-danger";
+
 /**
  * Add a model route. One public id to one upstream deployment; a second route with the
  * same public id and a higher priority is how a fallback chain is built.
  */
-export function AddModelDialog({ providers, onClose, onCreated }: Props) {
+function initialFromRoute(route: RouteRow | undefined, providers: ProviderRow[]): Values {
+  if (!route) return INITIAL;
+  const provider = providers.find((item) => item.slug === route.provider);
+  return {
+    publicModel: route.public_model_id,
+    providerId: provider ? String(provider.id) : "",
+    upstream: route.upstream_model_id,
+    inputPrice:
+      route.input_price_per_million != null ? String(route.input_price_per_million) : "",
+    outputPrice:
+      route.output_price_per_million != null ? String(route.output_price_per_million) : "",
+    cachedPrice: "",
+    priority: String(route.priority ?? 100),
+    strategy: route.strategy || "priority",
+    latencySlo: "",
+    contextLength: "",
+    cacheEnabled: Boolean(route.cache_enabled),
+    semanticEnabled: Boolean(route.semantic_cache_enabled),
+    semanticThreshold: "",
+  };
+}
+
+export function AddModelDialog({ providers, onClose, onCreated, route, mode = "edit" }: Props) {
   const { t } = useI18n();
-  const [values, setValues] = useState<Values>(INITIAL);
+  const isEdit = Boolean(route && mode === "edit");
+  const [values, setValues] = useState<Values>(() => initialFromRoute(route, providers));
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -208,10 +248,20 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
       if (!Number.isNaN(parsed)) payload[to] = parsed;
     }
     try {
-      await send("POST", "/admin/routes", payload);
+      if (isEdit && route) {
+        await send("PATCH", `/admin/routes/${route.id}`, payload);
+      } else {
+        await send("POST", "/admin/routes", payload);
+      }
       await onCreated();
     } catch (e) {
-      setServerError(e instanceof Error ? e.message : t("Could not create the route."));
+      setServerError(
+        e instanceof Error
+          ? e.message
+          : isEdit
+            ? t("Could not save the route.")
+            : t("Could not create the route."),
+      );
     } finally {
       setBusy(false);
     }
@@ -219,8 +269,18 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
 
   return (
     <Dialog
-      title={t("Add model")}
-      lede="One public model id maps to one upstream deployment. Add a second route with the same public id and a higher priority to build a fallback chain."
+      title={
+        isEdit
+          ? t("Edit route")
+          : route
+            ? t("Duplicate route")
+            : t("Add model")
+      }
+      lede={
+        isEdit
+          ? "Update the target, pricing, priority and cache settings for this route."
+          : "One public model id maps to one upstream deployment. Add a second route with the same public id and a higher priority to build a fallback chain."
+      }
       onClose={onClose}
       onSubmit={submit}
       summary={summary}
@@ -228,136 +288,233 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
       error={serverError}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" size="sm" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="dlg-primary" disabled={busy}>
-            {busy ? "Adding…" : t("Add model")}
-          </button>
+          </Button>
+          <Button type="submit" size="sm" isDisabled={busy}>
+            {busy
+              ? isEdit
+                ? "Saving…"
+                : "Adding…"
+              : isEdit
+                ? t("Save changes")
+                : route
+                  ? t("Duplicate route")
+                  : t("Add model")}
+          </Button>
         </>
       }
     >
       <DialogSection label={t("Model")} note="required">
-        <div className="dlg-grid three">
-          <div className="dlg-field">
-            <label htmlFor="route-public">
-              Public model id <em>*</em>
-            </label>
-            <input
-              id="route-public"
-              className="dlg-input"
-              value={values.publicModel}
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
+          <TextField
+            id="route-public"
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.publicModel}
+            onChange={(value) => set("publicModel", value)}
+            isInvalid={Boolean(errors.publicModel)}
+            isRequired
+            variant="secondary"
+          >
+            <Label className="text-xs font-medium text-foreground">Public model id</Label>
+            <Input
               placeholder="gpt-4o-mini"
-              aria-describedby={errors.publicModel ? "route-public-error" : "route-public-hint"}
+              aria-describedby={
+                errors.publicModel ? "route-public-error" : "route-public-hint"
+              }
               aria-invalid={errors.publicModel ? true : undefined}
-              onChange={(e) => set("publicModel", e.target.value)}
               autoComplete="off"
               spellCheck={false}
             />
             {errors.publicModel ? (
-              <small className="fld-error" id="route-public-error" role="alert">
+              <span className={ERROR_CLASS} id="route-public-error" role="alert">
                 {errors.publicModel}
-              </small>
+              </span>
             ) : (
-              <small id="route-public-hint">{t("clients send this as “model”")}</small>
+              <span className={HINT_CLASS} id="route-public-hint">
+                {t("clients send this as “model”")}
+              </span>
             )}
-          </div>
+          </TextField>
 
-          <div className="dlg-field">
-            <label htmlFor="route-provider">
-              Provider <em>*</em>
-            </label>
-            <select
+          <Select
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.providerId || null}
+            onChange={(value) => set("providerId", value == null ? "" : String(value))}
+            placeholder={t("Select a provider…")}
+            isInvalid={Boolean(errors.providerId)}
+            isRequired
+            variant="secondary"
+          >
+            <Label htmlFor="route-provider" className="text-xs font-medium text-foreground">
+              Provider
+            </Label>
+            <Select.Trigger
               id="route-provider"
-              className="dlg-input"
-              value={values.providerId}
-              aria-describedby={errors.providerId ? "route-provider-error" : "route-provider-hint"}
+              aria-describedby={
+                errors.providerId ? "route-provider-error" : "route-provider-hint"
+              }
               aria-invalid={errors.providerId ? true : undefined}
-              onChange={(e) => set("providerId", e.target.value)}
             >
-              <option value="">{t("Select a provider…")}</option>
-              {providers.map((p) => (
-                <option key={p.id} value={String(p.id)}>
-                  {p.slug} · {p.type.toLowerCase()}
-                </option>
-              ))}
-            </select>
-            {errors.providerId ? (
-              <small className="fld-error" id="route-provider-error" role="alert">
-                {errors.providerId}
-              </small>
-            ) : (
-              <small id="route-provider-hint">{t("the upstream this route sends to")}</small>
-            )}
-          </div>
-
-          <div className="dlg-field">
-            <label htmlFor="route-upstream">
-              Upstream model <em>*</em>
-            </label>
-            {picker ? (
-              <select
-                id="route-upstream"
-                className="dlg-input"
-                value={current}
-                aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
-                aria-invalid={errors.upstream ? true : undefined}
-                onChange={(e) => {
-                  if (e.target.value === "__custom") {
-                    setCustomUpstream(true);
-                    return;
-                  }
-                  set("upstream", e.target.value);
-                }}
-              >
-                <option value="">{t("Select a model…")}</option>
-                {suggestions.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.routed ? t("{model} · already routed", { model: m.id }) : m.id}
-                  </option>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {providers.map((p) => (
+                  <ListBox.Item
+                    key={p.id}
+                    id={String(p.id)}
+                    textValue={`${p.slug} · ${p.type.toLowerCase()}`}
+                  >
+                    {p.slug} · {p.type.toLowerCase()}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
                 ))}
-                <option value="__custom">{t("Other — type the id…")}</option>
-              </select>
+              </ListBox>
+            </Select.Popover>
+            {errors.providerId ? (
+              <span className={ERROR_CLASS} id="route-provider-error" role="alert">
+                {errors.providerId}
+              </span>
             ) : (
-              <input
+              <span className={HINT_CLASS} id="route-provider-hint">
+                {t("the upstream this route sends to")}
+              </span>
+            )}
+          </Select>
+
+          {picker ? (
+            <Select
+              className="flex min-w-0 flex-col gap-1.5"
+              value={current === "" ? null : current}
+              onChange={(value) => {
+                if (value === "__custom") {
+                  setCustomUpstream(true);
+                  return;
+                }
+                set("upstream", value == null ? "" : String(value));
+              }}
+              placeholder={t("Select a model…")}
+              isInvalid={Boolean(errors.upstream)}
+              isRequired
+              variant="secondary"
+            >
+              <Label htmlFor="route-upstream" className="text-xs font-medium text-foreground">
+                Upstream model
+              </Label>
+              <Select.Trigger
                 id="route-upstream"
-                className="dlg-input"
-                value={values.upstream}
-                placeholder="gpt-4o-mini"
-                aria-describedby={errors.upstream ? "route-upstream-error" : "route-upstream-hint"}
+                aria-describedby={
+                  errors.upstream ? "route-upstream-error" : "route-upstream-hint"
+                }
                 aria-invalid={errors.upstream ? true : undefined}
-                onChange={(e) => set("upstream", e.target.value)}
+              >
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {suggestions.map((m) => (
+                    <ListBox.Item
+                      key={m.id}
+                      id={m.id}
+                      textValue={m.routed ? t("{model} · already routed", { model: m.id }) : m.id}
+                    >
+                      {m.routed ? t("{model} · already routed", { model: m.id }) : m.id}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                  <ListBox.Item id="__custom" textValue={t("Other — type the id…")}>
+                    {t("Other — type the id…")}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                </ListBox>
+              </Select.Popover>
+              {errors.upstream ? (
+                <span className={ERROR_CLASS} id="route-upstream-error" role="alert">
+                  {errors.upstream}
+                </span>
+              ) : (
+                <span
+                  className={HINT_CLASS}
+                  id="route-upstream-hint"
+                  title={listState === "error" ? (listError ?? undefined) : undefined}
+                >
+                  {upstreamHint}
+                  {customUpstream && suggestions.length > 0 ? (
+                    <>
+                      {" · "}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="inline h-auto min-h-0 px-0 py-0 text-xs font-normal text-accent underline"
+                        onPress={() => setCustomUpstream(false)}
+                      >
+                        pick from list
+                      </Button>
+                    </>
+                  ) : null}
+                </span>
+              )}
+            </Select>
+          ) : (
+            <TextField
+              id="route-upstream"
+              className="flex min-w-0 flex-col gap-1.5"
+              value={values.upstream}
+              onChange={(value) => set("upstream", value)}
+              isInvalid={Boolean(errors.upstream)}
+              isRequired
+              variant="secondary"
+            >
+              <Label htmlFor="route-upstream" className="text-xs font-medium text-foreground">
+                Upstream model
+              </Label>
+              <Input
+                placeholder="gpt-4o-mini"
+                aria-describedby={
+                  errors.upstream ? "route-upstream-error" : "route-upstream-hint"
+                }
+                aria-invalid={errors.upstream ? true : undefined}
                 autoComplete="off"
                 spellCheck={false}
               />
-            )}
-            {errors.upstream ? (
-              <small className="fld-error" id="route-upstream-error" role="alert">
-                {errors.upstream}
-              </small>
-            ) : (
-              <small id="route-upstream-hint" title={listState === "error" ? listError ?? undefined : undefined}>
-                {upstreamHint}
-                {customUpstream && suggestions.length > 0 ? (
-                  <>
-                    {" · "}
-                    <button
-                      type="button"
-                      className="dlg-linkbutton"
-                      onClick={() => setCustomUpstream(false)}
-                    >
-                      pick from list
-                    </button>
-                  </>
-                ) : null}
-              </small>
-            )}
-          </div>
+              {errors.upstream ? (
+                <span className={ERROR_CLASS} id="route-upstream-error" role="alert">
+                  {errors.upstream}
+                </span>
+              ) : (
+                <span
+                  className={HINT_CLASS}
+                  id="route-upstream-hint"
+                  title={listState === "error" ? (listError ?? undefined) : undefined}
+                >
+                  {upstreamHint}
+                  {customUpstream && suggestions.length > 0 ? (
+                    <>
+                      {" · "}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="inline h-auto min-h-0 px-0 py-0 text-xs font-normal text-accent underline"
+                        onPress={() => setCustomUpstream(false)}
+                      >
+                        pick from list
+                      </Button>
+                    </>
+                  ) : null}
+                </span>
+              )}
+            </TextField>
+          )}
         </div>
       </DialogSection>
 
       <DialogSection label={t("Pricing")} note="optional — blank keeps the route unpriced">
-        <div className="dlg-grid three">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
           {(
             [
               ["inputPrice", "route-input-price", "Input", "route-input-price-hint", "per million input tokens"],
@@ -377,174 +534,247 @@ export function AddModelDialog({ providers, onClose, onCreated }: Props) {
               ],
             ] as const
           ).map(([key, id, label, hintId, hint]) => (
-            <div className="dlg-field" key={key}>
-              <label htmlFor={id}>{label}</label>
-              <span className="dlg-number">
-                <input
-                  id={id}
-                  className="dlg-input"
+            <TextField
+              key={key}
+              id={id}
+              className="flex min-w-0 flex-col gap-1.5"
+              value={values[key]}
+              onChange={(value) => set(key, value)}
+              isInvalid={Boolean(errors[key])}
+              variant="secondary"
+            >
+              <Label htmlFor={id} className="text-xs font-medium text-foreground">
+                {label}
+              </Label>
+              <InputGroup className="w-full" variant="secondary">
+                <InputGroup.Input
                   inputMode="decimal"
                   placeholder="0.00"
-                  value={values[key]}
                   aria-invalid={errors[key] ? true : undefined}
                   aria-describedby={errors[key] ? `${id}-error` : hintId}
-                  onChange={(e) => set(key, e.target.value)}
                   autoComplete="off"
                 />
-                <span className="suffix" aria-hidden="true">
-                  $/M
-                </span>
-              </span>
+                <InputGroup.Suffix className="px-3 text-xs text-muted">$/M</InputGroup.Suffix>
+              </InputGroup>
               {errors[key] ? (
-                <small className="fld-error" id={`${id}-error`} role="alert">
+                <span className={ERROR_CLASS} id={`${id}-error`} role="alert">
                   {errors[key]}
-                </small>
+                </span>
               ) : (
-                <small id={hintId}>{hint}</small>
+                <span className={HINT_CLASS} id={hintId}>
+                  {hint}
+                </span>
               )}
-            </div>
+            </TextField>
           ))}
         </div>
       </DialogSection>
 
       <DialogSection label={t("Routing")} note="lower priority is tried first">
-        <div className="dlg-grid two">
-          <div className="dlg-field">
-            <label htmlFor="route-priority">{t("Priority")}</label>
-            <input
-              id="route-priority"
-              className="dlg-input"
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+          <TextField
+            id="route-priority"
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.priority}
+            onChange={(value) => set("priority", value)}
+            variant="secondary"
+          >
+            <Label htmlFor="route-priority" className="text-xs font-medium text-foreground">
+              {t("Priority")}
+            </Label>
+            <Input
               inputMode="numeric"
-              value={values.priority}
               placeholder="100"
               aria-describedby="route-priority-hint"
-              onChange={(e) => set("priority", e.target.value)}
               autoComplete="off"
             />
-            <small id="route-priority-hint">{t("100 is the default")}</small>
-          </div>
+            <span className={HINT_CLASS} id="route-priority-hint">
+              {t("100 is the default")}
+            </span>
+          </TextField>
 
-          <div className="dlg-field">
-            <label htmlFor="route-strategy">{t("Strategy")}</label>
-            <select
-              id="route-strategy"
-              className="dlg-input"
-              value={values.strategy}
-              aria-describedby="route-strategy-hint"
-              onChange={(e) => set("strategy", e.target.value)}
-            >
-              <option value="priority">{t("priority — declared order")}</option>
-              <option value="fastest">{t("fastest — lowest EWMA latency")}</option>
-              <option value="cheapest-viable">{t("cheapest-viable — under the SLO")}</option>
-            </select>
-            <small id="route-strategy-hint">{t("how fallback order is chosen")}</small>
-          </div>
+          <Select
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.strategy}
+            onChange={(value) => set("strategy", value == null ? "priority" : String(value))}
+            variant="secondary"
+          >
+            <Label htmlFor="route-strategy" className="text-xs font-medium text-foreground">
+              {t("Strategy")}
+            </Label>
+            <Select.Trigger id="route-strategy" aria-describedby="route-strategy-hint">
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item id="priority" textValue={t("priority — declared order")}>
+                  {t("priority — declared order")}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id="fastest" textValue={t("fastest — lowest EWMA latency")}>
+                  {t("fastest — lowest EWMA latency")}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id="cheapest-viable" textValue={t("cheapest-viable — under the SLO")}>
+                  {t("cheapest-viable — under the SLO")}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              </ListBox>
+            </Select.Popover>
+            <span className={HINT_CLASS} id="route-strategy-hint">
+              {t("how fallback order is chosen")}
+            </span>
+          </Select>
 
-          <div className="dlg-field">
-            <label htmlFor="route-latency">{t("Latency SLO")}</label>
-            <span className="dlg-number">
-              <input
-                id="route-latency"
-                className="dlg-input"
+          <TextField
+            id="route-latency"
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.latencySlo}
+            onChange={(value) => set("latencySlo", value)}
+            isInvalid={Boolean(errors.latencySlo)}
+            variant="secondary"
+          >
+            <Label htmlFor="route-latency" className="text-xs font-medium text-foreground">
+              {t("Latency SLO")}
+            </Label>
+            <InputGroup className="w-full" variant="secondary">
+              <InputGroup.Input
                 inputMode="numeric"
                 placeholder="0"
-                value={values.latencySlo}
                 aria-invalid={errors.latencySlo ? true : undefined}
-                aria-describedby={errors.latencySlo ? "route-latency-error" : "route-latency-hint"}
-                onChange={(e) => set("latencySlo", e.target.value)}
+                aria-describedby={
+                  errors.latencySlo ? "route-latency-error" : "route-latency-hint"
+                }
                 autoComplete="off"
               />
-              <span className="suffix" aria-hidden="true">
-                ms
-              </span>
-            </span>
+              <InputGroup.Suffix className="px-3 text-xs text-muted">ms</InputGroup.Suffix>
+            </InputGroup>
             {errors.latencySlo ? (
-              <small className="fld-error" id="route-latency-error" role="alert">
+              <span className={ERROR_CLASS} id="route-latency-error" role="alert">
                 {errors.latencySlo}
-              </small>
+              </span>
             ) : (
-              <small id="route-latency-hint">{t("cheapest-viable only")}</small>
+              <span className={HINT_CLASS} id="route-latency-hint">
+                {t("cheapest-viable only")}
+              </span>
             )}
-          </div>
+          </TextField>
 
-          <div className="dlg-field">
-            <label htmlFor="route-context">{t("Context length")}</label>
-            <span className="dlg-number">
-              <input
-                id="route-context"
-                className="dlg-input"
+          <TextField
+            id="route-context"
+            className="flex min-w-0 flex-col gap-1.5"
+            value={values.contextLength}
+            onChange={(value) => set("contextLength", value)}
+            isInvalid={Boolean(errors.contextLength)}
+            variant="secondary"
+          >
+            <Label htmlFor="route-context" className="text-xs font-medium text-foreground">
+              {t("Context length")}
+            </Label>
+            <InputGroup className="w-full" variant="secondary">
+              <InputGroup.Input
                 inputMode="numeric"
                 placeholder="0"
-                value={values.contextLength}
                 aria-invalid={errors.contextLength ? true : undefined}
-                aria-describedby={errors.contextLength ? "route-context-error" : "route-context-hint"}
-                onChange={(e) => set("contextLength", e.target.value)}
+                aria-describedby={
+                  errors.contextLength ? "route-context-error" : "route-context-hint"
+                }
                 autoComplete="off"
               />
-              <span className="suffix" aria-hidden="true">
+              <InputGroup.Suffix className="px-3 text-xs text-muted">
                 tokens
-              </span>
-            </span>
+              </InputGroup.Suffix>
+            </InputGroup>
             {errors.contextLength ? (
-              <small className="fld-error" id="route-context-error" role="alert">
+              <span className={ERROR_CLASS} id="route-context-error" role="alert">
                 {errors.contextLength}
-              </small>
+              </span>
             ) : (
-              <small id="route-context-hint">{t("window the model accepts")}</small>
+              <span className={HINT_CLASS} id="route-context-hint">
+                {t("window the model accepts")}
+              </span>
             )}
-          </div>
+          </TextField>
         </div>
       </DialogSection>
 
       <DialogSection label={t("Caching")} note="optional — off means every request goes upstream">
-        <div className="dlg-cache">
-          <label className="dlg-tile">
-            <input
-              type="checkbox"
-              checked={values.cacheEnabled}
-              onChange={(e) => set("cacheEnabled", e.target.checked)}
-            />
-            <span>
-              <strong>{t("Exact-match cache")}</strong>
-              <small>{t("temperature 0, tool-free")}</small>
-            </span>
-          </label>
+        <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
+          <Checkbox
+            className={cn(
+              "min-h-[74px] items-start gap-2.5 rounded-lg border border-separator bg-field p-2.5 hover:border-border-secondary data-[selected=true]:border-accent/40 data-[selected=true]:bg-accent-soft",
+            )}
+            variant="secondary"
+            isSelected={values.cacheEnabled}
+            onChange={(selected) => set("cacheEnabled", selected)}
+          >
+            <Checkbox.Content className="items-start gap-2.5">
+              <Checkbox.Control className="mt-0.5">
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <strong className="block text-xs font-medium text-foreground">
+                  {t("Exact-match cache")}
+                </strong>
+                <small className="block text-xs text-muted">{t("temperature 0, tool-free")}</small>
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
 
-          <label className="dlg-tile">
-            <input
-              type="checkbox"
-              checked={values.semanticEnabled}
-              onChange={(e) => set("semanticEnabled", e.target.checked)}
-            />
-            <span>
-              <strong>{t("Semantic cache")}</strong>
-              <small>{t("needs an embedding model")}</small>
-            </span>
-          </label>
+          <Checkbox
+            className={cn(
+              "min-h-[74px] items-start gap-2.5 rounded-lg border border-separator bg-field p-2.5 hover:border-border-secondary data-[selected=true]:border-accent/40 data-[selected=true]:bg-accent-soft",
+            )}
+            variant="secondary"
+            isSelected={values.semanticEnabled}
+            onChange={(selected) => set("semanticEnabled", selected)}
+          >
+            <Checkbox.Content className="items-start gap-2.5">
+              <Checkbox.Control className="mt-0.5">
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <strong className="block text-xs font-medium text-foreground">
+                  {t("Semantic cache")}
+                </strong>
+                <small className="block text-xs text-muted">
+                  {t("needs an embedding model")}
+                </small>
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
 
-          <div className="dlg-field">
-            <label htmlFor="route-threshold">{t("Semantic threshold")}</label>
-            <input
-              id="route-threshold"
-              className="dlg-input"
+          <TextField
+            id="route-threshold"
+            className="flex min-w-0 flex-col gap-1 rounded-lg border border-separator bg-field p-2.5"
+            value={values.semanticThreshold}
+            onChange={(value) => set("semanticThreshold", value)}
+            isInvalid={Boolean(errors.semanticThreshold)}
+            variant="secondary"
+          >
+            <Label htmlFor="route-threshold" className="text-xs font-medium text-foreground">
+              {t("Semantic threshold")}
+            </Label>
+            <Input
               inputMode="decimal"
               placeholder="0.95"
-              value={values.semanticThreshold}
               aria-invalid={errors.semanticThreshold ? true : undefined}
               aria-describedby={
                 errors.semanticThreshold ? "route-threshold-error" : "route-threshold-hint"
               }
-              onChange={(e) => set("semanticThreshold", e.target.value)}
               autoComplete="off"
             />
             {errors.semanticThreshold ? (
-              <small className="fld-error" id="route-threshold-error" role="alert">
+              <span className={ERROR_CLASS} id="route-threshold-error" role="alert">
                 {errors.semanticThreshold}
-              </small>
+              </span>
             ) : (
-              <small id="route-threshold-hint">{t("0.5 – 1.0, used by semantic cache")}</small>
+              <span className={HINT_CLASS} id="route-threshold-hint">
+                {t("0.5 – 1.0, used by semantic cache")}
+              </span>
             )}
-          </div>
+          </TextField>
         </div>
       </DialogSection>
     </Dialog>

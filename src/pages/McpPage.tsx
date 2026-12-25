@@ -1,15 +1,228 @@
-import { useMemo, useState } from "react";
-import { Activity, Pencil, Plus, Power, RotateCw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  Button,
+  Card,
+  Chip,
+  Description,
+  Input,
+  Label,
+  ListBox,
+  SearchField,
+  Select,
+  Switch,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@heroui/react";
+import {
+  Activity,
+  Pencil,
+  Plus,
+  Power,
+  RotateCw,
+  ChevronRightIcon,
+  EllipsisIcon,
+  Globe,
+  Search,
+  SlidersHorizontal,
+  TerminalIcon,
+  Trash2,
+} from "../components/icons";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { capabilities } from "../capabilities";
-import { Badge, Empty, Panel, SkeletonTable } from "../components/ui";
+import { SkeletonTable } from "../components/ui";
 import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { useI18n } from "../i18n";
 import { useToast } from "../components/Toast";
-import type { McpCatalogueEntry, McpProbe, McpServerRow } from "../types";
+import { ms, num, when } from "../format";
+import type { McpCatalogueEntry, McpProbe, McpServerRow, McpStats } from "../types";
+
+type ChipTone = "neutral" | "good" | "warn" | "bad" | "info";
+
+function StatusChip({
+  tone = "neutral",
+  dot = false,
+  className = "",
+  children,
+}: {
+  tone?: ChipTone;
+  dot?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const color =
+    tone === "good"
+      ? "success"
+      : tone === "warn"
+        ? "warning"
+        : tone === "bad"
+          ? "danger"
+          : tone === "info"
+            ? "accent"
+            : "default";
+  return (
+    <Chip color={color} variant="soft" size="sm" className={className}>
+      <Chip.Label className="inline-flex items-center gap-1.5">
+        {dot ? <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> : null}
+        {children}
+      </Chip.Label>
+    </Chip>
+  );
+}
+
+function SectionCard({
+  title,
+  hint,
+  actions,
+  className = "",
+  contentClassName,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  actions?: ReactNode;
+  className?: string;
+  contentClassName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card
+      className={`min-w-0 gap-0 overflow-hidden rounded-2xl border border-separator bg-surface p-0 shadow-none ${className}`}
+    >
+      <Card.Header className="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pb-4 pt-5">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Card.Title className="text-base font-medium leading-6  text-foreground">
+            {title}
+          </Card.Title>
+          {hint ? (
+            <Card.Description className="text-xs leading-5 text-muted">{hint}</Card.Description>
+          ) : null}
+        </div>
+        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      </Card.Header>
+      <Card.Content className={`min-w-0 gap-0 ${contentClassName ?? "px-5 pb-5"}`}>
+        {children}
+      </Card.Content>
+    </Card>
+  );
+}
+
+function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <Card className="gap-1 rounded-2xl border border-separator bg-surface p-4 shadow-none">
+      <span className="text-xs font-medium   text-muted">{label}</span>
+      <span className="text-[26px] font-medium leading-tight  tabular-nums text-foreground">
+        {value}
+      </span>
+      {sub ? <span className="text-xs text-muted">{sub}</span> : null}
+    </Card>
+  );
+}
+
+function EmptyMessage({ children }: { children: ReactNode }) {
+  return <p className="m-0 py-2 text-sm text-muted">{children}</p>;
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  hint,
+  disabledKeys,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ id: string; label: string; textValue?: string }>;
+  hint?: string;
+  disabledKeys?: string[];
+  className?: string;
+}) {
+  return (
+    <Select
+      className={`flex w-full flex-col gap-1.5 ${className}`}
+      selectedKey={value}
+      onSelectionChange={(key) => {
+        if (key != null) onChange(String(key));
+      }}
+      disabledKeys={disabledKeys}
+      placeholder={label}
+    >
+      <Label className="text-xs font-medium text-foreground">{label}</Label>
+      <Select.Trigger className="w-full">
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      {hint ? <Description className="text-xs text-muted">{hint}</Description> : null}
+      <Select.Popover>
+        <ListBox>
+          {options.map((option) => (
+            <ListBox.Item key={option.id} id={option.id} textValue={option.textValue ?? option.label}>
+              {option.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
+
+function DialogField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  required = false,
+  type,
+  disabled = false,
+  autoComplete,
+  spellCheck = true,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  hint?: string;
+  required?: boolean;
+  type?: string;
+  disabled?: boolean;
+  autoComplete?: string;
+  spellCheck?: boolean;
+}) {
+  return (
+    <TextField
+      className="flex min-w-0 flex-col gap-1.5"
+      value={value}
+      onChange={onChange}
+      isDisabled={disabled}
+      isRequired={required}
+    >
+      <Label className="text-xs font-medium text-foreground">
+        {label}
+        {required ? <span className="text-danger"> *</span> : null}
+      </Label>
+      <Input
+        id={id}
+        type={type}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
+        className="w-full"
+      />
+      {hint ? <Description className="text-xs text-muted">{hint}</Description> : null}
+    </TextField>
+  );
+}
 
 /**
  * Remote MCP servers. The admin connects a vendor once and holds its token; clients reach
@@ -25,6 +238,11 @@ export function McpPage() {
     "admin:mcp:catalogue",
   );
   const servers = useAsync(() => api<McpServerRow[]>("/admin/mcp/servers"), [], "admin:mcp:servers");
+  const stats = useAsync(
+    () => api<McpStats>("/admin/mcp/stats?window=24h"),
+    [],
+    "admin:mcp:stats:24h",
+  );
   const caps = useAsync(capabilities, [], "admin:capabilities");
   const canWrite = caps.data?.can_write !== false;
   const readOnlyHint = canWrite ? undefined : t("This token is read-only");
@@ -38,8 +256,10 @@ export function McpPage() {
   const [rotating, setRotating] = useState<McpServerRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<McpServerRow | null>(null);
   const [probe, setProbe] = useState<McpProbe | null>(null);
-    const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   const installed = useMemo(
     () => new Set((servers.data ?? []).map((server) => server.slug)),
@@ -49,6 +269,7 @@ export function McpPage() {
   async function reload() {
     servers.reload();
     catalogue.reload();
+    stats.reload();
   }
 
   async function probeServer(row: McpServerRow) {
@@ -145,63 +366,136 @@ export function McpPage() {
     if (!needle) return true;
     return `${row.name} ${row.slug} ${row.category} ${row.endpoint}`.toLowerCase().includes(needle);
   });
-  const hostOf = (url: string) => {
-    try {
-      return new URL(url).host;
-    } catch {
-      return url;
-    }
-  };
+  const installedRows = servers.data ?? [];
+  const enabledCount = installedRows.filter((row) => row.enabled).length;
+  const exposedTools = stats.data
+    ? stats.data.by_tool.length
+    : probe?.ok
+      ? probe.tool_count
+      : null;
+
+  const disabledInstalled = installedRows.filter((row) => !row.enabled).length;
 
   return (
     <>
-      <div className="page-head page-head-titled">
-        <div className="page-head-titles">
-          <h1>{t("MCP servers")}</h1>
-          <p className="page-sub">
-            {t(
-              "Remote MCP servers connected once and shared with every client key. Path holds the vendor token; users call /mcp with their own key and only see the tools they are allowed.",
-            )}
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="m-0 text-[28px] font-medium leading-tight  text-foreground">
+            {t("MCP servers")}
+          </h1>
+          <p className="m-0 max-w-[74ch] text-[13px] leading-relaxed text-muted">
+            {t("Model Context Protocol servers, their tools and live call volume.")}
           </p>
         </div>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            setError(null);
-            setInstallChoice(undefined);
-            setInstalling(true);
-          }}
-          disabled={!canWrite}
-          title={readOnlyHint}
-        >
-            <Plus size={15} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-          {t("Install server")}
-        </button>
-      </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            isIconOnly
+            variant="secondary"
+            aria-label={t("Search servers")}
+            aria-expanded={showFilters}
+            className="size-9 min-w-9 rounded-[10px] border border-separator bg-surface text-muted data-[hover=true]:text-foreground"
+            onPress={() => setShowFilters((current) => !current)}
+          >
+            <Search size={15} />
+          </Button>
+          <span title={readOnlyHint} className="inline-flex">
+            <Button
+              type="button"
+              className="h-9 rounded-[10px] px-4 text-[13px] font-medium"
+              onPress={() => {
+                setError(null);
+                setInstallChoice(undefined);
+                setInstalling(true);
+              }}
+              isDisabled={!canWrite}
+            >
+              {t("Add server")}
+            </Button>
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9 rounded-[10px] border border-separator bg-surface px-4 text-[13px] font-normal text-foreground"
+            onPress={() => {
+              void reload();
+              toast.success(t("Registry synced"));
+            }}
+          >
+            {t("Sync registry")}
+          </Button>
+        </div>
+      </header>
 
       {!canWrite ? (
-        <p className="note" role="note">
-          This token is read-only. Installing, probing, rotating and removing MCP servers are
-          disabled.
+        <p
+          role="note"
+          className="mb-4 rounded-xl border border-warning/30 bg-warning-soft px-3 py-2 text-xs leading-5 text-warning-soft-foreground"
+        >
+          {t(
+            "This token is read-only. Installing, probing, rotating and removing MCP servers are disabled.",
+          )}
         </p>
       ) : null}
-      
 
-      <Panel
-        title={t("Servers")}
-        hint={t("{count} shown", { count: visibleRows.length })}
-        actions={
-          <>
-            <input
-              className="dlg-input"
-              style={{ width: 190, height: 32 }}
-              value={query}
-              placeholder={t("Search servers…")}
-              aria-label={t("Search servers")}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <div className="segmented chart-metric" role="group" aria-label={t("Filter by state")}>
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label={t("Servers online")}
+          value={servers.data ? `${num(enabledCount)} / ${num(installedRows.length)}` : "—"}
+          sub={
+            installedRows.length === 0
+              ? t("no servers yet")
+              : disabledInstalled > 0
+                ? t("{count} awaiting re-auth", { count: num(disabledInstalled) })
+                : t("all servers connected")
+          }
+        />
+        <StatCard
+          label={t("Exposed tools")}
+          value={exposedTools === null ? "—" : num(exposedTools)}
+          sub={t("across {count} servers", { count: num(installedRows.length) })}
+        />
+        <StatCard
+          label={t("Calls 24h")}
+          value={stats.data ? num(stats.data.requests) : "—"}
+          sub={stats.data ? `p95 ${ms(stats.data.p95_latency_ms)}` : t("Gateway calls")}
+        />
+        <StatCard
+          label={t("Error rate")}
+          value={stats.data ? `${(stats.data.error_rate * 100).toFixed(2)}%` : "—"}
+          sub={stats.data ? `${num(stats.data.errors)} ${t("failed calls")}` : t("Last 24h")}
+        />
+      </div>
+
+      {showFilters ? (
+        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-separator bg-surface p-3.5">
+          <SearchField className="min-w-[220px] flex-1" value={query} onChange={setQuery}>
+            <Label className="text-xs text-muted">{t("Search servers")}</Label>
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input
+                id="mcp-server-search"
+                placeholder={t("Search servers…")}
+                aria-label={t("Search servers")}
+              />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+          <div className="flex flex-col gap-1.5 text-xs text-muted">
+            <span id="mcp-server-state-label">{t("State")}</span>
+            <ToggleButtonGroup
+              selectionMode="single"
+              disallowEmptySelection
+              size="sm"
+              selectedKeys={new Set([stateFilter])}
+              onSelectionChange={(keys) => {
+                const next = [...keys][0];
+                if (next !== undefined) setStateFilter(String(next) as typeof stateFilter);
+              }}
+              aria-label={t("Filter by state")}
+              aria-labelledby="mcp-server-state-label"
+              className="rounded-[10px] border border-separator bg-background-secondary p-1"
+            >
               {(
                 [
                   ["all", t("All")],
@@ -210,206 +504,421 @@ export function McpPage() {
                   ["new", t("Not installed")],
                 ] as const
               ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={stateFilter === id}
-                  className={stateFilter === id ? "on" : undefined}
-                  onClick={() => setStateFilter(id)}
-                >
+                <ToggleButton key={id} id={id} className="rounded-[10px] px-3 text-xs">
                   {label}
-                </button>
+                </ToggleButton>
               ))}
-            </div>
-            <button
+            </ToggleButtonGroup>
+          </div>
+          <span title={readOnlyHint} className="inline-flex">
+            <Button
               type="button"
-              className="ghost small"
-              onClick={() => setCatalogueEdit("new")}
-              disabled={!canWrite}
-              title={readOnlyHint}
+              variant="ghost"
+              className="h-9 rounded-[10px] px-3 text-[13px]"
+              onPress={() => setCatalogueEdit("new")}
+              isDisabled={!canWrite}
             >
-                {t("New catalogue entry")}
-            </button>
-          </>
-        }
-      >
-        {servers.loading && !servers.data && catalogue.loading && !catalogue.data ? (
-          <SkeletonTable rows={5} columns={6} />
-        ) : servers.error && catalogue.error ? (
-          <ErrorNote error={servers.error} />
-        ) : visibleRows.length === 0 ? (
-          <Empty>
+              <Plus size={13} aria-hidden="true" />
+              {t("New catalogue entry")}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+
+      {servers.loading && !servers.data && catalogue.loading && !catalogue.data ? (
+        <Card className="mb-4 gap-0 overflow-hidden rounded-2xl border border-separator bg-surface p-0">
+          <SkeletonTable rows={4} columns={3} />
+        </Card>
+      ) : servers.error && catalogue.error ? (
+        <ErrorNote error={servers.error} />
+      ) : visibleRows.length === 0 ? (
+        <Card className="mb-4 rounded-2xl border border-separator bg-surface p-6 text-center">
+          <EmptyMessage>
             {query || stateFilter !== "all"
-              ? "No servers match that filter."
-              : "No MCP servers yet. Install one from the catalogue — entries you add appear here too."}
-          </Empty>
-        ) : (
-          <table className="rc-table">
-            <thead>
-              <tr>
-                <th>{t("Server")}</th>
-                <th className="page-col-wide">{t("Endpoint")}</th>
-                <th className="page-col-mid">{t("Auth")}</th>
-                <th className="page-col-wide">{t("Token")}</th>
-                <th>{t("State")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.map((row) => {
-                const server = row.server;
-                return (
-                  <tr key={row.slug}>
-                    <td data-label={t("Server")}>
-                      {row.name}
-                      <div className="muted mono">
-                        {row.slug}
-                        {row.category ? ` · ${row.category}` : ""}
+              ? t("No servers match that filter.")
+              : t("No MCP servers yet. Install one from the catalogue — entries you add appear here too.")}
+          </EmptyMessage>
+        </Card>
+      ) : (
+        <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {visibleRows.map((row) => {
+            const server = row.server;
+            const transport = server?.transport ?? row.entry?.transport ?? "streamable_http";
+            const transportLabel =
+              transport === "stdio" ? "STDIO" : transport === "http" ? "HTTP" : transport.toUpperCase();
+            const allowlist = server?.tool_allowlist ?? row.entry?.tool_allowlist ?? "";
+            const listedTools = allowlist
+              .split(/[\s,]+/)
+              .map((tool) => tool.trim())
+              .filter(Boolean);
+            const probeTools = probe && probe.ok && probe.server === row.slug ? probe.tools : [];
+            const chips = probeTools.length > 0 ? probeTools : listedTools;
+            const serverStats = stats.data?.by_server.find((item) => item.server === row.slug);
+            const toolCount = probeTools.length > 0 ? probeTools.length : listedTools.length;
+            const menuOpen = menuFor === row.slug;
+            const connected = Boolean(server?.enabled);
+            return (
+              <Card
+                key={row.slug}
+                role="article"
+                className="min-w-0 gap-0 rounded-2xl border border-separator bg-surface p-5 text-foreground shadow-surface"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent-soft-foreground"
+                    >
+                      {transport === "stdio" ? <TerminalIcon size={18} /> : <Globe size={18} />}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="m-0 truncate text-[18px] font-medium leading-6  text-foreground">
+                        {row.name}
+                      </h2>
+                      <span className="block text-xs font-medium   text-muted">
+                        {transportLabel}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative flex shrink-0 flex-col items-end gap-1.5">
+                    {!server ? (
+                      <StatusChip tone="warn">{t("Not installed")}</StatusChip>
+                    ) : connected ? (
+                      <StatusChip tone="good">{t("Connected")}</StatusChip>
+                    ) : (
+                      <StatusChip tone="bad">{t("Disconnected")}</StatusChip>
+                    )}
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      className="size-6 min-w-6 rounded-md text-muted data-[hover=true]:text-foreground"
+                      aria-label={t("More actions for {name}", { name: row.name })}
+                      aria-expanded={menuOpen}
+                      aria-haspopup="menu"
+                      onPress={() => setMenuFor((current) => (current === row.slug ? null : row.slug))}
+                    >
+                      <EllipsisIcon size={16} />
+                    </Button>
+                    {menuOpen ? (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-10 z-30 min-w-[172px] rounded-xl border border-separator bg-overlay p-1 text-overlay-foreground shadow-overlay"
+                      >
+                        {!server ? (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                              onPress={() => {
+                                setMenuFor(null);
+                                setError(null);
+                                setInstallChoice(row.slug);
+                                setInstalling(true);
+                              }}
+                              isDisabled={!canWrite}
+                            >
+                              <Plus size={13} />
+                              {t("Install")}
+                            </Button>
+                            {row.entry ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                                onPress={() => {
+                                  setMenuFor(null);
+                                  setCatalogueEdit(row.entry!);
+                                }}
+                                isDisabled={!canWrite}
+                              >
+                                <Pencil size={13} />
+                                {t("Edit template")}
+                              </Button>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                              onPress={() => {
+                                setMenuFor(null);
+                                void probeServer(server);
+                              }}
+                              isDisabled={!canWrite}
+                            >
+                              <Activity size={13} />
+                              {t("Probe")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                              onPress={() => {
+                                setMenuFor(null);
+                                void toggle(server);
+                              }}
+                              isDisabled={!canWrite}
+                            >
+                              <Power size={13} />
+                              {server.enabled ? t("Disable") : t("Enable")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                              onPress={() => {
+                                setMenuFor(null);
+                                setError(null);
+                                setRotating(server);
+                              }}
+                              isDisabled={!canWrite}
+                            >
+                              <RotateCw size={13} />
+                              {t("Rotate")}
+                            </Button>
+                            {row.entry ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-8 w-full justify-start rounded-lg px-2.5 text-xs"
+                                onPress={() => {
+                                  setMenuFor(null);
+                                  setCatalogueEdit(row.entry!);
+                                }}
+                                isDisabled={!canWrite}
+                              >
+                                <SlidersHorizontal size={13} />
+                                {t("Template")}
+                              </Button>
+                            ) : null}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-full justify-start rounded-lg px-2.5 text-xs text-danger data-[hover=true]:bg-danger-soft"
+                              onPress={() => {
+                                setMenuFor(null);
+                                setError(null);
+                                setPendingDelete(server);
+                              }}
+                              isDisabled={!canWrite}
+                            >
+                              <Trash2 size={13} />
+                              {t("Delete")}
+                            </Button>
+                          </>
+                        )}
                       </div>
-                    </td>
-                    <td className="muted mono page-trunc page-col-wide" title={row.endpoint} data-label={t("Endpoint")}>
-                      {hostOf(row.endpoint)}
-                    </td>
-                    <td className="muted page-col-mid" data-label={t("Auth")}>
-                      {row.auth}
-                      {row.authHeader ? ` · ${row.authHeader}` : ""}
-                    </td>
-                    <td className="muted mono page-col-wide" data-label={t("Token")}>{server?.credential_hint ?? "—"}</td>
-                    <td data-label={t("State")}>
-                      {!server ? (
-                        <Badge tone="warn">{t("not installed")}</Badge>
-                      ) : server.enabled ? (
-                        <Badge tone="good">{t("enabled")}</Badge>
-                      ) : (
-                        <Badge tone="warn">{t("disabled")}</Badge>
-                      )}
-                    </td>
-                    <td className="actions">
-                      {!server ? (
-                        <>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() => {
-                              setError(null);
-                              setInstallChoice(row.slug);
-                              setInstalling(true);
-                            }}
-                            disabled={!canWrite}
-                            title={readOnlyHint}
-                          >
-                            <Plus size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                            {t("Install")}
-                          </button>
-                          {row.entry ? (
-                            <button
-                              type="button"
-                              className="ghost"
-                              onClick={() => setCatalogueEdit(row.entry!)}
-                              disabled={!canWrite}
-                              title={readOnlyHint}
-                            >
-                              <Pencil size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                              {t("Edit template")}
-                            </button>
-                          ) : null}
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() => void probeServer(server)}
-                            disabled={!canWrite}
-                            title={readOnlyHint}
-                          >
-                            <Activity size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                            {t("Probe")}
-                          </button>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() => void toggle(server)}
-                            disabled={!canWrite}
-                            title={readOnlyHint}
-                          >
-                            <Power size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                            {server.enabled ? t("Disable") : t("Enable")}
-                          </button>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() => {
-                              setError(null);
-                              setRotating(server);
-                            }}
-                            disabled={!canWrite}
-                            title={readOnlyHint}
-                          >
-                            <RotateCw size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                            {t("Rotate")}
-                          </button>
-                          {row.entry ? (
-                            <button
-                              type="button"
-                              className="ghost"
-                              onClick={() => setCatalogueEdit(row.entry!)}
-                              disabled={!canWrite}
-                              title={readOnlyHint}
-                            >
-                              <SlidersHorizontal size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                              {t("Template")}
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            className="danger"
-                            onClick={() => {
-                              setError(null);
-                              setPendingDelete(server);
-                            }}
-                            disabled={!canWrite}
-                            title={readOnlyHint}
-                          >
-                            <Trash2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-                            {t("Delete")}
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </Panel>
+                    ) : null}
+                  </div>
+                </div>
+
+                <p
+                  className="mb-0 mt-3 truncate font-mono text-xs text-muted"
+                  title={row.endpoint}
+                >
+                  {row.endpoint}
+                </p>
+
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs font-medium   text-muted">
+                      {t("Tools")}
+                    </span>
+                    <span className="text-[17px] font-medium leading-6 tabular-nums text-foreground">
+                      {toolCount > 0 ? num(toolCount) : "—"}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs font-medium   text-muted">
+                      {t("Calls 24h")}
+                    </span>
+                    <span className="text-[17px] font-medium leading-6 tabular-nums text-foreground">
+                      {serverStats ? num(serverStats.requests) : "—"}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-xs font-medium   text-muted">
+                      {t("P95 latency")}
+                    </span>
+                    <span className="text-[17px] font-medium leading-6 tabular-nums text-foreground">
+                      — 
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium   text-muted">
+                    {t("Tools exposed")}
+                  </span>
+                  {chips.length > 0 ? (
+                    <>
+                      {chips.slice(0, 4).map((tool, index) => (
+                        <span
+                          key={`${tool}-${index}`}
+                          className="rounded-[10px] bg-default-soft px-2.5 py-1 text-xs font-medium text-foreground"
+                        >
+                          {tool}
+                        </span>
+                      ))}
+                      {chips.length > 4 ? (
+                        <span className="text-xs text-muted">+{chips.length - 4}</span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="rounded-[10px] bg-default-soft px-2.5 py-1 text-xs font-medium text-foreground">
+                      {t("all tools")}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <span
+                    className={`min-w-0 truncate text-xs ${
+                      server && !server.enabled ? "text-danger" : "text-muted"
+                    }`}
+                  >
+                    {server
+                      ? `${t("Last synced")} ${when(server.updated_at ?? server.created_at)}${
+                          server.enabled ? "" : ` · ${t("needs auth")}`
+                        }`
+                      : t("Not installed")}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!server ? (
+                      <span title={readOnlyHint} className="inline-flex">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="h-8 rounded-[10px] border border-separator bg-surface-secondary px-3 text-xs font-medium"
+                          onPress={() => {
+                            setError(null);
+                            setInstallChoice(row.slug);
+                            setInstalling(true);
+                          }}
+                          isDisabled={!canWrite}
+                        >
+                          <Plus size={13} />
+                          {t("Install")}
+                        </Button>
+                      </span>
+                    ) : connected ? (
+                      <span title={readOnlyHint} className="inline-flex">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="h-8 rounded-[10px] border border-separator bg-surface-secondary px-3 text-xs font-medium"
+                          onPress={() => void probeServer(server)}
+                          isDisabled={!canWrite}
+                        >
+                          {t("Open tools")}
+                        </Button>
+                      </span>
+                    ) : (
+                      <span title={readOnlyHint} className="inline-flex">
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-8 rounded-[10px] px-3 text-xs font-medium"
+                          onPress={() => {
+                            setError(null);
+                            setRotating(server);
+                          }}
+                          isDisabled={!canWrite}
+                        >
+                          {t("Reconnect")}
+                        </Button>
+                      </span>
+                    )}
+                    <span title={readOnlyHint} className="inline-flex">
+                      <Button
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        className="size-8 min-w-8 rounded-lg text-muted data-[hover=true]:text-foreground"
+                        aria-label={
+                          row.entry
+                            ? t("Edit template for {name}", { name: row.name })
+                            : t("Edit {name}", { name: row.name })
+                        }
+                        onPress={() => {
+                          if (row.entry) setCatalogueEdit(row.entry);
+                          else if (server) {
+                            setError(null);
+                            setRotating(server);
+                          }
+                        }}
+                        isDisabled={!canWrite}
+                      >
+                        <Pencil size={15} />
+                      </Button>
+                    </span>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {probe ? (
-        <Panel
+        <SectionCard
           title={t("{slug} tools", { slug: probe.server })}
           hint={probe.ok ? t("{count} reachable", { count: probe.tool_count }) : t("Probe failed")}
+          className="mb-4"
           actions={
-            <button type="button" className="ghost" onClick={() => setProbe(null)}>
-              Dismiss
-            </button>
+            <Button type="button" variant="ghost" size="sm" onPress={() => setProbe(null)}>
+              {t("Dismiss")}
+            </Button>
           }
         >
           {probe.ok ? (
             probe.tools.length === 0 ? (
-              <Empty>The token can reach the server but it lists no tools.</Empty>
+              <EmptyMessage>{t("The token can reach the server but it lists no tools.")}</EmptyMessage>
             ) : (
-              <p className="mono muted" style={{ padding: "10px 16px", lineHeight: 1.9 }}>
+              <p className="px-4 py-3 font-mono text-sm leading-7 text-muted">
                 {probe.tools.join(" · ")}
               </p>
             )
           ) : (
-            <p className="note" role="alert">
+            <p role="alert" className="px-4 py-3 text-xs leading-5 text-muted">
               {probe.error}
             </p>
           )}
-        </Panel>
+        </SectionCard>
       ) : null}
+
+      <Card className="gap-0 rounded-2xl border border-separator bg-surface px-5 py-4 text-foreground shadow-surface">
+        <div className="flex flex-wrap items-center gap-3">
+          <Chip color="accent" variant="soft" size="sm">
+            <Chip.Label className="px-0 text-xs font-medium">{t("Analytics")}</Chip.Label>
+          </Chip>
+          <span className="text-xs leading-5 text-muted">
+            {t(
+              "See per-tool latency, error breakdown and caller attribution across every MCP server.",
+            )}
+          </span>
+          <Link
+            to="/mcp/analytics"
+            className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+          >
+            {t("Open MCP analytics")}
+            <ChevronRightIcon size={13} />
+          </Link>
+        </div>
+      </Card>
 
       {installing ? (
         <InstallDialog
@@ -417,6 +926,10 @@ export function McpPage() {
           installed={installed}
           initialSlug={installChoice}
           onClose={() => setInstalling(false)}
+          onCreateCatalogue={() => {
+            setInstalling(false);
+            setCatalogueEdit("new");
+          }}
           onInstalled={async (slug) => {
             setInstalling(false);
             toast.success(t("Installed {slug}. Probe it to confirm the token works.", { slug }));
@@ -493,12 +1006,14 @@ function InstallDialog({
   initialSlug,
   onClose,
   onInstalled,
+  onCreateCatalogue,
 }: {
   catalogue: McpCatalogueEntry[];
   installed: Set<string>;
   initialSlug?: string;
   onClose: () => void;
   onInstalled: (slug: string) => void | Promise<void>;
+  onCreateCatalogue?: () => void;
 }) {
   const { t } = useI18n();
   const [choice, setChoice] = useState(initialSlug ?? CUSTOM);
@@ -561,6 +1076,15 @@ function InstallDialog({
       ? "A slug, name and URL are required."
       : "Choose a server.";
 
+  const options = [
+    ...catalogue.map((item) => ({
+      id: item.slug,
+      label: `${item.name}${item.category ? ` · ${item.category}` : ""}${installed.has(item.slug) ? " (installed)" : ""}`,
+      textValue: `${item.name}${item.category ? ` · ${item.category}` : ""}${installed.has(item.slug) ? " (installed)" : ""}`,
+    })),
+    { id: CUSTOM, label: t("Custom server…"), textValue: t("Custom server…") },
+  ];
+
   return (
     <Dialog
       title={t("Install MCP server")}
@@ -575,160 +1099,135 @@ function InstallDialog({
       error={error}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="dlg-primary" disabled={busy || !ready}>
+          </Button>
+          <Button type="submit" variant="primary" isDisabled={busy || !ready}>
             {busy ? "Installing…" : t("Install")}
-          </button>
+          </Button>
         </>
       }
     >
       <DialogSection label={t("Server")} note="catalogue entries carry their own endpoint">
-        <div className="dlg-grid">
-          <div className="dlg-field">
-            <label htmlFor="mcp-choice">{t("Vendor")}</label>
-            <select
-              id="mcp-choice"
-              className="dlg-input"
-              value={choice}
-              onChange={(e) => {
-                setChoice(e.target.value);
-                setToken("");
-                setAllowlist("");
-                setError(null);
-              }}
-            >
-              {catalogue.map((item) => (
-                <option key={item.slug} value={item.slug} disabled={installed.has(item.slug)}>
-                  {item.name}
-                  {item.category ? ` · ${item.category}` : ""}
-                  {installed.has(item.slug) ? " (installed)" : ""}
-                </option>
-              ))}
-              <option value={CUSTOM}>{t("Custom server…")}</option>
-            </select>
-            <small>
-              {entry?.notes ?? t("Any Streamable HTTP MCP endpoint; https is required.")}
-            </small>
-          </div>
+        <div className="grid grid-cols-1 gap-3">
+          <SelectField
+            label={t("Vendor")}
+            value={choice}
+            onChange={(next) => {
+              setChoice(next);
+              setToken("");
+              setAllowlist("");
+              setError(null);
+            }}
+            options={options}
+            disabledKeys={[...installed]}
+            hint={entry?.notes ?? t("Any Streamable HTTP MCP endpoint; https is required.")}
+          />
+          {onCreateCatalogue ? (
+            <div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 rounded-[10px] px-2.5 text-xs"
+                onPress={onCreateCatalogue}
+              >
+                <Plus size={13} />
+                {t("New catalogue entry")}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </DialogSection>
 
       {custom ? (
         <DialogSection label={t("Endpoint")} note="required">
-          <div className="dlg-grid three">
-            <div className="dlg-field">
-              <label htmlFor="mcp-slug">
-                Slug <em>*</em>
-              </label>
-              <input
-                id="mcp-slug"
-                className="dlg-input"
-                value={slug}
-                placeholder="acme"
-                onChange={(e) => setSlug(e.target.value)}
-                spellCheck={false}
-              />
-              <small>{t("prefixes every tool name")}</small>
-            </div>
-            <div className="dlg-field">
-              <label htmlFor="mcp-name">
-                Name <em>*</em>
-              </label>
-              <input
-                id="mcp-name"
-                className="dlg-input"
-                value={name}
-                placeholder="Acme tools"
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="dlg-field">
-              <label htmlFor="mcp-url">
-                URL <em>*</em>
-              </label>
-              <input
-                id="mcp-url"
-                className="dlg-input"
-                value={url}
-                placeholder="https://mcp.example.com/mcp"
-                onChange={(e) => setUrl(e.target.value)}
-                spellCheck={false}
-              />
-              <small>{t("https, or http on loopback")}</small>
-            </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <DialogField
+              id="mcp-slug"
+              label="Slug"
+              value={slug}
+              onChange={setSlug}
+              placeholder="acme"
+              hint={t("prefixes every tool name")}
+              required
+              spellCheck={false}
+            />
+            <DialogField
+              id="mcp-name"
+              label="Name"
+              value={name}
+              onChange={setName}
+              placeholder="Acme tools"
+              required
+            />
+            <DialogField
+              id="mcp-url"
+              label="URL"
+              value={url}
+              onChange={setUrl}
+              placeholder="https://mcp.example.com/mcp"
+              hint={t("https, or http on loopback")}
+              required
+              spellCheck={false}
+            />
           </div>
         </DialogSection>
       ) : null}
 
       <DialogSection label={t("Credential")} note="encrypted at rest">
-        <div className="dlg-grid three">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {custom ? (
             <>
-              <div className="dlg-field">
-                <label htmlFor="mcp-auth">{t("Auth")}</label>
-                <select
-                  id="mcp-auth"
-                  className="dlg-input"
-                  value={authType}
-                  onChange={(e) => setAuthType(e.target.value)}
-                >
-                  <option value="bearer">{t("bearer — Authorization header")}</option>
-                  <option value="header">{t("header — custom header")}</option>
-                  <option value="none">{t("none — open server")}</option>
-                </select>
-              </div>
-              <div className="dlg-field">
-                <label htmlFor="mcp-header">{t("Header")}</label>
-                <input
-                  id="mcp-header"
-                  className="dlg-input"
-                  value={authHeader}
-                  placeholder="X-API-Key"
-                  onChange={(e) => setAuthHeader(e.target.value)}
-                  disabled={authType !== "header"}
-                />
-                <small>{t("only for the header mode")}</small>
-              </div>
+              <SelectField
+                label={t("Auth")}
+                value={authType}
+                onChange={setAuthType}
+                options={[
+                  { id: "bearer", label: t("bearer — Authorization header") },
+                  { id: "header", label: t("header — custom header") },
+                  { id: "none", label: t("none — open server") },
+                ]}
+              />
+              <DialogField
+                id="mcp-header"
+                label={t("Header")}
+                value={authHeader}
+                onChange={setAuthHeader}
+                placeholder="X-API-Key"
+                hint={t("only for the header mode")}
+                disabled={authType !== "header"}
+              />
             </>
           ) : null}
-          <div className="dlg-field">
-            <label htmlFor="mcp-token">{t("Token")}</label>
-            <input
-              id="mcp-token"
-              className="dlg-input"
-              type="password"
-              value={token}
-              placeholder={entry?.token_label ?? "paste the token"}
-              onChange={(e) => setToken(e.target.value)}
-              autoComplete="off"
-              disabled={
-                custom ? authType === "none" : entry?.auth_type === "none"
-              }
-            />
-            <small>
-              {custom
+          <DialogField
+            id="mcp-token"
+            label={t("Token")}
+            value={token}
+            onChange={setToken}
+            type="password"
+            placeholder={entry?.token_label ?? "paste the token"}
+            autoComplete="off"
+            disabled={custom ? authType === "none" : entry?.auth_type === "none"}
+            hint={
+              custom
                 ? authType === "none"
                   ? "this server needs none"
                   : "blank installs disabled; rotate later to enable"
                 : entry?.auth_type === "none"
                   ? "this server needs none"
-                  : "blank installs disabled; rotate later to enable"}
-            </small>
-          </div>
-          <div className="dlg-field">
-            <label htmlFor="mcp-allowlist">{t("Tool allowlist")}</label>
-            <input
-              id="mcp-allowlist"
-              className="dlg-input"
-              value={allowlist}
-              placeholder="list_*, get_*"
-              onChange={(e) => setAllowlist(e.target.value)}
-              spellCheck={false}
-            />
-            <small>{t("blank exposes every tool")}</small>
-          </div>
+                  : "blank installs disabled; rotate later to enable"
+            }
+          />
+          <DialogField
+            id="mcp-allowlist"
+            label={t("Tool allowlist")}
+            value={allowlist}
+            onChange={setAllowlist}
+            placeholder="list_*, get_*"
+            hint={t("blank exposes every tool")}
+            spellCheck={false}
+          />
         </div>
       </DialogSection>
     </Dialog>
@@ -780,42 +1279,36 @@ function RotateDialog({
       error={error}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="dlg-primary" disabled={busy || !token.trim()}>
+          </Button>
+          <Button type="submit" variant="primary" isDisabled={busy || !token.trim()}>
             {busy ? "Rotating…" : "Rotate token"}
-          </button>
+          </Button>
         </>
       }
     >
       <DialogSection label={t("New credential")} note="write-only">
-        <div className="dlg-grid">
-          <div className="dlg-field">
-            <label htmlFor="mcp-rotate">
-              Token <em>*</em>
-            </label>
-            <input
-              id="mcp-rotate"
-              className="dlg-input"
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              autoComplete="off"
-            />
-            <small>current: {server.credential_hint ?? "none"}</small>
-          </div>
-          <label className="dlg-tile">
-            <input
-              type="checkbox"
-              checked={enable}
-              onChange={(e) => setEnable(e.target.checked)}
-            />
-            <span>
-              <strong>{t("Enable this server")}</strong>
-              <small>it is currently {server.enabled ? t("enabled") : t("disabled")}</small>
-            </span>
-          </label>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <DialogField
+            id="mcp-rotate"
+            label={t("Token")}
+            value={token}
+            onChange={setToken}
+            type="password"
+            autoComplete="off"
+            required
+            hint={`current: ${server.credential_hint ?? "none"}`}
+          />
+          <Switch isSelected={enable} onChange={setEnable} className="self-center">
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label>{t("Enable this server")}</Label>
+            </Switch.Content>
+            <Description>it is currently {server.enabled ? t("enabled") : t("disabled")}</Description>
+          </Switch>
         </div>
       </DialogSection>
     </Dialog>
@@ -880,31 +1373,6 @@ export function CatalogueDialog({
     }
   }
 
-  const field = (
-    id: string,
-    label: string,
-    value: string,
-    set: (v: string) => void,
-    placeholder: string,
-    hint?: string,
-    required = false,
-  ) => (
-    <div className="dlg-field">
-      <label htmlFor={id}>
-        {label} {required ? <em>*</em> : null}
-      </label>
-      <input
-        id={id}
-        className="dlg-input"
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => set(e.target.value)}
-        spellCheck={false}
-      />
-      {hint ? <small>{hint}</small> : null}
-    </div>
-  );
-
   return (
     <Dialog
       title={creating ? t("New catalogue entry") : `Edit ${entry.slug}`}
@@ -919,70 +1387,124 @@ export function CatalogueDialog({
       error={error}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="dlg-primary" disabled={busy || !ready}>
+          </Button>
+          <Button type="submit" variant="primary" isDisabled={busy || !ready}>
             {busy ? "Saving…" : creating ? t("Add entry") : t("Save changes")}
-          </button>
+          </Button>
         </>
       }
     >
       <DialogSection label={t("Server")} note="required">
-        <div className="dlg-grid three">
-          {field("cat-slug", "Slug", slug, setSlug, "acme", "prefixes every tool name", true)}
-          {field("cat-name", "Name", name, setName, "Acme tools", undefined, true)}
-          {field("cat-url", "URL", url, setUrl, "https://mcp.example.com/mcp", "https, or http on loopback", true)}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <DialogField
+            id="cat-slug"
+            label="Slug"
+            value={slug}
+            onChange={setSlug}
+            placeholder="acme"
+            hint="prefixes every tool name"
+            required
+            spellCheck={false}
+          />
+          <DialogField
+            id="cat-name"
+            label="Name"
+            value={name}
+            onChange={setName}
+            placeholder="Acme tools"
+            required
+            spellCheck={false}
+          />
+          <DialogField
+            id="cat-url"
+            label="URL"
+            value={url}
+            onChange={setUrl}
+            placeholder="https://mcp.example.com/mcp"
+            hint="https, or http on loopback"
+            required
+            spellCheck={false}
+          />
         </div>
       </DialogSection>
       <DialogSection label={t("Auth")} note="how the stored token is sent">
-        <div className="dlg-grid three">
-          <div className="dlg-field">
-            <label htmlFor="cat-transport">{t("Transport")}</label>
-            <select
-              id="cat-transport"
-              className="dlg-input"
-              value={transport}
-              onChange={(e) => setTransport(e.target.value)}
-            >
-              <option value="streamable_http">streamable_http</option>
-              <option value="sse">{t("sse — legacy, refused by the gateway")}</option>
-            </select>
-          </div>
-          <div className="dlg-field">
-            <label htmlFor="cat-auth">{t("Auth")}</label>
-            <select
-              id="cat-auth"
-              className="dlg-input"
-              value={auth}
-              onChange={(e) => setAuth(e.target.value)}
-            >
-              <option value="bearer">{t("bearer — Authorization header")}</option>
-              <option value="header">{t("header — custom header")}</option>
-              <option value="none">{t("none — open server")}</option>
-            </select>
-          </div>
-          {field("cat-header", "Header", authHeader, setAuthHeader, "X-API-Key", "only for the header mode")}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <SelectField
+            label={t("Transport")}
+            value={transport}
+            onChange={setTransport}
+            options={[
+              { id: "streamable_http", label: "streamable_http" },
+              { id: "sse", label: t("sse — legacy, refused by the gateway") },
+            ]}
+          />
+          <SelectField
+            label={t("Auth")}
+            value={auth}
+            onChange={setAuth}
+            options={[
+              { id: "bearer", label: t("bearer — Authorization header") },
+              { id: "header", label: t("header — custom header") },
+              { id: "none", label: t("none — open server") },
+            ]}
+          />
+          <DialogField
+            id="cat-header"
+            label="Header"
+            value={authHeader}
+            onChange={setAuthHeader}
+            placeholder="X-API-Key"
+            hint="only for the header mode"
+            spellCheck={false}
+          />
         </div>
       </DialogSection>
       <DialogSection label={t("Display")} note="optional">
-        <div className="dlg-grid three">
-          {field("cat-category", "Category", category, setCategory, "search")}
-          {field("cat-docs", "Docs URL", docs, setDocs, "https://…")}
-          {field("cat-token-label", "Token label", tokenLabel, setTokenLabel, "API key")}
-          {field("cat-allowlist", "Default tool allowlist", allowlist, setAllowlist, "list_*", "blank exposes every tool")}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <DialogField
+            id="cat-category"
+            label="Category"
+            value={category}
+            onChange={setCategory}
+            placeholder="search"
+            spellCheck={false}
+          />
+          <DialogField
+            id="cat-docs"
+            label="Docs URL"
+            value={docs}
+            onChange={setDocs}
+            placeholder="https://…"
+            spellCheck={false}
+          />
+          <DialogField
+            id="cat-token-label"
+            label="Token label"
+            value={tokenLabel}
+            onChange={setTokenLabel}
+            placeholder="API key"
+            spellCheck={false}
+          />
+          <DialogField
+            id="cat-allowlist"
+            label="Default tool allowlist"
+            value={allowlist}
+            onChange={setAllowlist}
+            placeholder="list_*"
+            hint="blank exposes every tool"
+            spellCheck={false}
+          />
         </div>
-        <div className="dlg-grid">
-          <div className="dlg-field">
-            <label htmlFor="cat-notes">{t("Notes")}</label>
-            <input
-              id="cat-notes"
-              className="dlg-input"
-              value={notes}
-              placeholder={t("What the token should be scoped to")}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
+        <div className="mt-3 grid grid-cols-1 gap-3">
+          <DialogField
+            id="cat-notes"
+            label={t("Notes")}
+            value={notes}
+            onChange={setNotes}
+            placeholder={t("What the token should be scoped to")}
+          />
         </div>
       </DialogSection>
     </Dialog>

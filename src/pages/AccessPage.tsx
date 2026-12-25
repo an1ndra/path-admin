@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button, Card, Chip, Description, Input, Label, ListBox, Select, Table, TextField } from "@heroui/react";
 import { api, send } from "../api";
 import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
@@ -6,7 +7,9 @@ import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
 import { useAuth } from "../auth";
 import { when } from "../format";
-import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
+import { downloadCsv, stampedName, toCsv } from "../lib/csv";
+import { SkeletonTable, Updating } from "../components/ui";
+import { BanKey, CircleAlert, KeyRound, LockKeyhole, ShieldCheck } from "../components/icons";
 import { ErrorNote } from "../components/ErrorNote";
 import { Dialog, DialogSection } from "../components/Dialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -26,11 +29,51 @@ export function AccessPage() {
   const canWrite = caps.data?.can_write !== false;
   const [creating, setCreating] = useState(false);
   const [issued, setIssued] = useState<CreatedAdminToken | null>(null);
-    const [pendingRevoke, setPendingRevoke] = useState<AdminTokenRow | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<AdminTokenRow | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [revokeError, setRevokeError] = useState<unknown>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "readonly" | "inactive">("all");
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 8;
 
   const rows = tokens.data ?? [];
+  const loaded = Boolean(tokens.data);
+  const activeTokens = rows.filter((token) => token.enabled && !token.expired).length;
+  const readOnlyTokens = rows.filter((token) => !token.scopes.includes("write")).length;
+  const inactiveTokens = rows.filter((token) => !token.enabled || token.expired).length;
+  const needle = query.trim().toLowerCase();
+  const filteredTokens = rows.filter((token) => {
+    if (filter === "active" && (!token.enabled || token.expired)) return false;
+    if (filter === "readonly" && token.scopes.includes("write")) return false;
+    if (filter === "inactive" && token.enabled && !token.expired) return false;
+    if (!needle) return true;
+    return `${token.name} ${token.role ?? ""} ${token.scopes} ${token.masked_token}`
+      .toLowerCase()
+      .includes(needle);
+  });
+  const pageCount = Math.max(1, Math.ceil(filteredTokens.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pagedTokens = filteredTokens.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const firstShown = filteredTokens.length === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+  const lastShown = Math.min(filteredTokens.length, (currentPage + 1) * PAGE_SIZE);
+  const pageNumbers = Array.from({ length: Math.min(pageCount, 8) }, (_, index) => index);
+
+  function exportCsv() {
+    const csv = toCsv<AdminTokenRow>(
+      [
+        { key: "name", header: t("Name"), value: (row) => row.name },
+        { key: "role", header: t("Role"), value: (row) => row.role ?? "" },
+        { key: "scopes", header: t("Scopes"), value: (row) => row.scopes },
+        { key: "masked", header: t("Masked token"), value: (row) => row.masked_token },
+        { key: "state", header: t("State"), value: (row) => (row.expired ? "expired" : row.enabled ? "active" : "revoked") },
+        { key: "expires", header: t("Expires"), value: (row) => row.expires_at ?? "" },
+        { key: "created", header: t("Created"), value: (row) => row.created_at },
+      ],
+      rows,
+    );
+    downloadCsv(stampedName("admin-tokens"), csv);
+  }
 
   async function revoke(row: AdminTokenRow) {
     setRevokeBusy(true);
@@ -48,117 +91,315 @@ export function AccessPage() {
   }
 
   return (
-    <>
-      <header className="page-head page-head-titled">
-        <div className="page-head-titles">
-          <h1>{t("Access")}</h1>
-          <p className="page-sub">
+    <div className="flex flex-col gap-5">
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="m-0 text-[28px] font-medium leading-tight  text-foreground">
+            {t("Access")}
+          </h1>
+          <p className="m-0 max-w-[74ch] text-[13px] leading-relaxed text-muted">
             {t(
               "Admin tokens identify people who can read or change this gateway. Give everyone their own token so access is revocable without rotating the bootstrap token.",
             )}
           </p>
         </div>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => setCreating(true)}
-          disabled={!canWrite}
-          title={canWrite ? undefined : t("This token is read-only")}
-        >
-          {t("Create token")}
-        </button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9 rounded-[10px] border border-separator bg-surface px-4 text-[13px] font-normal text-foreground"
+            onPress={exportCsv}
+            isDisabled={rows.length === 0}
+          >
+            {t("Export policy")}
+          </Button>
+          <span title={canWrite ? undefined : t("This token is read-only")} className="inline-flex">
+            <Button
+              type="button"
+              className="h-9 rounded-[10px] px-4 text-[13px] font-medium"
+              onPress={() => setCreating(true)}
+              isDisabled={!canWrite}
+            >
+              {t("New policy")}
+            </Button>
+          </span>
+        </div>
       </header>
 
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label={t("Admin tokens")}
+          value={loaded ? rows.length.toLocaleString() : "—"}
+          sub={t("issued for people")}
+          icon={<KeyRound size={15} />}
+          tone="accent"
+        />
+        <StatCard
+          label={t("Active")}
+          value={loaded ? activeTokens.toLocaleString() : "—"}
+          sub={t("can authenticate now")}
+          icon={<ShieldCheck size={15} />}
+          tone="success"
+        />
+        <StatCard
+          label={t("Read-only")}
+          value={loaded ? readOnlyTokens.toLocaleString() : "—"}
+          sub={t("no write scope")}
+          icon={<LockKeyhole size={15} />}
+          tone="accent"
+        />
+        <StatCard
+          label={t("Expired or revoked")}
+          value={loaded ? inactiveTokens.toLocaleString() : "—"}
+          sub={t("stop authenticating")}
+          icon={<CircleAlert size={15} />}
+          tone="warning"
+        />
+      </div>
+
       {!canWrite ? (
-        <p className="note page-note" role="note">
+        <p
+          className="rounded-xl border border-warning-soft bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground"
+          role="note"
+        >
           This token is read-only. Creating and revoking admin tokens is disabled.
         </p>
       ) : null}
       {mode === "proxy" ? (
-        <p className="note page-note" role="note">
-          This console is behind an SSO proxy. Per-user admin tokens are bypassed for
-          <code>/admin/**</code>; access is controlled by the proxy's identity and scope settings.
+        <p
+          className="rounded-xl border border-accent-soft bg-accent-soft px-4 py-3 text-sm text-accent-soft-foreground"
+          role="note"
+        >
+          This console is behind an SSO proxy. Per-user admin tokens are bypassed for{" "}
+          <code className="rounded bg-background px-1 font-mono text-xs">/admin/**</code>; access is
+          controlled by the proxy's identity and scope settings.
         </p>
       ) : null}
-      
 
       {issued ? (
-        <Panel title={t("New token")} hint={t("shown once")}>
-          <div className="settings-body">
-            <p className="muted">
-              Give this token to <strong>{issued.name}</strong>. It cannot be shown again.
+        <Card className="gap-0 rounded-2xl border border-separator p-0 shadow-none">
+          <Card.Header className="flex flex-row items-start justify-between gap-3 border-b border-separator px-5 py-4">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-base font-medium leading-6 text-foreground">{t("New token")}</h2>
+              <p className="text-xs text-muted">{t("shown once")}</p>
+            </div>
+          </Card.Header>
+          <Card.Content className="flex flex-col gap-3 p-5">
+            <p className="text-sm text-muted">
+              Give this token to <strong className="text-foreground">{issued.name}</strong>. It cannot be shown again.
             </p>
-            <p className="note">
+            <div className="rounded-xl border border-separator bg-surface-secondary p-3">
               <Secret value={issued.token} label={t("admin token")} />
-            </p>
-          </div>
-        </Panel>
+            </div>
+          </Card.Content>
+        </Card>
       ) : null}
 
-      <Panel
-        title={t("Admin tokens")}
-        hint={t("read-only tokens can GET but not mutate")}
-        actions={tokens.loading && tokens.data ? <Updating label={t("Refreshing tokens…")} /> : undefined}
-      >
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-separator bg-surface p-0 text-foreground shadow-surface">
+        <div className="flex flex-wrap items-center gap-2.5 px-5 pb-3.5 pt-5">
+          <Input
+            type="search"
+            variant="secondary"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            placeholder={t("Search policy, subject or condition…")}
+            aria-label={t("Search admin tokens")}
+            className="h-9 w-[268px] max-w-full rounded-xl text-[13px]"
+          />
+          <div
+            className="inline-flex h-9 items-center gap-0.5 rounded-xl bg-default-soft p-1"
+            role="group"
+            aria-label={t("Filter admin tokens")}
+          >
+            {(
+              [
+                ["all", `${t("All")} ${rows.length}`],
+                ["active", `${t("Active")} ${activeTokens}`],
+                ["readonly", `${t("Read-only")} ${readOnlyTokens}`],
+                ["inactive", `${t("Inactive")} ${inactiveTokens}`],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={filter === id}
+                className={
+                  filter === id
+                    ? "h-7 min-w-0 rounded-lg bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground"
+                    : "h-7 min-w-0 rounded-lg px-3 text-xs font-normal text-muted data-[hover=true]:bg-surface-secondary data-[hover=true]:text-foreground"
+                }
+                onPress={() => {
+                  setFilter(id);
+                  setPage(0);
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="ml-auto flex items-center gap-2.5 text-xs text-muted">
+            {tokens.loading && tokens.data ? <Updating label={t("Refreshing tokens…")} /> : null}
+            <span>
+              {rows.length} {t("tokens")} · {t("checked before /admin")}
+            </span>
+          </div>
+        </div>
+
         {tokens.loading && !tokens.data ? (
-          <SkeletonTable rows={4} columns={5} />
+          <SkeletonTable rows={5} columns={7} />
         ) : tokens.error ? (
           <ErrorNote error={tokens.error} />
         ) : rows.length === 0 ? (
-          <Empty title={t("No admin tokens yet")}>
-            {t("Create one token per person. The bootstrap")} <code>GATEWAY_ADMIN_TOKEN</code> {t("is separate and always has full access.")}
-          </Empty>
+          <div className="flex flex-col items-center gap-1 px-5 py-10 text-center">
+            <p className="text-sm font-medium text-foreground">{t("No admin tokens yet")}</p>
+            <p className="max-w-md text-sm text-muted">
+              {t("Create one token per person. The bootstrap")} <code className="font-mono text-xs">GATEWAY_ADMIN_TOKEN</code>{" "}
+              {t("is separate and always has full access.")}
+            </p>
+          </div>
+        ) : filteredTokens.length === 0 ? (
+          <div className="flex flex-col items-center gap-1 px-5 py-10 text-center">
+            <p className="text-sm font-medium text-foreground">{t("No matching tokens")}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              {t("Clear filters")}
+            </Button>
+          </div>
         ) : (
-          <table className="page-table rc-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("Name")}</th>
-                <th scope="col" className="page-col-mid">{t("Role")}</th>
-                <th scope="col">{t("Scopes")}</th>
-                <th scope="col" className="page-col-wide">{t("Masked token")}</th>
-                <th scope="col">{t("State")}</th>
-                <th scope="col" className="page-col-wide">{t("Expires")}</th>
-                <th scope="col" className="page-col-wide">{t("Created")}</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((token) => (
-                <tr key={token.id}>
-                  <td data-label={t("Name")}>{token.name}</td>
-                  <td className="page-col-mid" data-label={t("Role")}><Badge tone="neutral">{token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}</Badge></td>
-                  <td data-label={t("Scopes")}>
-                    <Badge tone={token.scopes.includes("write") ? "info" : "neutral"}>
-                      {token.scopes}
-                    </Badge>
-                  </td>
-                  <td className="muted mono page-col-wide" data-label={t("Masked token")}>{token.masked_token}</td>
-                  <td data-label={t("State")}>
-                    <Badge tone={token.expired ? "neutral" : token.enabled ? "good" : "neutral"}>
-                      {token.expired ? "expired" : token.enabled ? "active" : "revoked"}
-                    </Badge>
-                  </td>
-                  <td className="muted page-col-wide" data-label={t("Expires")}>{token.expires_at ? when(token.expires_at) : "never"}</td>
-                  <td className="muted page-col-wide" data-label={t("Created")}>{when(token.created_at)}</td>
-                  <td className="actions">
-                    <button
-                      type="button"
-                      className="ghost"
-                      disabled={!canWrite || !token.enabled}
-                      onClick={() => {
-                        setRevokeError(null);
-                        setPendingRevoke(token);
-                      }}
-                    >
-                      Revoke
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <Table>
+              <Table.ScrollContainer>
+                <Table.Content aria-label={t("Admin tokens")} className="min-w-[960px]">
+                  <Table.Header className="bg-surface-secondary [&_th]:h-10 [&_th]:py-2 [&_th]:text-xs [&_th]:font-normal [&_th]:text-muted [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full">
+                    <Table.Column isRowHeader id="name">{t("Policy")}</Table.Column>
+                    <Table.Column id="role">{t("Subject")}</Table.Column>
+                    <Table.Column id="scopes">{t("Condition")}</Table.Column>
+                    <Table.Column id="state">{t("Effect")}</Table.Column>
+                    <Table.Column id="expires">{t("Status")}</Table.Column>
+                    <Table.Column id="created">{t("Created")}</Table.Column>
+                    <Table.Column id="actions" className="w-[86px] text-right">{t("Actions")}</Table.Column>
+                  </Table.Header>
+                  <Table.Body>
+                    {pagedTokens.map((token) => {
+                      return (
+                        <Table.Row key={token.id} id={String(token.id)}>
+                          <Table.Cell>
+                            <span className="block text-[13px] font-medium text-foreground">{token.name}</span>
+                            <span className="block font-mono text-xs leading-4 text-muted">{token.masked_token}</span>
+                          </Table.Cell>
+                          <Table.Cell className="text-[13px] text-muted">
+                            {token.role ?? (token.scopes.includes("write") ? "admin" : "viewer")}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="font-mono text-xs text-muted">{token.scopes}</span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Chip
+                              size="sm"
+                              variant="soft"
+                              color={token.scopes.includes("write") ? "accent" : "success"}
+                            >
+                              <Chip.Label className="px-0 text-xs">
+                                {token.scopes.includes("write") ? t("Write") : t("Read")}
+                              </Chip.Label>
+                            </Chip>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Chip size="sm" variant="soft" color={token.expired ? "default" : token.enabled ? "success" : "default"}>
+                              <Chip.Label className="px-0 text-xs">
+                                {token.expired ? t("Expired") : token.enabled ? t("Enforced") : t("Revoked")}
+                              </Chip.Label>
+                            </Chip>
+                          </Table.Cell>
+                          <Table.Cell className="whitespace-nowrap text-xs text-muted">
+                            {when(token.created_at)}
+                          </Table.Cell>
+                          <Table.Cell className="text-right">
+                            <span title={canWrite ? undefined : t("This token is read-only")} className="inline-flex">
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="ghost"
+                                className="size-7 min-w-7 rounded-lg text-danger data-[hover=true]:bg-danger-soft"
+                                aria-label={t("Revoke {name}", { name: token.name })}
+                                isDisabled={!canWrite || !token.enabled}
+                                onPress={() => {
+                                  setRevokeError(null);
+                                  setPendingRevoke(token);
+                                }}
+                              >
+                                <BanKey size={15} />
+                              </Button>
+                            </span>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-5 py-3.5">
+              <span className="text-xs text-muted">
+                {t("Showing {first}–{last} of {count} policies", {
+                  first: firstShown,
+                  last: lastShown,
+                  count: filteredTokens.length,
+                })}
+              </span>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 rounded-lg px-2.5 text-xs text-muted data-[hover=true]:text-foreground"
+                  isDisabled={currentPage === 0}
+                  onPress={() => setPage(Math.max(0, currentPage - 1))}
+                >
+                  {t("Previous")}
+                </Button>
+                {pageNumbers.map((index) => (
+                  <Button
+                    key={index}
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("Page {page}", { page: index + 1 })}
+                    aria-current={currentPage === index ? "page" : undefined}
+                    className={
+                      currentPage === index
+                        ? "size-7 min-w-7 rounded-lg bg-accent p-0 text-xs font-medium text-accent-foreground"
+                        : "size-7 min-w-7 rounded-lg p-0 text-xs font-normal text-muted data-[hover=true]:bg-surface-secondary data-[hover=true]:text-foreground"
+                    }
+                    onPress={() => setPage(index)}
+                  >
+                    {index + 1}
+                  </Button>
+                ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 rounded-lg px-2.5 text-xs text-muted data-[hover=true]:text-foreground"
+                  isDisabled={currentPage >= pageCount - 1}
+                  onPress={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
+                >
+                  {t("Next")}
+                </Button>
+              </div>
+            </div>
+          </>
         )}
-      </Panel>
+      </Card>
 
       {creating ? (
         <CreateTokenDialog
@@ -186,7 +427,27 @@ export function AccessPage() {
           }}
         />
       ) : null}
-    </>
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  icon?: React.ReactNode;
+  tone?: "accent" | "success" | "warning";
+}) {
+  return (
+    <Card className="gap-1.5 rounded-2xl border border-separator bg-surface p-4 text-foreground shadow-surface">
+      <span className="text-xs text-muted">{label}</span>
+      <span className="text-[22px] font-medium leading-7  tabular-nums text-foreground">{value}</span>
+      {sub ? <span className="text-xs leading-4 text-muted">{sub}</span> : null}
+    </Card>
   );
 }
 
@@ -244,24 +505,23 @@ function CreateTokenDialog({
       error={error}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="dlg-primary" disabled={busy || !ready}>
+          </Button>
+          <Button type="submit" isDisabled={busy || !ready}>
             {busy ? "Creating…" : t("Create token")}
-          </button>
+          </Button>
         </>
       }
     >
       <DialogSection label={t("Token")} note="secret is shown once">
-        <div className="dlg-grid two">
-          <div className="dlg-field">
-            <label htmlFor="token-name">
-              Name <em>*</em>
-            </label>
-            <input
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField className="flex flex-col gap-1.5" name="token-name" isRequired>
+            <Label>
+              Name <span aria-hidden="true">*</span>
+            </Label>
+            <Input
               id="token-name"
-              className="dlg-input"
               value={name}
               placeholder="alice-readonly"
               onChange={(e) => {
@@ -271,34 +531,51 @@ function CreateTokenDialog({
               autoComplete="off"
               spellCheck={false}
             />
-            <small>{t("Use the person's name so the audit trail is readable.")}</small>
-          </div>
-          <div className="dlg-field">
-            <label htmlFor="token-role">{t("Role")}</label>
-            <select
+            <Description>{t("Use the person's name so the audit trail is readable.")}</Description>
+          </TextField>
+          <div className="flex flex-col gap-1.5">
+            <Select
               id="token-role"
-              className="dlg-input"
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(value) => setRole(String(value ?? "admin"))}
             >
-              <option value="viewer">{t("viewer — read only")}</option>
-              <option value="admin">{t("admin — read and write")}</option>
-              <option value="owner">{t("owner — full access")}</option>
-            </select>
-            <small>{t("Viewer can see configuration and usage, never change it.")}</small>
+              <Label>{t("Role")}</Label>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  <ListBox.Item id="viewer" textValue={t("viewer — read only")}>
+                    {t("viewer — read only")}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  <ListBox.Item id="admin" textValue={t("admin — read and write")}>
+                    {t("admin — read and write")}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                  <ListBox.Item id="owner" textValue={t("owner — full access")}>
+                    {t("owner — full access")}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                </ListBox>
+              </Select.Popover>
+            </Select>
+            <p className="text-xs leading-5 text-muted">
+              {t("Viewer can see configuration and usage, never change it.")}
+            </p>
           </div>
-          <div className="dlg-field">
-            <label htmlFor="token-expires">{t("Expires")}</label>
-            <input
+          <TextField className="flex flex-col gap-1.5" name="token-expires">
+            <Label>{t("Expires")}</Label>
+            <Input
               id="token-expires"
-              className="dlg-input"
               value={expires}
               placeholder="2026-12-31T18:00:00Z (optional)"
               onChange={(e) => setExpires(e.target.value)}
               spellCheck={false}
             />
-            <small>{t("Blank means no expiry. Expired tokens stop authenticating.")}</small>
-          </div>
+            <Description>{t("Blank means no expiry. Expired tokens stop authenticating.")}</Description>
+          </TextField>
         </div>
       </DialogSection>
     </Dialog>

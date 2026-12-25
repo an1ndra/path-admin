@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button, Input, Label, TextField } from "@heroui/react";
 import { useI18n } from "../i18n";
 import { Dialog, DialogSection } from "./Dialog";
 
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   const [typed, setTyped] = useState("");
   const typedOk = !requireText || typed.trim() === requireText;
   const ready = typedOk && !busy;
+  const invalid = typed.length > 0 && !typedOk;
 
   return (
     <Dialog
@@ -50,32 +52,42 @@ export function ConfirmDialog({
       error={error}
       actions={
         <>
-          <button type="button" className="dlg-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" size="sm" onPress={onClose}>
             Cancel
-          </button>
-          <button type="submit" className={tone === "danger" ? "dlg-danger" : "dlg-primary"} disabled={!ready}>
+          </Button>
+          <Button
+            type="submit"
+            size="sm"
+            variant={tone === "danger" ? "danger" : "primary"}
+            isDisabled={!ready}
+          >
             {busy ? "Working…" : confirmLabel}
-          </button>
+          </Button>
         </>
       }
     >
       {requireText ? (
         <DialogSection label={t("Confirm")} note="this cannot be undone">
-          <div className="dlg-field">
-            <label htmlFor="confirm-typed">
+          <TextField
+            id="confirm-typed"
+            className="flex flex-col gap-1.5"
+            value={typed}
+            onChange={setTyped}
+            isInvalid={invalid}
+            variant="secondary"
+          >
+            <Label className="text-xs font-medium text-foreground">
               Type <strong>{requireText}</strong> to continue
-            </label>
-            <input
-              id="confirm-typed"
-              className="dlg-input"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
+            </Label>
+            <Input
               autoComplete="off"
               spellCheck={false}
-              aria-invalid={typed.length > 0 && !typedOk ? true : undefined}
+              aria-invalid={invalid ? true : undefined}
             />
-            <small>{t("Guards against a misclick on an action that cannot be reversed.")}</small>
-          </div>
+            <span className="block min-h-[14px] text-xs leading-[14px] text-muted">
+              {t("Guards against a misclick on an action that cannot be reversed.")}
+            </span>
+          </TextField>
         </DialogSection>
       ) : null}
     </Dialog>

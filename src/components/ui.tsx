@@ -1,4 +1,12 @@
 import { useId, type ReactNode } from "react";
+import {
+  Card,
+  Chip,
+  Skeleton as HeroSkeleton,
+  Spinner,
+  cn,
+  type ChipVariants,
+} from "@heroui/react";
 
 /**
  * A titled section. The header carries an optional hint and an actions slot (a count,
@@ -19,21 +27,29 @@ export function Panel({
 }) {
   const id = useId();
   return (
-    <section
-      className={className ? `panel shell-panel ${className}` : "panel shell-panel"}
+    <Card
       aria-labelledby={id}
+      className={cn(
+        "mb-[18px] gap-0 overflow-hidden rounded-2xl border border-separator bg-surface p-0 text-foreground shadow-surface",
+        className,
+      )}
     >
-      <header>
-        <h2 id={id}>{title}</h2>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-separator px-5 py-[14px]">
+        <h2
+          id={id}
+          className="m-0 text-sm font-medium  text-foreground"
+        >
+          {title}
+        </h2>
         {hint || actions ? (
-          <div className="shell-panel-meta">
-            {hint ? <span className="hint">{hint}</span> : null}
+          <div className="flex items-center gap-3">
+            {hint ? <span className="text-xs text-muted">{hint}</span> : null}
             {actions}
           </div>
         ) : null}
       </header>
-      <div className="scroll">{children}</div>
-    </section>
+      <div className="overflow-x-auto">{children}</div>
+    </Card>
   );
 }
 
@@ -47,18 +63,36 @@ export function Stat({
   sub?: string;
 }) {
   return (
-    <div className="stat">
-      <span className="stat-label">{label}</span>
-      <span className="stat-value">{value}</span>
-      {sub ? <span className="stat-sub">{sub}</span> : null}
-    </div>
+    <Card className="gap-1 rounded-2xl border border-separator bg-surface p-4 shadow-surface">
+      <span className="text-xs   text-muted">{label}</span>
+      <span className="text-[26px] font-medium leading-tight  text-foreground">
+        {value}
+      </span>
+      {sub ? <span className="text-xs text-muted">{sub}</span> : null}
+    </Card>
   );
+}
+
+type BadgeColor = NonNullable<ChipVariants["color"]>;
+
+function badgeColor(tone: string): BadgeColor {
+  switch (tone) {
+    case "good":
+      return "success";
+    case "warn":
+      return "warning";
+    case "bad":
+      return "danger";
+    case "info":
+      return "accent";
+    default:
+      return "default";
+  }
 }
 
 /**
  * Status pill. `tone` maps to the console's semantic colours; `dot` adds a small state
- * marker for enabled/disabled-style badges. Tone classes from styles.css are kept so
- * existing callers (and any page-level styling) keep rendering.
+ * marker for enabled/disabled-style badges.
  */
 export function Badge({
   tone = "neutral",
@@ -72,10 +106,18 @@ export function Badge({
   children: ReactNode;
 }) {
   return (
-    <span className={`badge ${tone} shell-badge`} title={title}>
-      {dot ? <span className="shell-badge-dot" aria-hidden="true" /> : null}
-      {children}
-    </span>
+    <Chip
+      color={badgeColor(tone)}
+      variant="soft"
+      size="sm"
+      title={title}
+      className="items-center gap-1.5 px-2.5 py-0.5 text-xs leading-5"
+    >
+      {dot ? (
+        <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+      ) : null}
+      <Chip.Label className="px-0">{children}</Chip.Label>
+    </Chip>
   );
 }
 
@@ -93,10 +135,12 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <div className="empty shell-empty">
-      {title ? <p className="shell-empty-title">{title}</p> : null}
-      {children ? <p className="shell-empty-text">{children}</p> : null}
-      {action ? <div className="shell-empty-action">{action}</div> : null}
+    <div className="flex flex-col items-center gap-2 px-5 py-9 text-center">
+      {title ? <p className="m-0 text-sm font-medium text-foreground">{title}</p> : null}
+      {children ? (
+        <p className="m-0 max-w-[52ch] text-[13px] leading-relaxed text-muted">{children}</p>
+      ) : null}
+      {action ? <div className="mt-1.5">{action}</div> : null}
     </div>
   );
 }
@@ -104,8 +148,18 @@ export function Empty({
 /** Announced to assistive tech; the spinner is decorative. */
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="page-loading" role="status" aria-live="polite">
-      <span className="page-spinner" aria-hidden="true" />
+    <div
+      className="flex items-center gap-2.5 px-4 py-4 text-[13px] text-muted"
+      role="status"
+      aria-live="polite"
+    >
+      <Spinner
+        size="sm"
+        color="accent"
+        aria-hidden="true"
+        aria-label={undefined}
+        role="presentation"
+      />
       <span>{label}</span>
     </div>
   );
@@ -125,13 +179,13 @@ export function Skeleton({
   height?: string | number;
 }) {
   return (
-    <span
-      className={className ? `skeleton ${className}` : "skeleton"}
+    <HeroSkeleton
+      aria-hidden="true"
+      className={cn("inline-block min-h-2.5 rounded-md align-middle", className)}
       style={{
         width: typeof width === "number" ? `${width}px` : width,
         height: typeof height === "number" ? `${height}px` : height,
       }}
-      aria-hidden="true"
     />
   );
 }
@@ -139,25 +193,25 @@ export function Skeleton({
 /** Placeholder rows shaped like a data table, used while a table makes its first request. */
 export function SkeletonTable({ rows = 6, columns = 6 }: { rows?: number; columns?: number }) {
   return (
-    <div className="skeleton-table" aria-hidden="true">
+    <div className="px-3.5 pb-3 pt-1.5" aria-hidden="true">
       <div
-        className="skeleton-table-row is-head"
+        className="grid min-h-[34px] items-center gap-3.5 border-b border-border py-2"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
         {Array.from({ length: columns }, (_, i) => (
-          <Skeleton key={i} className="skeleton-cell" />
+          <Skeleton key={i} className="h-2.5 w-full max-w-[110px]" />
         ))}
       </div>
       {Array.from({ length: rows }, (_, row) => (
         <div
           key={row}
-          className="skeleton-table-row"
+          className="grid min-h-[38px] items-center gap-3.5 border-b border-separator py-2 last:border-b-0"
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: columns }, (_, column) => (
             <Skeleton
               key={column}
-              className={column === 0 ? "skeleton-cell is-wide" : "skeleton-cell"}
+              className={column === 0 ? "h-2.5 w-full max-w-[150px]" : "h-2.5 w-full max-w-[110px]"}
             />
           ))}
         </div>
@@ -169,11 +223,14 @@ export function SkeletonTable({ rows = 6, columns = 6 }: { rows?: number; column
 /** Placeholder rows for definition lists such as session, gateway or guardrail facts. */
 export function SkeletonFacts({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="skeleton-facts" aria-hidden="true">
+    <div
+      className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-x-5 gap-y-3.5 p-4"
+      aria-hidden="true"
+    >
       {Array.from({ length: rows }, (_, i) => (
-        <div className="skeleton-fact" key={i}>
-          <Skeleton className="skeleton-fact-label" />
-          <Skeleton className="skeleton-fact-value" />
+        <div className="flex flex-col gap-1.5" key={i}>
+          <Skeleton className="h-2 w-[42%]" />
+          <Skeleton className="h-3.5 w-[72%]" />
         </div>
       ))}
     </div>
@@ -183,8 +240,15 @@ export function SkeletonFacts({ rows = 5 }: { rows?: number }) {
 /** A quiet inline indicator for a background refresh that keeps the old data on screen. */
 export function Updating({ label = "Updating…" }: { label?: string }) {
   return (
-    <span className="page-updating" role="status" aria-live="polite">
-      <span className="page-updating-dot" aria-hidden="true" />
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        className="size-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none"
+        aria-hidden="true"
+      />
       {label}
     </span>
   );

@@ -1,3 +1,4 @@
+import { cn } from "@heroui/react";
 import { useI18n } from "../i18n";
 /**
  * Three tiny dependency-free charts (vertical bars, a sparkline and a ranked list).
@@ -45,12 +46,13 @@ function xTickIndices(count: number): number[] {
 
 export function Bars({
   data,
-  height = 148,
+  height = 220,
   format,
   axisFormat,
   label,
   note,
   emptyHint,
+  hideFooter = false,
 }: {
   data: Bar[];
   height?: number;
@@ -63,19 +65,25 @@ export function Bars({
   /** a caveat rendered under the plot, e.g. "the window is sampled" */
   note?: string | null;
   emptyHint?: string;
+  hideFooter?: boolean;
 }) {
   const { t } = useI18n();
   const tickLabel = axisFormat ?? ((value: number) => NUMBER.format(value));
 
   if (data.length === 0) {
     return (
-      <div className="dash-chart dash-chart-empty">
-        <div className="dash-chart-plot" style={{ height }}>
-          <div className="dash-chart-area">
-            <div className="dash-chart-grid" aria-hidden="true">
-              <span className="is-base" style={{ bottom: 0 }} />
+      <div className="px-5 pb-4 pt-4">
+        <div className="flex min-w-0 gap-2.5" style={{ height }}>
+          <div className="relative flex min-w-0 flex-1 items-center justify-center">
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <span
+                className="absolute inset-x-0 border-t border-solid border-border"
+                style={{ bottom: 0 }}
+              />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
+            <p className="relative m-0 text-center text-[13px] text-muted">
+              {emptyHint ?? t("No traffic in this window.")}
+            </p>
           </div>
         </div>
       </div>
@@ -87,29 +95,37 @@ export function Bars({
   const ticks = axisTicks(max);
   const top = ticks[ticks.length - 1];
   const indices = xTickIndices(data.length);
+  const lastActive = data.reduce((last, d, i) => (d.value > 0 ? i : last), -1);
 
   return (
-    <div className="dash-chart">
-      <div className="dash-chart-plot" style={{ height }}>
-        <div className="dash-chart-y" aria-hidden="true">
+    <div className="px-5 pb-4 pt-4">
+      <div className="flex min-w-0 gap-2.5" style={{ height }}>
+        <div className="relative w-[38px] flex-none" aria-hidden="true">
           {ticks.map((tick) => (
-            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}>
+            <span
+              key={tick}
+              className="absolute right-0 translate-y-1/2 whitespace-nowrap font-mono text-xs leading-none tabular-nums text-muted"
+              style={{ bottom: `${(tick / top) * 100}%` }}
+            >
               {tickLabel(tick)}
             </span>
           ))}
         </div>
-        <div className="dash-chart-area">
-          <div className="dash-chart-grid" aria-hidden="true">
+        <div className="relative min-w-0 flex-1">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {ticks.map((tick) => (
               <span
                 key={tick}
-                className={tick === 0 ? "is-base" : ""}
+                className={cn(
+                  "absolute inset-x-0 border-t",
+                  tick === 0 ? "border-solid border-border" : "border-dashed border-separator",
+                )}
                 style={{ bottom: `${(tick / top) * 100}%` }}
               />
             ))}
           </div>
           <div
-            className="dash-chart-bars"
+            className="relative flex h-full items-end gap-1"
             role="img"
             aria-label={
               label
@@ -120,15 +136,17 @@ export function Bars({
             {data.map((d, i) => {
               // The peak bar gets the accent so the highest bucket is findable without
               // reading every tooltip.
-              const isPeak = d.value === peak.value && d.value > 0;
               return (
                 <div
                   key={i}
-                  className="dash-bar-slot"
+                  className="group relative flex h-full min-w-0.5 flex-1 items-end justify-center rounded-t-sm hover:bg-foreground/5"
                   title={d.title ?? `${d.label}: ${format(d.value)}`}
                 >
                   <div
-                    className={isPeak ? "dash-bar is-peak" : "dash-bar"}
+                    className={cn(
+                      "w-full rounded-t-[2px] transition-colors",
+                      i === lastActive ? "bg-brass" : "bg-foreground/20 group-hover:bg-foreground/35",
+                    )}
                     style={{
                       height: d.value > 0 ? `${Math.max(2, (d.value / max) * 100)}%` : 0,
                       minHeight: d.value > 0 ? 3 : 0,
@@ -141,14 +159,18 @@ export function Bars({
         </div>
       </div>
 
-      <div className="dash-chart-x" aria-hidden="true">
+      <div className="relative ml-12 mt-2 h-4" aria-hidden="true">
         {indices.map((idx) => {
           const position = data.length === 1 ? 50 : ((idx + 0.5) / data.length) * 100;
-          const edge = idx === 0 ? " is-first" : idx === data.length - 1 ? " is-last" : "";
+          const edge =
+            idx === 0 ? "translate-x-0" : idx === data.length - 1 ? "-translate-x-full" : "-translate-x-1/2";
           return (
             <span
               key={idx}
-              className={`dash-chart-x-label${edge}`}
+              className={cn(
+                "absolute top-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted",
+                edge,
+              )}
               style={{ left: `${position}%` }}
             >
               {data[idx].label}
@@ -157,32 +179,69 @@ export function Bars({
         })}
       </div>
 
-      <div className="dash-chart-foot">
-        <span>
-          <b>{t("Peak")}</b> {format(peak.value)} {t("at")} {peak.label}
-        </span>
-        <span>{data.length} {t("buckets")}</span>
-      </div>
+      {!hideFooter ? (
+        <div className="mt-2.5 flex justify-between gap-3 border-t border-separator pt-2.5 text-xs text-muted">
+          <span>
+            <b className="font-medium text-foreground">{t("Peak")}</b> {format(peak.value)} {t("at")}{" "}
+            {peak.label}
+          </span>
+          <span>
+            {data.length} {t("buckets")}
+          </span>
+        </div>
+      ) : null}
 
-      {note ? <p className="dash-chart-note">{note}</p> : null}
+      {note ? (
+        <p className="mb-0 mt-2.5 rounded-md border border-dashed border-border p-2.5 text-xs leading-relaxed text-muted">
+          {note}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-/** A 24-bar thumbnail of the same series, for a KPI card. */
-export function Spark({ values, height = 32 }: { values: number[]; height?: number }) {
+/** A small trend line for a KPI card. */
+export function Spark({
+  values,
+  height = 30,
+  tone = "accent",
+}: {
+  values: number[];
+  height?: number;
+  tone?: "accent" | "success" | "warning";
+}) {
   if (values.length === 0) return null;
-  const max = Math.max(...values, 1);
+  const width = 64;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = max - min || 1;
+  const points = values
+    .map((value, i) => {
+      const x = values.length === 1 ? width / 2 : (i / (values.length - 1)) * width;
+      const y = height - 3 - ((value - min) / span) * (height - 6);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
   return (
-    <div className="dash-spark" style={{ height }} aria-hidden="true">
-      {values.map((value, i) => (
-        <span
-          key={i}
-          className={i === values.length - 1 ? "dash-spark-bar is-latest" : "dash-spark-bar"}
-          style={{ height: `${value === 0 ? 0 : Math.max(8, (value / max) * 100)}%` }}
-        />
-      ))}
-    </div>
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      fill="none"
+      aria-hidden="true"
+      className={cn(
+        "mt-0.5 shrink-0 overflow-visible",
+        tone === "success" ? "text-success" : tone === "warning" ? "text-warning" : "text-accent",
+      )}
+    >
+      <polyline
+        points={points}
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -195,21 +254,26 @@ export function Ranked({
   format: (value: number) => string;
 }) {
   const { t } = useI18n();
-  if (data.length === 0) return <p className="empty">{t("Nothing to rank yet.")}</p>;
-  // Scale to the largest value, not to 1: spend per model is often sub-dollar,
-  // and a floor of 1 made every bar invisible (0.01% width).
+  if (data.length === 0) {
+    return <p className="m-0 p-4 text-sm text-muted">{t("Nothing to rank yet.")}</p>;
+  }
   const peak = Math.max(...data.map((d) => d.value));
   const max = peak > 0 ? peak : 1;
 
   return (
-    <div className="dash-rank">
+    <div className="flex flex-col gap-3 px-5 pb-5 pt-0.5">
       {data.map((d) => (
-        <div className="dash-rank-row" key={d.label} title={d.title}>
-          <span className="dash-rank-label">{d.label}</span>
-          <span className="dash-rank-track">
-            <span className="dash-rank-fill" style={{ width: `${(d.value / max) * 100}%` }} />
+        <div key={d.label} title={d.title}>
+          <div className="flex items-baseline justify-between gap-3 text-[13px] leading-5">
+            <span className="truncate text-foreground">{d.label}</span>
+            <span className="whitespace-nowrap tabular-nums text-foreground">{format(d.value)}</span>
+          </div>
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-default-soft">
+            <span
+              className="block h-full min-w-0.5 rounded-full bg-accent"
+              style={{ width: `${(d.value / max) * 100}%` }}
+            />
           </span>
-          <span className="dash-rank-value">{format(d.value)}</span>
         </div>
       ))}
     </div>
@@ -223,7 +287,7 @@ export function Ranked({
  */
 export function Line({
   data,
-  height = 148,
+  height = 220,
   label,
   emptyHint,
 }: {
@@ -236,13 +300,18 @@ export function Line({
   const { t } = useI18n();
   if (data.length === 0) {
     return (
-      <div className="dash-chart dash-chart-empty">
-        <div className="dash-chart-plot" style={{ height }}>
-          <div className="dash-chart-area">
-            <div className="dash-chart-grid" aria-hidden="true">
-              <span className="is-base" style={{ bottom: 0 }} />
+      <div className="px-5 pb-4 pt-4">
+        <div className="flex min-w-0 gap-2.5" style={{ height }}>
+          <div className="relative flex min-w-0 flex-1 items-center justify-center">
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <span
+                className="absolute inset-x-0 border-t border-solid border-border"
+                style={{ bottom: 0 }}
+              />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
+            <p className="relative m-0 text-center text-[13px] text-muted">
+              {emptyHint ?? t("No traffic in this window.")}
+            </p>
           </div>
         </div>
       </div>
@@ -264,21 +333,28 @@ export function Line({
   const last = points[points.length - 1];
 
   return (
-    <div className="dash-chart">
-      <div className="dash-chart-plot" style={{ height }}>
-        <div className="dash-chart-y" aria-hidden="true">
+    <div className="px-5 pb-4 pt-4">
+      <div className="flex min-w-0 gap-2.5" style={{ height }}>
+        <div className="relative w-[38px] flex-none" aria-hidden="true">
           {ticks.map((tick) => (
-            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}>
+            <span
+              key={tick}
+              className="absolute right-0 translate-y-1/2 whitespace-nowrap font-mono text-xs leading-none tabular-nums text-muted"
+              style={{ bottom: `${(tick / top) * 100}%` }}
+            >
               {NUMBER.format(tick)}
             </span>
           ))}
         </div>
-        <div className="dash-chart-area" role="img" aria-label={label}>
-          <div className="dash-chart-grid" aria-hidden="true">
+        <div className="relative min-w-0 flex-1" role="img" aria-label={label}>
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {ticks.map((tick) => (
               <span
                 key={tick}
-                className={tick === 0 ? "is-base" : ""}
+                className={cn(
+                  "absolute inset-x-0 border-t",
+                  tick === 0 ? "border-solid border-border" : "border-dashed border-separator",
+                )}
                 style={{ bottom: `${(tick / top) * 100}%` }}
               />
             ))}
@@ -292,11 +368,11 @@ export function Line({
             focusable="false"
             style={{ display: "block" }}
           >
-            <polygon points={area} fill="var(--accent)" opacity="0.16" />
+            <polygon points={area} className="fill-accent/15" />
             <polyline
               points={line}
               fill="none"
-              stroke="var(--accent)"
+              className="stroke-accent"
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
               strokeLinejoin="round"
@@ -304,24 +380,34 @@ export function Line({
             />
             {points.map((p, i) =>
               data[i].title ? (
-                <circle key={i} cx={p.x} cy={p.y} r="1.1" fill="var(--accent)">
+                <circle key={i} cx={p.x} cy={p.y} r="1.1" className="fill-accent">
                   <title>{data[i].title}</title>
                 </circle>
               ) : null,
             )}
-            <circle cx={last.x} cy={last.y} r="1.6" fill="var(--accent)" stroke="var(--accent-ink, #fff)" strokeWidth="0.6" />
+            <circle
+              cx={last.x}
+              cy={last.y}
+              r="1.6"
+              className="fill-accent stroke-accent-foreground"
+              strokeWidth="0.6"
+            />
           </svg>
         </div>
       </div>
 
-      <div className="dash-chart-x" aria-hidden="true">
+      <div className="relative ml-12 mt-2 h-4" aria-hidden="true">
         {xTickIndices(data.length).map((idx) => {
           const position = data.length === 1 ? 50 : ((idx + 0.5) / data.length) * 100;
-          const edge = idx === 0 ? " is-first" : idx === data.length - 1 ? " is-last" : "";
+          const edge =
+            idx === 0 ? "translate-x-0" : idx === data.length - 1 ? "-translate-x-full" : "-translate-x-1/2";
           return (
             <span
               key={idx}
-              className={`dash-chart-x-label${edge}`}
+              className={cn(
+                "absolute top-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted",
+                edge,
+              )}
               style={{ left: `${position}%` }}
             >
               {data[idx].label}
@@ -330,11 +416,14 @@ export function Line({
         })}
       </div>
 
-      <div className="dash-chart-foot">
+      <div className="mt-2.5 flex justify-between gap-3 border-t border-separator pt-2.5 text-xs text-muted">
         <span>
-          <b>{t("Peak")}</b> {NUMBER.format(peak)} {t("at")} {data[peakIndex].label}
+          <b className="font-medium text-foreground">{t("Peak")}</b> {NUMBER.format(peak)}{" "}
+          {t("at")} {data[peakIndex].label}
         </span>
-        <span>{data.length} {t("buckets")}</span>
+        <span>
+          {data.length} {t("buckets")}
+        </span>
       </div>
     </div>
   );
@@ -355,7 +444,7 @@ export interface LineSeries {
 export function MultiLine({
   labels,
   series,
-  height = 148,
+  height = 220,
   label,
   emptyHint,
 }: {
@@ -370,13 +459,18 @@ export function MultiLine({
   const peak = Math.max(0, ...series.flatMap((s) => s.values));
   if (count === 0 || peak === 0) {
     return (
-      <div className="dash-chart dash-chart-empty">
-        <div className="dash-chart-plot" style={{ height }}>
-          <div className="dash-chart-area">
-            <div className="dash-chart-grid" aria-hidden="true">
-              <span className="is-base" style={{ bottom: 0 }} />
+      <div className="px-5 pb-4 pt-4">
+        <div className="flex min-w-0 gap-2.5" style={{ height }}>
+          <div className="relative flex min-w-0 flex-1 items-center justify-center">
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              <span
+                className="absolute inset-x-0 border-t border-solid border-border"
+                style={{ bottom: 0 }}
+              />
             </div>
-            <p className="dash-chart-empty-msg">{emptyHint ?? t("No traffic in this window.")}</p>
+            <p className="relative m-0 text-center text-[13px] text-muted">
+              {emptyHint ?? t("No traffic in this window.")}
+            </p>
           </div>
         </div>
       </div>
@@ -391,21 +485,28 @@ export function MultiLine({
   const peakIndex = series[0].values.indexOf(peak);
 
   return (
-    <div className="dash-chart">
-      <div className="dash-chart-plot" style={{ height }}>
-        <div className="dash-chart-y" aria-hidden="true">
+    <div className="px-5 pb-4 pt-4">
+      <div className="flex min-w-0 gap-2.5" style={{ height }}>
+        <div className="relative w-[38px] flex-none" aria-hidden="true">
           {ticks.map((tick) => (
-            <span key={tick} style={{ bottom: `${(tick / top) * 100}%` }}>
+            <span
+              key={tick}
+              className="absolute right-0 translate-y-1/2 whitespace-nowrap font-mono text-xs leading-none tabular-nums text-muted"
+              style={{ bottom: `${(tick / top) * 100}%` }}
+            >
               {NUMBER.format(tick)}
             </span>
           ))}
         </div>
-        <div className="dash-chart-area" role="img" aria-label={label}>
-          <div className="dash-chart-grid" aria-hidden="true">
+        <div className="relative min-w-0 flex-1" role="img" aria-label={label}>
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {ticks.map((tick) => (
               <span
                 key={tick}
-                className={tick === 0 ? "is-base" : ""}
+                className={cn(
+                  "absolute inset-x-0 border-t",
+                  tick === 0 ? "border-solid border-border" : "border-dashed border-separator",
+                )}
                 style={{ bottom: `${(tick / top) * 100}%` }}
               />
             ))}
@@ -448,36 +549,42 @@ export function MultiLine({
         </div>
       </div>
 
-      <div className="dash-chart-x" aria-hidden="true">
+      <div className="relative ml-12 mt-2 h-4" aria-hidden="true">
         {xTickIndices(count).map((idx) => {
           const position = count === 1 ? 50 : ((idx + 0.5) / count) * 100;
-          const edge = idx === 0 ? " is-first" : idx === count - 1 ? " is-last" : "";
+          const edge =
+            idx === 0 ? "translate-x-0" : idx === count - 1 ? "-translate-x-full" : "-translate-x-1/2";
           return (
-            <span key={idx} className={`dash-chart-x-label${edge}`} style={{ left: `${position}%` }}>
+            <span
+              key={idx}
+              className={cn(
+                "absolute top-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted",
+                edge,
+              )}
+              style={{ left: `${position}%` }}
+            >
               {labels[idx]}
             </span>
           );
         })}
       </div>
 
-      <div className="dash-chart-foot">
+      <div className="mt-2.5 flex justify-between gap-3 border-t border-separator pt-2.5 text-xs text-muted">
         <span>
-          <b>{t("Peak")}</b> {NUMBER.format(peak)} at {labels[peakIndex]}
+          <b className="font-medium text-foreground">{t("Peak")}</b> {NUMBER.format(peak)} at{" "}
+          {labels[peakIndex]}
         </span>
-        <span>{count} {t("buckets")}</span>
+        <span>
+          {count} {t("buckets")}
+        </span>
       </div>
 
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 8 }} aria-hidden="true">
+      <div className="flex flex-wrap gap-4 pt-2" aria-hidden="true">
         {series.map((s) => (
-          <span key={s.name} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)" }}>
+          <span key={s.name} className="inline-flex items-center gap-1.5 text-xs text-muted">
             <span
-              style={{
-                width: 18,
-                height: 3,
-                borderRadius: 2,
-                background: s.color,
-                display: "inline-block",
-              }}
+              className="inline-block h-[3px] w-[18px] rounded-sm"
+              style={{ background: s.color }}
             />
             {s.name} · {NUMBER.format(s.values.reduce((a, b) => a + b, 0))}
           </span>
