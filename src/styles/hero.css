@@ -1,0 +1,217 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@theme {
+  --font-sans: "Geist Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brass: var(--brass);
+  --color-secondary: var(--secondary);
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/*
+ * Path admin theme. Warm graphite ramp (paper and brass at night), one brass
+ * highlight reserved for the active route marker and the live data point.
+ * Chrome stays quiet: primary buttons are the off-white ramp step, links use the
+ * secondary text role, and color only appears where it carries meaning.
+ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b0b0c;
+  --background-secondary: #070708;
+  --background-tertiary: #050506;
+  --foreground: #f4f4f5;
+  --secondary: #b0b0b6;
+  --surface: #111113;
+  --surface-foreground: #f4f4f5;
+  --surface-secondary: #1a1a1d;
+  --surface-tertiary: #222225;
+  --overlay: #141416;
+  --overlay-foreground: #f4f4f5;
+  --default: #1c1c1f;
+  --default-foreground: #f4f4f5;
+  --default-hover: #262629;
+  --default-soft: #161618;
+  --muted: #8b8b92;
+  --separator: rgba(244, 244, 245, 0.08);
+  --border: rgba(244, 244, 245, 0.11);
+  --field-background: #0d0d0f;
+  --field-foreground: #f4f4f5;
+  --field-placeholder: #7c7c83;
+  --field-radius: 10px;
+  --accent: #f4f4f5;
+  --accent-foreground: #0b0b0c;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(244, 244, 245, 0.07);
+  --accent-soft-foreground: #f4f4f5;
+  --focus: #d4a25e;
+  --brass: #d4a25e;
+  --brass-soft: rgba(212, 162, 94, 0.15);
+  --success: #5fc08d;
+  --success-foreground: #10130f;
+  --success-soft: rgba(95, 192, 141, 0.13);
+  --success-soft-foreground: #86d2ac;
+  --warning: #d4a25e;
+  --warning-foreground: #1a140a;
+  --warning-soft: rgba(212, 162, 94, 0.13);
+  --warning-soft-foreground: #e0b678;
+  --danger: #e56a62;
+  --danger-foreground: #1c0d0b;
+  --danger-soft: rgba(229, 106, 98, 0.13);
+  --danger-soft-foreground: #ee938c;
+  --link: #f4f4f5;
+  --surface-shadow: none;
+  --overlay-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  --field-shadow: none;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --background: #fafafa;
+  --background-secondary: #f3f3f4;
+  --background-tertiary: #ececee;
+  --secondary: #525252;
+  --foreground: #171717;
+  --surface: #ffffff;
+  --surface-foreground: #171717;
+  --surface-secondary: #f3f3f4;
+  --surface-tertiary: #e9e9ec;
+  --overlay: #ffffff;
+  --overlay-foreground: #171717;
+  --default: #f1f1f3;
+  --default-foreground: #171717;
+  --default-hover: #e7e7ea;
+  --default-soft: #f4f4f5;
+  --muted: #737373;
+  --separator: rgba(23, 23, 23, 0.08);
+  --border: rgba(23, 23, 23, 0.11);
+  --field-background: #ffffff;
+  --field-foreground: #171717;
+  --field-placeholder: #8a8a8f;
+  --field-radius: 10px;
+  --accent: #171717;
+  --accent-foreground: #fafafa;
+  --accent-hover: #2e2e2e;
+  --accent-soft: rgba(23, 23, 23, 0.06);
+  --accent-soft-foreground: #171717;
+  --focus: #a46a24;
+  --brass: #a46a24;
+  --brass-soft: rgba(164, 106, 36, 0.12);
+  --success: #2f8a57;
+  --success-foreground: #fafafa;
+  --success-soft: rgba(47, 138, 87, 0.11);
+  --success-soft-foreground: #256f46;
+  --warning: #9a6420;
+  --warning-foreground: #ffffff;
+  --warning-soft: rgba(154, 100, 32, 0.12);
+  --warning-soft-foreground: #855516;
+  --danger: #c0392f;
+  --danger-foreground: #ffffff;
+  --danger-soft: rgba(192, 57, 47, 0.1);
+  --danger-soft-foreground: #a22f27;
+  --link: #171717;
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --field-shadow: none;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Page titles: one consistent size and weight across every screen. */
+main h1 {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* Links in the accent-soft role read as quiet underlined text, not colored chrome. */
+main a.text-accent-soft-foreground,
+main a[class*="text-accent-soft-foreground"] {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+}
+
+main a.text-accent-soft-foreground:hover,
+main a[class*="text-accent-soft-foreground"]:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Tabular figures everywhere numbers are shown. */
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Status tags: compact rectangles, not glowing pills. */
+.chip {
+  height: 22px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  gap: 0;
+}
+
+/* Popovers, dialogs and tables sit on the same warm ramp as the rest of the console. */
+dialog,
+[role="dialog"],
+[data-slot="popover"],
+[data-slot="modal-dialog"] {
+  border-radius: 14px;
+}
+
+/* Quiet inputs: a hairline and a brass focus edge. */
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* No looping decoration; keep only the spinner. */
+.animate-pulse:not(.sr-only):not([role="status"] *) {
+  animation: none;
+}

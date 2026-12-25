@@ -121,11 +121,15 @@ export interface AuthStatus {
 
 /** Public: tells the login screen whether to show setup, password or GitHub. */
 export async function authStatus(): Promise<AuthStatus> {
-  const response = await fetch(`${BASE}/admin/auth/status`);
-  if (!response.ok) {
+  try {
+    const response = await fetch(`${BASE}/admin/auth/status`);
+    if (!response.ok) {
+      return { setup_required: false, github_enabled: false, password_enabled: true };
+    }
+    return (await response.json()) as AuthStatus;
+  } catch {
     return { setup_required: false, github_enabled: false, password_enabled: true };
   }
-  return (await response.json()) as AuthStatus;
 }
 
 export async function githubStart(): Promise<string> {

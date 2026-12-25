@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Calendar, ChevronDown, RefreshCw } from "../components/icons";
 import { translate, useI18n } from "../i18n";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { api } from "../api";
 import { useAsync } from "../useAsync";
 import { usePolling } from "../hooks";
-import { clock, ms, num, usd, when } from "../format";
+import { clock, ms, num, usd } from "../format";
 import { buildSeries, chartStartFor, durationText, projectMonthEnd, summarizeRows, type ChartMetric } from "../lib/dashboard";
 import { dashboardHref, type DashboardSearch } from "../lib/search";
-import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
-import { Bars, Ranked, Spark, type Bar } from "../components/chart";
+import { Button, ButtonGroup, Card, Chip, Input, Table } from "@heroui/react";
+import { SkeletonTable, Updating } from "../components/ui";
+import { Bars, Ranked, type Bar } from "../components/chart";
 import { ErrorNote } from "../components/ErrorNote";
 import type { McpServerRow, McpStats, ProviderRow, Stats, UsageRow } from "../types";
-import "../styles/dashboard.css";
+
 
 type Preset = {
   id: string;
@@ -65,59 +66,36 @@ function rangeText(from: string, to: string): string {
 
 /** "6 hours" / "24 days", for the chart's coverage note. */
 
-/**
- * One KPI. Label first, value large, a grounded secondary line underneath: the order an
- * operator scans when something has gone wrong. `meter` and `spark` only appear when the
- * API returned the data behind them.
- */
+/** One KPI: label, figure, then a grounded change line and context. */
 function Kpi({
   label,
   value,
-  hint,
-  hintTone,
-  foot,
-  meter,
-  spark,
-  warn,
+  delta,
+  deltaTone = "good",
+  sub,
 }: {
   label: string;
   value: string;
-  hint?: string;
-  hintTone?: "good" | "warn";
-  foot?: ReactNode;
-  meter?: { ratio: number; label: string };
-  spark?: number[];
-  warn?: boolean;
+  delta?: string;
+  deltaTone?: "good" | "warn";
+  sub?: string;
 }) {
-  const { t } = useI18n();
-  const ratio = meter ? Math.min(100, Math.max(0, meter.ratio * 100)) : 0;
   return (
-    <div className={warn ? "dashboard-kpi is-warn" : "dashboard-kpi"}>
-      <div className="dashboard-kpi-head">
-        <span className="dashboard-kpi-label">
-          {label}
-          {warn ? <span className="page-sr"> {t("— needs attention")}</span> : null}
-        </span>
-        {hint ? (
-          <span
-            className={`dashboard-kpi-hint${hintTone ? ` is-${hintTone}` : ""}`}
-            title={hint}
-          >
-            {hint}
-          </span>
-        ) : null}
-      </div>
-      <span className="dashboard-kpi-value" title={value}>
+    <Card className="gap-0 rounded-xl border border-separator bg-surface p-4 shadow-none">
+      <span className="text-xs text-muted">{label}</span>
+      <span
+        className="mt-2 break-words text-[26px] font-medium leading-none tabular-nums text-foreground"
+        title={value}
+      >
         {value}
       </span>
-      {spark && spark.length > 0 ? <Spark values={spark} /> : null}
-      {meter ? (
-        <span className="dashboard-meter" role="img" aria-label={meter.label}>
-          <span className="dashboard-meter-fill" style={{ width: `${ratio}%` }} />
-        </span>
-      ) : null}
-      {foot ? <div className="dashboard-kpi-foot">{foot}</div> : null}
-    </div>
+      <div className="mt-3 flex flex-col gap-0.5 text-xs leading-5">
+        {delta ? (
+          <span className={deltaTone === "warn" ? "text-warning" : "text-success"}>{delta}</span>
+        ) : null}
+        {sub ? <span className="text-muted">{sub}</span> : null}
+      </div>
+    </Card>
   );
 }
 
@@ -125,28 +103,73 @@ function Kpi({
 function DashboardSkeleton() {
   const { t } = useI18n();
   return (
-    <div className="dashboard-skeleton" aria-busy="true" aria-live="polite">
-      <p className="dashboard-sr-only">{t("Loading dashboard…")}</p>
-      <div className="dashboard-sk-head" aria-hidden="true">
-        <span className="dashboard-sk dashboard-sk-title" />
-        <span className="dashboard-sk dashboard-sk-pill" />
+    <div className="flex flex-col gap-4" aria-busy="true" aria-live="polite">
+      <p className="sr-only">{t("Loading dashboard…")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3" aria-hidden="true">
+        <span className="block h-6 w-44 animate-pulse rounded-md bg-default" />
+        <span className="block h-8 w-64 max-w-full animate-pulse rounded-[10px] bg-default" />
       </div>
-      <div className="dashboard-kpis" aria-hidden="true">
+      <div
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,196px),1fr))] gap-3"
+        aria-hidden="true"
+      >
         {[0, 1, 2, 3, 4].map((i) => (
-          <div className="dashboard-kpi" key={i}>
-            <span className="dashboard-sk dashboard-sk-label" />
-            <span className="dashboard-sk dashboard-sk-value" />
-            <span className="dashboard-sk dashboard-sk-line" />
-            <span className="dashboard-sk dashboard-sk-foot" />
+          <div
+            key={i}
+            className="flex flex-col gap-2 rounded-2xl border border-separator bg-surface p-4"
+          >
+            <span className="block h-2.5 w-1/2 animate-pulse rounded-md bg-default" />
+            <span className="block h-7 w-2/3 animate-pulse rounded-md bg-default" />
+            <span className="block h-2.5 w-full animate-pulse rounded-md bg-default" />
+            <span className="block h-2.5 w-5/6 animate-pulse rounded-md bg-default" />
           </div>
         ))}
       </div>
-      <div className="dashboard-sk-panel" aria-hidden="true" />
-      <div className="dashboard-sk-grid" aria-hidden="true">
-        <div className="dashboard-sk-panel is-short" />
-        <div className="dashboard-sk-panel is-short" />
+      <div
+        className="h-60 animate-pulse rounded-2xl border border-separator bg-surface"
+        aria-hidden="true"
+      />
+      <div className="grid gap-4 lg:grid-cols-2" aria-hidden="true">
+        <div className="h-48 animate-pulse rounded-2xl border border-separator bg-surface" />
+        <div className="h-48 animate-pulse rounded-2xl border border-separator bg-surface" />
       </div>
     </div>
+  );
+}
+
+function PanelCard({
+  title,
+  hint,
+  subtitle,
+  badge,
+  actions,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  subtitle?: string;
+  badge?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const caption = subtitle ?? hint;
+  return (
+    <Card aria-labelledby={id} role="region" className="gap-0 overflow-hidden p-0">
+      <header className="flex items-start justify-between gap-3 px-5 pb-4 pt-5">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 id={id} className="m-0 text-[15px] font-medium leading-5  text-foreground">
+              {title}
+            </h2>
+            {badge}
+          </div>
+          {caption ? <p className="m-0 text-xs leading-4 text-muted">{caption}</p> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-2 pt-0.5">{actions}</div> : null}
+      </header>
+      <div>{children}</div>
+    </Card>
   );
 }
 
@@ -208,7 +231,6 @@ export function Dashboard() {
     : preset.bucketMs;
   const dateLabels = custom ? span > 2 : Boolean(preset.dateLabels);
   const label = custom ? rangeText(from, to) : preset.label;
-  const shortLabel = custom ? durationText(span * DAY) : preset.label;
 
   function pick(next: Preset) {
     localStorage.setItem(RANGE_KEY, next.id);
@@ -329,11 +351,6 @@ export function Dashboard() {
     .sort((a, b) => b.value - a.value)
     .slice(0, 8);
 
-  const byRequests: Bar[] = (view?.by_model ?? [])
-    .map((m) => ({ label: m.model, value: m.requests, title: `${m.model}: ${m.requests} requests` }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 8);
-
   if (custom ? usage.loading && !usage.data : stats.loading && !stats.data) {
     return <DashboardSkeleton />;
   }
@@ -357,7 +374,6 @@ export function Dashboard() {
   const cacheRatio = Math.min(1, Math.max(0, s.cache?.hit_ratio ?? 0));
   const fallbacks = s.fallback_requests ?? 0;
   const avgCost = s.requests > 0 ? Number(s.cost_usd) / s.requests : null;
-  const tokensPerRequest = s.requests > 0 ? s.total_tokens / s.requests : null;
   const fallbackRate = s.requests > 0 ? fallbacks / s.requests : null;
   // Extrapolate the current daily burn to a full month, but only when the window is long
   // enough for the rate to mean something.
@@ -381,362 +397,361 @@ export function Dashboard() {
       : "The chart and the failure list use the API's 1,000-row page; the KPIs above come from server aggregates."
     : null;
 
+  const metricTabs = (
+    [
+      ["requests", "Requests"],
+      ["spend", "Spend"],
+      ["latency", "Latency"],
+    ] as const
+  ).map(([id, text]) => (
+    <Button
+      key={id}
+      type="button"
+      size="sm"
+      variant="ghost"
+      className={
+        metric === id
+          ? "h-7 min-w-0 rounded-lg bg-surface-secondary px-3 text-xs font-medium text-accent-soft-foreground"
+          : "h-7 min-w-0 rounded-lg px-3 text-xs font-normal text-muted data-[hover=true]:bg-surface-secondary data-[hover=true]:text-foreground"
+      }
+      aria-pressed={metric === id}
+      onPress={() => setMetric(id)}
+    >
+      {text}
+    </Button>
+  ));
+
+  const headerRange = custom
+    ? rangeText(from, to)
+    : rangeText(isoDay(new Date(Date.now() - preset.spanMs)), isoDay(new Date()));
   return (
-    <div className="dashboard">
-      <div className="page-head page-head-titled dashboard-head">
-        <div className="page-head-titles">
-          <h1>{t("Dashboard")}</h1>
-          <p className="page-sub">
-            {custom ? label : t("Last {label}", { label })} ·{" "}
-            {t("requests, spend, cache, latency and fallbacks for the window.")}
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="m-0 text-[28px] font-medium leading-tight  text-foreground">
+            {t("Dashboard")}
+          </h1>
+          <p className="m-0 max-w-[74ch] text-[13px] leading-relaxed text-muted">
+            {t("Live overview of gateway traffic, spend and provider health.")}{" "}
+            {dataAge ? `${t("Updated")} ${clock(dataAge)}` : t("Loading…")}
           </p>
         </div>
-        <div className="dashboard-controls">
-          <span
-            className={dataAge && Date.now() - dataAge < 120_000 ? "data-age" : "data-age is-stale"}
-            title={t("Last successful load: {when}", { when: dataAge ? new Date(dataAge).toLocaleString() : t("never") })}
-            aria-live="polite"
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ButtonGroup
+            aria-label={t("Time range")}
+            className="flex h-9 items-center gap-0.5 rounded-[10px] border border-separator bg-surface p-1"
           >
-            <span className="dot-live" aria-hidden="true" />
-            {dataAge ? `${t("as of")} ${clock(dataAge)}` : t("Loading…")}
-          </span>
-          <button
-            type="button"
-            className="ghost small refresh-btn"
-            onClick={refreshAll}
-            disabled={stats.loading || usage.loading}
-          >
-            <RefreshCw size={14} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 5 }} />
-            {t("Refresh")}
-          </button>
-          <div className="range-wrap">
-            <div className="range dashboard-range" role="group" aria-label={t("Time range")}>
-              {PRESETS.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className={!custom && r.id === rangeId ? "on" : ""}
-                  onClick={() => pick(r)}
-                  aria-pressed={!custom && r.id === rangeId}
-                  title={t("Last {label}", { label: r.label })}
-                >
-                  {r.label}
-                </button>
-              ))}
-              <button
-                ref={customButton}
+            {PRESETS.map((r) => (
+              <Button
+                key={r.id}
                 type="button"
-                className={custom ? "on" : ""}
-                onClick={() => setCustomOpen((open) => !open)}
-                aria-pressed={custom}
-                aria-expanded={customOpen}
-                aria-controls="custom-range"
-                aria-haspopup="dialog"
-                title={t("Choose a date range")}
+                size="sm"
+                variant={!custom && r.id === rangeId ? "primary" : "ghost"}
+                className={
+                  !custom && r.id === rangeId
+                    ? "h-7 min-w-0 rounded-lg bg-accent px-3 text-xs font-medium text-accent-foreground"
+                    : "h-7 min-w-0 rounded-lg px-3 text-xs font-normal text-muted data-[hover=true]:bg-default data-[hover=true]:text-foreground"
+                }
+                onPress={() => pick(r)}
+                aria-pressed={!custom && r.id === rangeId}
               >
-                {t("Custom")}
-              </button>
-            </div>
-
+                {r.label}
+              </Button>
+            ))}
+          </ButtonGroup>
+          <div className="relative">
+            <Button
+              ref={customButton}
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="h-9 gap-2 rounded-[10px] border border-separator bg-surface px-3.5 text-[13px] font-normal text-foreground"
+              onPress={() => setCustomOpen((open) => !open)}
+              aria-expanded={customOpen}
+              aria-controls="custom-range"
+              aria-haspopup="dialog"
+            >
+              <Calendar size={16} className="text-accent-soft-foreground" />
+              {headerRange}
+              <ChevronDown size={14} className="text-muted" />
+            </Button>
             {customOpen ? (
               <div
-                className="custom-pop dashboard-pop"
+                className="absolute right-0 top-[calc(100%+8px)] z-40 flex w-[272px] max-w-[calc(100vw-32px)] flex-col gap-3 rounded-2xl border border-separator bg-overlay p-3.5 text-overlay-foreground shadow-overlay"
                 id="custom-range"
                 role="group"
                 aria-label={t("Custom date range")}
                 ref={customPop}
               >
-                <label className="range-field">
-                  <span>{t("From")}</span>
-                  <input
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs   text-muted">{t("From")}</span>
+                  <Input
                     ref={fromInput}
                     type="date"
+                    variant="secondary"
                     value={from}
                     max={to || undefined}
                     onChange={(e) => setFrom(e.target.value)}
+                    className="h-9 w-full rounded-xl text-[13px] tabular-nums"
                   />
                 </label>
-                <label className="range-field">
-                  <span>{t("To")}</span>
-                  <input
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs   text-muted">{t("To")}</span>
+                  <Input
                     type="date"
+                    variant="secondary"
                     value={to}
                     min={from || undefined}
                     max={isoDay(new Date())}
                     onChange={(e) => setTo(e.target.value)}
+                    className="h-9 w-full rounded-xl text-[13px] tabular-nums"
                   />
                 </label>
-                <div className="range-row">
-                  <span className="range-span" aria-live="polite">
+                <div className="flex items-center justify-between gap-2 border-t border-separator pt-2.5">
+                  <span className="inline-flex h-7 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] border border-separator bg-default px-2.5 text-xs text-muted" aria-live="polite">
                     {validRange ? durationText(span * DAY) : t("Pick both dates")}
                   </span>
-                  <button type="button" className="primary" onClick={applyCustom} disabled={!validRange}>
+                  <Button type="button" size="sm" onPress={applyCustom} isDisabled={!validRange} className="h-8 px-3.5 text-[13px]">
                     {t("Apply")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : null}
           </div>
+          <Button
+            isIconOnly
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="size-9 rounded-[10px] border border-separator bg-surface"
+            aria-label={t("Refresh")}
+            onPress={refreshAll}
+            isDisabled={stats.loading || usage.loading}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+          </Button>
         </div>
-      </div>
+      </header>
 
-      <div className="dashboard-kpis">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,172px),1fr))] gap-3">
         <Kpi
           label={t("Requests")}
           value={num(s.requests)}
-          hint={successText}
-          hintTone={successTone}
-          spark={buckets.map((b) => b.value)}
-          foot={
-            <>
-              <span>{num(s.total_tokens)} tokens</span>
-              {tokensPerRequest !== null ? (
-                <span>{num(Math.round(tokensPerRequest))} tok / request</span>
-              ) : null}
-            </>
-          }
+          delta={successText}
+          deltaTone={successTone === "warn" ? "warn" : "good"}
+          sub={`${num(s.total_tokens)} tokens`}
         />
         <Kpi
           label={t("Spend")}
           value={usd(s.cost_usd)}
-          hint={shortLabel}
-          foot={
-            <>
-              {avgCost !== null ? (
-                <span>{usd(avgCost)} {t("avg per request")}</span>
-              ) : (
-                <span>{t("No billable requests in this window")}</span>
-              )}
-              {projected !== null ? (
-                <span title={t("Trailing-rate estimate, not a billed amount")}>
-                  ~{usd(projected)} / month
-                </span>
-              ) : null}
-            </>
-          }
+          delta={avgCost !== null ? `${usd(avgCost)} ${t("avg per request")}` : undefined}
+          sub={projected !== null ? `~${usd(projected)} / month` : t("trailing-rate estimate")}
         />
         <Kpi
           label={t("Cache")}
           value={`${Math.round(cacheRatio * 100)}%`}
-          hint={t("prompt cache")}
-          meter={{
-            ratio: cacheRatio,
-            label: t("{pct}% of prompt tokens served from cache", { pct: Math.round(cacheRatio * 100) }),
-          }}
-          foot={
-            <>
-              <span>{usd(s.cache?.savings_usd)} {t("saved")}</span>
-              <span>{num(s.cache?.exact_hits ?? 0)} {t("exact")}</span>
-              <span>{num(s.cache?.semantic_hits ?? 0)} {t("semantic")}</span>
-              <span>{num(s.cache?.cached_input_tokens)} {t("cached tokens")}</span>
-            </>
-          }
+          delta={`${usd(s.cache?.savings_usd)} ${t("saved")}`}
+          sub={`${t("hit rate")} · ${num(s.cache?.cached_input_tokens)} ${t("cached tokens")}`}
         />
         <Kpi
           label={t("Latency p95")}
-          value={ms(s.latency_ms?.p95)}
-          hint="p95"
-          foot={
-            <>
-              <span>p50 {ms(s.latency_ms?.p50)}</span>
-              <span>p99 {ms(s.latency_ms?.p99)}</span>
-            </>
-          }
+          value={`${ms(s.latency_ms?.p95)}`}
+          delta={`p50 ${ms(s.latency_ms?.p50)}`}
+          sub={`p99 ${ms(s.latency_ms?.p99)}`}
         />
         {mcpStats.data ? (
           <Kpi
             label={t("MCP calls")}
             value={num(mcpStats.data.requests)}
-            hint={t("last 24h")}
-            warn={mcpStats.data.errors > 0}
-            foot={
-              <>
-                <span>{num(mcpStats.data.errors)} {t("errors")}</span>
-                <span>p95 {ms(mcpStats.data.p95_latency_ms)}</span>
-                <span>
-                  {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} of{" "}
-                  {num((mcpServers.data ?? []).filter((row) => row.enabled).length)} {t("of")}{" "}
-                  {num((mcpServers.data ?? []).length)} {t("servers enabled")}
-                </span>
-                <Link to="/mcp/analytics">{t("View analytics")}</Link>
-              </>
-            }
+            delta={`${num(mcpStats.data.errors)} ${t("errors")}`}
+            deltaTone={mcpStats.data.errors > 0 ? "warn" : "good"}
+            sub={`p95 ${ms(mcpStats.data.p95_latency_ms)} · ${num((mcpServers.data ?? []).filter((row) => row.enabled).length)} ${t("servers enabled")}`}
           />
         ) : null}
         <Kpi
           label={t("Fallbacks")}
           value={num(fallbacks)}
-          hint={`of ${num(s.requests)}`}
-          warn={fallbacks > 0}
-          foot={
-            fallbackRate === null ? (
-              <span>{t("No calls in this window")}</span>
-            ) : fallbacks === 0 ? (
-              <span>{t("Every call used its primary route")}</span>
-            ) : (
-              <span>{(fallbackRate * 100).toFixed(1)}% served by a backup route</span>
-            )
-          }
+          delta={fallbackRate !== null ? `${(fallbackRate * 100).toFixed(1)}% ${t("of calls")}` : t("No calls in this window")}
+          deltaTone="warn"
+          sub={fallbacks === 0 ? t("Every call used its primary route") : t("served by a backup route")}
         />
       </div>
 
-      {sampleNote ? <p className="note dashboard-note">{sampleNote}</p> : null}
+      {sampleNote ? (
+        <p className="m-0 rounded-xl border border-separator bg-surface px-3 py-2 text-[13px] leading-relaxed text-muted">
+          {sampleNote}
+        </p>
+      ) : null}
 
-      <Panel
-        title={metric === "spend" ? t("Spend over time") : metric === "latency" ? t("Latency over time") : t("Requests over time")}
-        hint={
-          usage.loading && !usage.data
-            ? "loading"
-            : `${label} · ${num(rows.length)} ${t("calls")} · ${durationText(bucketMs)} ${t("per bar")}`
-        }
-        actions={
-          <>
-            {usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : null}
-            <div className="segmented chart-metric" role="group" aria-label={t("Chart metric")}>
-              {(
-                [
-                  ["requests", "Requests"],
-                  ["spend", "Spend"],
-                  ["latency", "Latency"],
-                ] as const
-              ).map(([id, text]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={metric === id ? "on" : ""}
-                  aria-pressed={metric === id}
-                  onClick={() => setMetric(id)}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
-          </>
-        }
-      >
-        {usage.error ? (
-          <ErrorNote error={usage.error} />
-        ) : usage.loading && !usage.data ? (
-          <SkeletonTable rows={4} columns={6} />
-        ) : (
-          <Bars
-            data={buckets}
-            format={
-              metric === "spend"
-                ? (v) => usd(v)
-                : metric === "latency"
-                  ? (v) => ms(v)
-                  : (v) => `${num(v)} ${t("calls")}`
-            }
-            axisFormat={
-              metric === "spend"
-                ? (v) => usd(v)
-                : metric === "latency"
-                  ? (v) => ms(v)
-                  : (v) => num(v)
-            }
-            label={t("{metric} over time, {window}", { metric: metric === "spend" ? t("Spend") : metric === "latency" ? t("Latency") : t("Requests"), window: label })}
-            note={chartNote}
-            emptyHint={custom ? t("No requests recorded in this range yet.") : t("No requests recorded in this {window} window yet.", { window: label })}
-          />
-        )}
-      </Panel>
-
-      <div className="grid">
-        <Panel title={t("Spend by model")} hint={`${t("top")} 8`}>
-          <Ranked data={byModel} format={(v) => usd(v)} />
-        </Panel>
-        <Panel title={t("Requests by model")} hint={`${t("top")} 8`}>
-          <Ranked data={byRequests} format={(v) => num(v)} />
-        </Panel>
-      </div>
-
-      <div className="grid">
-        <Panel
-          title={t("Providers")}
-          hint={providers.data ? t("{n} configured", { n: providers.data.length }) : t("Circuit")}
-          actions={providers.loading && providers.data ? <Updating label={t("Refreshing…")} /> : undefined}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <PanelCard
+          title={metric === "spend" ? t("Spend over time") : metric === "latency" ? t("Latency over time") : t("Requests over time")}
+          subtitle={
+            usage.loading && !usage.data
+              ? "loading"
+              : `${custom ? label : t("Last {label}", { label })} · ${SLOTS} ${t("hourly buckets")} · ${num(s.requests)} total`
+          }
+          actions={
+            <>
+              {usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : null}
+              <ButtonGroup
+                aria-label={t("Chart metric")}
+                size="sm"
+                className="flex h-9 items-center gap-0.5 rounded-[10px] border border-separator bg-surface p-1"
+              >
+                {metricTabs}
+              </ButtonGroup>
+            </>
+          }
+        >
+          {usage.error ? (
+            <ErrorNote error={usage.error} />
+          ) : usage.loading && !usage.data ? (
+            <SkeletonTable rows={4} columns={6} />
+          ) : (
+            <Bars
+              height={272}
+              data={buckets}
+              format={
+                metric === "spend"
+                  ? (v) => usd(v)
+                  : metric === "latency"
+                    ? (v) => ms(v)
+                    : (v) => `${num(v)} ${t("calls")}`
+              }
+              axisFormat={
+                metric === "spend"
+                  ? (v) => usd(v)
+                  : metric === "latency"
+                    ? (v) => ms(v)
+                    : (v) => num(v)
+              }
+              label={t("{metric} over time, {window}", { metric: metric === "spend" ? t("Spend") : metric === "latency" ? t("Latency") : t("Requests"), window: label })}
+              note={chartNote}
+              hideFooter
+              emptyHint={custom ? t("No requests recorded in this range yet.") : t("No requests recorded in this {window} window yet.", { window: label })}
+            />
+          )}
+        </PanelCard>
+        <PanelCard
+          title={t("Provider health")}
+          subtitle={
+            providers.data
+              ? `${providers.data.length} ${t("providers")} · ${(s.by_model ?? []).length} ${t("models")}`
+              : t("Circuit")
+          }
+          actions={
+            <Link to="/providers" className="text-xs font-medium text-accent-soft-foreground hover:underline">
+              {t("View all")}
+            </Link>
+          }
         >
           {providers.loading && !providers.data ? (
             <SkeletonTable rows={3} columns={3} />
           ) : providers.error ? (
             <ErrorNote error={providers.error} />
           ) : (providers.data ?? []).length === 0 ? (
-            <Empty>{t("No providers configured.")}</Empty>
+            <p className="m-0 px-4 py-4 text-sm text-muted">{t("No providers configured.")}</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("Provider")}</th>
-                  <th>{t("Circuit")}</th>
-                  <th className="right">{t("Traffic")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(providers.data ?? []).map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      {p.slug}
-                      {p.api_version ? <span className="tag">azure</span> : null}
-                    </td>
-                    <td>
-                      <Badge tone={p.circuit_state === "open" ? "bad" : p.circuit_state === "half_open" ? "warn" : "good"}>
-                        {p.circuit_state}
-                      </Badge>
-                      {p.circuit_state === "open" && p.circuit_retry_after_seconds ? (
-                        <span className="muted"> {p.circuit_retry_after_seconds}s</span>
-                      ) : null}
-                    </td>
-                    <td className="right">
-                      {num(s.by_provider?.[p.slug]?.requests ?? 0)}
-                      <span className="muted"> · {usd(s.by_provider?.[p.slug]?.cost_usd)}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="flex flex-col px-3 py-1.5">
+              {(providers.data ?? []).map((p) => {
+                const dot = p.circuit_state === "open" ? "bg-danger" : p.circuit_state === "half_open" ? "bg-warning" : "bg-success";
+                const text = p.circuit_state === "open" ? "text-danger-soft-foreground" : p.circuit_state === "half_open" ? "text-warning-soft-foreground" : "text-success-soft-foreground";
+                const label = p.circuit_state === "closed" ? t("Healthy") : p.circuit_state === "half_open" ? t("Degraded") : t("Open");
+                return (
+                  <div key={p.id} className="flex h-12 items-center gap-3 border-b border-separator px-2 last:border-b-0">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <strong className="truncate text-[13px] font-medium leading-5 text-foreground">
+                        {p.display_name || p.slug}
+                      </strong>
+                      <small className="truncate text-xs leading-4 text-muted">
+                        {num(s.by_provider?.[p.slug]?.requests ?? 0)} {t("requests")} · {usd(s.by_provider?.[p.slug]?.cost_usd ?? 0)}
+                      </small>
+                    </span>
+                    <span className={`flex shrink-0 items-center gap-2 text-xs ${text}`}>
+                      <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           )}
           {openCircuits.length > 0 ? (
-            <p className="warn-line">
-              {openCircuits.length} provider(s) parked — fallback is carrying their traffic.
+            <p className="m-0 border-t border-separator px-4 py-2.5 text-[13px] text-warning">
+              {openCircuits.length} {t("provider(s) parked — fallback is carrying their traffic.")}
             </p>
           ) : null}
-        </Panel>
+        </PanelCard>
+      </div>
 
-        <Panel
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <PanelCard title={t("Spend by model")} subtitle={`${t("top")} 8 · ${custom ? label : t("Last {label}", { label })}`}>
+          <Ranked data={byModel} format={(v) => usd(v)} />
+        </PanelCard>
+        <PanelCard
           title={t("Recent failures")}
-          hint={usage.loading && !usage.data ? "loading" : `${num(failures.length)} in ${label}`}
-          actions={usage.loading && usage.data ? <Updating label={t("Refreshing…")} /> : undefined}
+          badge={
+            <Chip color="danger" variant="soft" size="sm">
+              {usage.loading && !usage.data ? "loading" : `${num(failures.length)} in ${label}`}
+            </Chip>
+          }
+          subtitle={t("Requests that exhausted every retry and fallback")}
+          actions={
+            <Link to="/audit" className="text-xs font-medium text-accent-soft-foreground hover:underline">
+              {t("View logs")}
+            </Link>
+          }
         >
           {usage.loading && !usage.data ? (
-            <SkeletonTable rows={4} columns={4} />
+            <SkeletonTable rows={4} columns={5} />
           ) : failures.length === 0 ? (
-            <Empty>{t("No failed calls in this window.")}</Empty>
+            <p className="m-0 px-4 py-4 text-sm text-muted">{t("No failed calls in this window.")}</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("When")}</th>
-                  <th>{t("Model")}</th>
-                  <th>{t("Error")}</th>
-                  <th className="page-col-wide">{t("Request id")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {failures.slice(0, 10).map((row) => (
-                  <tr key={row.id}>
-                    <td className="muted">{when(row.at)}</td>
-                    <td className="page-trunc" title={row.model ?? ""}>{row.model}</td>
-                    <td title={row.error_message ?? ""}>
-                      <Badge tone="bad">{row.error_code ?? row.status}</Badge>
-                    </td>
-                    <td className="muted mono page-col-wide">{row.request_id ?? row.upstream_request_id ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="px-4 pb-4">
+            <Table className="rounded-xl">
+              <Table.ScrollContainer>
+                <Table.Content aria-label={t("Recent failures")} className="min-w-[560px]">
+                  <Table.Header className="rounded-[10px] bg-surface-secondary [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full">
+                    <Table.Column isRowHeader id="model">{t("Model")}</Table.Column>
+                    <Table.Column id="status">{t("Status")}</Table.Column>
+                    <Table.Column id="error">{t("Error")}</Table.Column>
+                    <Table.Column id="time">{t("Time")}</Table.Column>
+                    <Table.Column id="request-id">{t("Request ID")}</Table.Column>
+                  </Table.Header>
+                  <Table.Body>
+                    {failures.slice(0, 10).map((row) => (
+                      <Table.Row key={row.id} id={row.id}>
+                        <Table.Cell>
+                          <span className="block max-w-[150px] truncate font-medium" title={row.model ?? ""}>
+                            {row.model}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Chip color="danger" variant="soft" size="sm">
+                            {row.status}
+                          </Chip>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className="block max-w-[210px] truncate text-muted" title={row.error_message ?? ""}>
+                            {row.error_message ?? row.error_code ?? "—"}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap tabular-nums text-muted">
+                          {new Date(row.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                        </Table.Cell>
+                        <Table.Cell className="max-w-[150px] truncate font-mono text-xs text-muted">
+                          {row.request_id ?? row.upstream_request_id ?? "—"}
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+            </div>
           )}
-        </Panel>
+        </PanelCard>
       </div>
     </div>
   );

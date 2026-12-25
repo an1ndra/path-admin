@@ -60,7 +60,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", resolved === "dark" ? "#0b0e14" : "#f4f7fb");
+      ?.setAttribute("content", resolved === "dark" ? "#0b0b0c" : "#fafafa");
   }, [mode, colorBlind, resolved]);
 
   // Follow a change made in another tab.

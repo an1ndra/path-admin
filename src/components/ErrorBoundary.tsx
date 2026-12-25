@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "@heroui/react";
 import { translate, useI18n } from "../i18n";
 import { ErrorNote } from "./ErrorNote";
 
@@ -16,24 +17,20 @@ export function RouteError({
 }) {
   const { t } = useI18n();
   return (
-    <div className="page-error" role="alert">
-      <div className="page-error-head">
-        <h1>{t("This page could not render")}</h1>
-        <p className="page-sub">
+    <div className="flex flex-col gap-4 rounded-2xl border border-separator bg-surface p-6 text-surface-foreground" role="alert">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="m-0 text-2xl font-medium  text-foreground">{t("This page could not render")}</h1>
+        <p className="m-0 max-w-2xl text-sm leading-relaxed text-muted">
           The gateway answered in a shape this build did not expect, or a component threw.
           The rest of the console still works.
         </p>
       </div>
       <ErrorNote error={error} />
-      <div className="page-error-actions">
-        {reset ? (
-          <button type="button" className="primary" onClick={reset}>
-            {t("Try again")}
-          </button>
-        ) : null}
-        <button type="button" className="ghost" onClick={() => window.location.assign("/")}>
+      <div className="flex flex-wrap gap-2">
+        {reset ? <Button onPress={reset}>{t("Try again")}</Button> : null}
+        <Button variant="secondary" onPress={() => window.location.assign("/")}>
           Back to dashboard
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -58,19 +55,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   render() {
     if (this.state.error) {
       return (
-        <div className="page-error" role="alert">
-          <div className="page-error-head">
-            <h1>{translate("The console hit an error")}</h1>
-            <p className="page-sub">{translate("Reloading usually clears it. Nothing was changed on the gateway.")}</p>
+        <div className="flex flex-col gap-4 rounded-2xl border border-separator bg-surface p-6 text-surface-foreground" role="alert">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="m-0 text-2xl font-medium  text-foreground">{translate("The console hit an error")}</h1>
+            <p className="m-0 max-w-2xl text-sm leading-relaxed text-muted">{translate("Reloading usually clears it. Nothing was changed on the gateway.")}</p>
           </div>
           <ErrorNote error={this.state.error} />
-          <div className="page-error-actions">
-            <button type="button" className="primary" onClick={() => this.setState({ error: null })}>
-              {translate("Try again")}
-            </button>
-            <button type="button" className="ghost" onClick={() => window.location.reload()}>
+          <div className="flex flex-wrap gap-2">
+            <Button onPress={() => this.setState({ error: null })}>{translate("Try again")}</Button>
+            <Button variant="secondary" onPress={() => window.location.reload()}>
               Reload
-            </button>
+            </Button>
           </div>
         </div>
       );

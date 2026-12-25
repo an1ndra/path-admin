@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Button } from "@heroui/react";
 import { useI18n } from "../i18n";
+import { Eye, EyeOff } from "./icons";
 
 /**
  * A one-time secret (a client key or an admin token).
@@ -25,21 +27,35 @@ export function Secret({ value, label }: { value: string; label: string }) {
   }
 
   return (
-    <span className="secret">
-      <code className="mono">{revealed ? value : mask(value)}</code>
-      <button
-        type="button"
-        className="ghost secret-icon"
-        aria-label={revealed ? t("Hide {label}", { label }) : t("Show {label}", { label })}
-        aria-pressed={revealed}
-        title={revealed ? t("Hide") : t("Show")}
-        onClick={() => setRevealed((current) => !current)}
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <code className="break-all font-mono text-xs text-foreground">
+        {revealed ? value : mask(value)}
+      </code>
+      <span className="inline-flex" title={revealed ? t("Hide") : t("Show")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          isIconOnly
+          className="size-7 min-w-7 rounded-md text-muted"
+          aria-label={revealed ? t("Hide {label}", { label }) : t("Show {label}", { label })}
+          aria-pressed={revealed}
+          onPress={() => setRevealed((current) => !current)}
+        >
+          {revealed ? (
+            <EyeOff size={15} aria-hidden="true" />
+          ) : (
+            <Eye size={15} aria-hidden="true" />
+          )}
+        </Button>
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-xs"
+        onPress={() => void copy()}
       >
-        <Eye open={revealed} />
-      </button>
-      <button type="button" className="ghost" onClick={() => void copy()}>
         {copied ? t("Copied") : t("Copy")}
-      </button>
+      </Button>
     </span>
   );
 }
@@ -50,34 +66,4 @@ function mask(value: string): string {
     return "•".repeat(value.length);
   }
   return `${value.slice(0, 6)}${"•".repeat(12)}${value.slice(-4)}`;
-}
-
-function Eye({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {open ? (
-        <>
-          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-          <line x1="1" y1="1" x2="23" y2="23" />
-        </>
-      ) : (
-        <>
-          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      )}
-    </svg>
-  );
 }

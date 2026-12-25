@@ -5,9 +5,24 @@ import { useAsync } from "../useAsync";
 import { useI18n } from "../i18n";
 import { useToast } from "../components/Toast";
 import { capabilities } from "../capabilities";
-import { usd, when } from "../format";
+import { num, usd, when } from "../format";
 import { creditRatio } from "../lib/dashboard";
-import { Badge, Empty, Panel, SkeletonTable, Updating } from "../components/ui";
+import { Empty, SkeletonTable, Updating } from "../components/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Description,
+  FieldError,
+  Input,
+  InputGroup,
+  Label,
+  Table,
+  TextField,
+} from "@heroui/react";
+import { BanKey, CircleDollarIcon, Copy as CopyIcon, Pencil } from "../components/icons";
+import { downloadCsv, stampedName, toCsv } from "../lib/csv";
 import { ErrorNote } from "../components/ErrorNote";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
@@ -113,6 +128,8 @@ const LIMITS: FieldSpec[] = [
 
 const SPEC: FieldSpec[] = [...IDENTITY, ...BUDGETS, ...LIMITS];
 
+const PAGE_SIZE = 8;
+
 /** The form values for an existing key, used by both Edit and Copy. */
 function keyValues(row: KeyRow, name: string): Record<string, string> {
   const text = (value: number | string | null | undefined) =>
@@ -129,6 +146,13 @@ function keyValues(row: KeyRow, name: string): Record<string, string> {
     max_concurrent_requests: text(row.max_concurrent_requests),
     max_output_tokens: text(row.max_output_tokens),
   };
+}
+
+function createdLabel(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function KeysPage() {
@@ -155,6 +179,8 @@ export function KeysPage() {
     const stored = localStorage.getItem("path.admin.keys.filter");
     return stored === "active" || stored === "revoked" ? stored : "all";
   });
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
 
   async function create() {
     if (!form.validate(SPEC)) {
@@ -203,6 +229,36 @@ export function KeysPage() {
       await keys.reload();
     } catch (e) {
       setTopUpError(e);
+    }
+  }
+
+  function exportCsv() {
+    const csv = toCsv<KeyRow>(
+      [
+        { key: "name", header: t("Name"), value: (row) => row.name },
+        { key: "secret", header: t("Secret"), value: (row) => row.masked_key ?? row.prefix ?? row.key_prefix ?? "" },
+        { key: "created", header: t("Created"), value: (row) => row.created_at ?? "" },
+        { key: "credit", header: t("Credit"), value: (row) => row.credit_limit_usd ?? "" },
+        { key: "used", header: t("Used"), value: (row) => row.used_usd ?? "" },
+        { key: "daily", header: t("Daily"), value: (row) => row.daily_limit_usd ?? "" },
+        { key: "monthly", header: t("Monthly"), value: (row) => row.monthly_limit_usd ?? "" },
+        { key: "end_user", header: t("End user/day"), value: (row) => row.end_user_daily_limit_usd ?? "" },
+        { key: "rpm", header: t("RPM"), value: (row) => row.rpm_limit ?? "" },
+        { key: "status", header: t("State"), value: (row) => (row.enabled ? "active" : "revoked") },
+      ],
+      rows,
+    );
+    downloadCsv(stampedName("client-keys"), csv);
+  }
+
+  async function copySecret(row: KeyRow) {
+    const value = row.masked_key ?? row.prefix ?? row.key_prefix ?? "";
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(t("Copied"));
+    } catch {
+      toast.error(t("Copy failed"));
     }
   }
 
@@ -284,9 +340,53 @@ export function KeysPage() {
   }
 
   const allRows = keys.data ?? [];
-  const rows = filter === "all"
-    ? allRows
-    : allRows.filter((key) => (filter === "active" ? key.enabled : !key.enabled));
+  const activeRows = allRows.filter((key) => key.enabled);
+  const revokedRows = allRows.filter((key) => !key.enabled);
+  const activeCount = activeRows.length;
+  const revokedCount = revokedRows.length;
+  const needle = query.trim().toLowerCase();
+  const rows = allRows.filter((key) => {
+    if (filter === "active" && !key.enabled) return false;
+    if (filter === "revoked" && key.enabled) return false;
+    if (!needle) return true;
+    return `${key.name} ${key.masked_key ?? ""} ${key.prefix ?? ""} ${key.key_prefix ?? ""} ${key.allowed_models ?? ""}`
+      .toLowerCase()
+      .includes(needle);
+  });
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pagedRows = rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+
+  const totalSpend = allRows.reduce((sum, key) => {
+    const value = Number(key.used_usd ?? 0);
+    return sum + (Number.isFinite(value) ? value : 0);
+  }, 0);
+  const cappedActiveRows = activeRows.filter((key) => {
+    if (key.credit_limit_usd === null || key.credit_limit_usd === undefined || key.credit_limit_usd === "") {
+      return false;
+    }
+    const cap = Number(key.credit_limit_usd);
+    return Number.isFinite(cap) && cap > 0;
+  });
+  const creditsAtRisk = cappedActiveRows.reduce((sum, key) => {
+    const cap = Number(key.credit_limit_usd);
+    const used = Number(key.used_usd ?? 0);
+    if (!Number.isFinite(cap) || cap <= 0) return sum;
+    return sum + Math.max(0, cap - (Number.isFinite(used) ? used : 0));
+  }, 0);
+
+  function chooseFilter(next: "all" | "active" | "revoked") {
+    localStorage.setItem("path.admin.keys.filter", next);
+    setFilter(next);
+    setPage(0);
+  }
+
+  function showAllKeys() {
+    localStorage.setItem("path.admin.keys.filter", "all");
+    setFilter("all");
+    setQuery("");
+    setPage(0);
+  }
 
   const selectable = rows.filter((key) => key.enabled);
   const allSelected = selectable.length > 0 && selectable.every((key) => selected.has(key.id));
@@ -326,218 +426,460 @@ export function KeysPage() {
       : t("Enter the credit to add.")
     : "";
 
+  const totalAllocated = allRows.reduce((sum, key) => {
+    const cap = Number(key.credit_limit_usd);
+    return sum + (Number.isFinite(cap) && cap > 0 ? cap : 0);
+  }, 0);
+  const activeWithSpend = activeRows.filter((key) => Number(key.used_usd ?? 0) > 0).length;
+  const nearCapCount = cappedActiveRows.filter((key) => {
+    const cap = Number(key.credit_limit_usd);
+    const used = Number(key.used_usd ?? 0);
+    return Number.isFinite(cap) && cap > 0 && used / cap >= 0.8;
+  }).length;
+  const firstRow = rows.length === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+  const lastRow = Math.min(rows.length, (currentPage + 1) * PAGE_SIZE);
+  const pageNumbers = Array.from({ length: pageCount }, (_, index) => index);
+
   return (
     <>
-      <div className="page-head page-head-titled">
-        <div className="page-head-titles">
-          <h1>{t("Client keys")}</h1>
-          <p className="page-sub">
-            {t(
-              "What applications authenticate with. Each key carries its own budgets, rate limits and model allowlist, in addition to its project's caps.",
-            )}
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="m-0 text-[28px] font-medium leading-tight  text-foreground">
+            {t("Client keys")}
+          </h1>
+          <p className="m-0 max-w-[74ch] text-[13px] leading-relaxed text-muted">
+            {t("Issue, rotate and revoke API keys. Credit limits are enforced on every request.")}
           </p>
         </div>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            form.reset({});
-            setIssued(null);
-            setCreating(true);
-          }}
-          disabled={!canWrite}
-          title={readOnlyHint}
-        >
-          {t("New key")}
-        </button>
-      </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="inline-flex" title={readOnlyHint}>
+            <Button
+              type="button"
+              className="h-9 rounded-[10px] px-4 text-[13px] font-medium"
+              onPress={() => {
+                form.reset({});
+                setIssued(null);
+                setCreating(true);
+              }}
+              isDisabled={!canWrite}
+            >
+              {t("Create key")}
+            </Button>
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-9 rounded-[10px] border border-separator bg-surface px-4 text-[13px] font-normal text-foreground"
+            onPress={exportCsv}
+          >
+            {t("Export CSV")}
+          </Button>
+        </div>
+      </header>
       {!canWrite ? (
-        <p className="note" role="note">
+        <p
+          className="mb-4 rounded-xl border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground"
+          role="note"
+        >
           This token is read-only. Creating keys, topping up and revoking are disabled.
         </p>
       ) : null}
-      
       {issued ? (
-        <p className="note">
+        <div className="mb-4 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-sm">
           <Secret value={issued} label={t("client key")} />
-        </p>
+        </div>
       ) : null}
-      <div className="page-toolbar">
-        <label>{t("Show keys")}<select
-            value={filter}
-            onChange={(e) => {
-              const next = e.target.value as "all" | "active" | "revoked";
-              localStorage.setItem("path.admin.keys.filter", next);
-              setFilter(next);
-            }}
-          >
-            <option value="all">All ({allRows.length})</option>
-            <option value="active">{t("Active ({count})", { count: allRows.filter((k) => k.enabled).length })}</option>
-            <option value="revoked">{t("Revoked ({count})", { count: allRows.filter((k) => !k.enabled).length })}</option>
-          </select>
-        </label>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="gap-1.5 rounded-2xl border border-separator bg-surface p-4 shadow-surface">
+          <span className="text-xs   text-muted">{t("Active keys")}</span>
+          <span className="text-[22px] font-medium leading-7  text-foreground">
+            {num(activeCount)}
+          </span>
+          <span className="text-xs leading-4 text-muted">
+            {t("{count} with spend this week", { count: activeWithSpend })}
+          </span>
+        </Card>
+        <Card className="gap-1.5 rounded-2xl border border-separator bg-surface p-4 shadow-surface">
+          <span className="text-xs   text-muted">{t("Revoked")}</span>
+          <span className="text-[22px] font-medium leading-7  text-foreground">
+            {num(revokedCount)}
+          </span>
+          <span className="text-xs leading-4 text-muted">{t("permanent · cannot be undone")}</span>
+        </Card>
+        <Card className="gap-1.5 rounded-2xl border border-separator bg-surface p-4 shadow-surface">
+          <span className="text-xs   text-muted">{t("Spend this month")}</span>
+          <span className="text-[22px] font-medium leading-7  text-foreground">
+            {usd(totalSpend)}
+          </span>
+          <span className="text-xs leading-4 text-muted">
+            {t("of {amount} allocated", { amount: usd(totalAllocated) })}
+          </span>
+        </Card>
+        <Card className="gap-1.5 rounded-2xl border border-separator bg-surface p-4 shadow-surface">
+          <span className="text-xs   text-muted">{t("Credits at risk")}</span>
+          <span className="text-[22px] font-medium leading-7  text-foreground">
+            {usd(creditsAtRisk)}
+          </span>
+          <span className="text-xs leading-4 text-muted">
+            {nearCapCount > 0
+              ? t("{count} keys above 80% cap", { count: nearCapCount })
+              : t("no capped active keys")}
+          </span>
+        </Card>
       </div>
       {selected.size > 0 ? (
-        <div className="sel-bar" role="status">
-          <span className="sel-count">{selected.size} selected</span>
-          <button type="button" className="ghost small" onClick={() => setSelected(new Set())}>
+        <div
+          className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2"
+          role="status"
+        >
+          <span className="text-sm font-medium text-accent-soft-foreground">
+            {selected.size} selected
+          </span>
+          <Button size="sm" variant="ghost" onPress={() => setSelected(new Set())}>
             Clear selection
-          </button>
-          <span className="sel-spacer" />
+          </Button>
+          <span className="flex-1" />
           {canWrite ? (
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
+            <Button
+              size="sm"
+              variant="danger"
+              onPress={() => {
                 setRevokeError(null);
                 setPendingRevoke("bulk");
               }}
             >
               Revoke selected
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
-      <Panel
-        title={t("Client keys")}
-        hint={t("{count} of {total} keys", { count: rows.length, total: allRows.length })}
-        actions={keys.loading && keys.data ? <Updating label={t("Refreshing keys…")} /> : undefined}
-      >
+      <Card className="gap-0 overflow-hidden rounded-2xl border border-separator bg-surface p-0 text-foreground shadow-surface">
+        <div className="flex flex-wrap items-center gap-2.5 px-5 pb-3.5 pt-5">
+          <Input
+            type="search"
+            variant="secondary"
+            className="h-9 w-[268px] max-w-full rounded-xl text-[13px]"
+            value={query}
+            placeholder={t("Search keys")}
+            aria-label={t("Search keys")}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+          />
+          <div
+            className="inline-flex h-9 items-center gap-0.5 rounded-xl bg-default-soft p-1"
+            role="group"
+            aria-label={t("Filter by state")}
+          >
+            {(
+              [
+                ["all", `${t("All")} ${allRows.length}`],
+                ["active", `${t("Active")} ${activeCount}`],
+                ["revoked", `${t("Revoked")} ${revokedCount}`],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                type="button"
+                size="sm"
+                variant={filter === id ? "primary" : "ghost"}
+                aria-pressed={filter === id}
+                className={
+                  filter === id
+                    ? "h-7 min-w-0 rounded-lg bg-accent px-3 text-xs font-medium text-accent-foreground"
+                    : "h-7 min-w-0 rounded-lg px-3 text-xs font-normal text-muted data-[hover=true]:bg-surface-secondary data-[hover=true]:text-foreground"
+                }
+                onPress={() => chooseFilter(id)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="ml-auto flex items-center gap-2 text-right text-xs text-muted">
+            {keys.loading && keys.data ? <Updating label={t("Refreshing keys…")} /> : null}
+            <span>
+              {rows.length} {t("keys")} · {t("sorted by credit burn")}
+            </span>
+          </div>
+        </div>
         {keys.loading && !keys.data ? (
-          <SkeletonTable rows={5} columns={11} />
+          <SkeletonTable rows={5} columns={8} />
         ) : keys.error ? (
           <ErrorNote error={keys.error} />
         ) : allRows.length === 0 ? (
-          <Empty>{t("No keys yet.")}</Empty>
+          <Empty title={t("No keys yet.")} />
         ) : rows.length === 0 ? (
-          <Empty title={t("No {filter} keys", { filter })}>
-            <button type="button" className="ghost" onClick={() => setFilter("all")}>
-              Show all keys
-            </button>
+          <Empty
+            title={needle ? t("No keys match your search") : t("No {filter} keys", { filter })}
+            action={
+              <Button type="button" variant="ghost" onPress={showAllKeys}>
+                {t("Show all keys")}
+              </Button>
+            }
+          >
+            {needle ? t("Try a different name or clear the search.") : undefined}
           </Empty>
         ) : (
-          <table className="rc-table">
-            <thead>
-              <tr>
-                <th className="row-check">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    onChange={toggleAll}
-                    disabled={selectable.length === 0}
-                    aria-label={t("Select all active keys")}
-                  />
-                </th>
-                <th>{t("Name")}</th>
-                <th className="page-col-wide">{t("Masked key")}</th>
-                <th className="right page-col-wide">{t("Credit")}</th>
-                <th className="right">{t("Used")}</th>
-                <th className="right page-col-mid">{t("Daily")}</th>
-                <th className="right page-col-mid">{t("End user/day")}</th>
-                <th className="right page-col-wide">{t("RPM")}</th>
-                <th className="page-col-wide">{t("Last used")}</th>
-                <th className="page-col-wide">{t("State")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((k) => {
-                const ratio = creditRatio(k.used_usd, k.credit_limit_usd);
-                return (
-                <tr key={k.id} className={selected.has(k.id) ? "is-selected" : undefined}>
-                  <td className="row-check">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(k.id)}
-                      onChange={() => toggleOne(k.id)}
-                      disabled={!k.enabled}
-                      aria-label={t("Select {name}", { name: k.name })}
-                    />
-                  </td>
-                  <td data-label={t("Name")}>
-                    <Link to="/usage" search={{ keyId: String(k.id) }} className="link">
-                      {k.name}
-                    </Link>
-                  </td>
-                  <td className="muted mono page-col-wide" data-label={t("Masked key")}>{k.masked_key ?? k.prefix ?? "—"}</td>
-                  <td className="right page-col-wide" data-label={t("Credit")}>{usd(k.credit_limit_usd)}</td>
-                  <td className="right" data-label={t("Used")}>
-                    {ratio !== null ? (
-                      <span className="budget" title={t("{used} of {cap} credit used", { used: usd(k.used_usd), cap: usd(k.credit_limit_usd) })}>
-                        <span className="budget-value">{usd(k.used_usd)}</span>
-                        <span
-                          className="budget-track"
-                          role="img"
-                          aria-label={t("{pct}% of credit cap used", { pct: Math.round(ratio * 100) })}
-                        >
-                          <span
-                            className={`budget-fill${ratio >= 1 ? " is-bad" : ratio >= 0.8 ? " is-warn" : ""}`}
-                            style={{ width: `${ratio * 100}%` }}
-                          />
-                        </span>
-                        <span className="budget-pct">{Math.round(ratio * 100)}% of cap</span>
-                      </span>
-                    ) : (
-                      usd(k.used_usd)
-                    )}
-                  </td>
-                  <td className="right page-col-mid" data-label={t("Daily")}>{usd(k.daily_limit_usd)}</td>
-                  <td className="right page-col-mid" data-label={t("End user/day")}>{usd(k.end_user_daily_limit_usd)}</td>
-                  <td className="right page-col-wide" data-label={t("RPM")}>{k.rpm_limit ?? "—"}</td>
-                  <td className="muted page-col-wide" data-label={t("Last used")}>{when(k.last_used_at)}</td>
-                  <td className="page-col-wide" data-label={t("State")}>
-                    <Badge tone={k.enabled ? "good" : "neutral"}>{k.enabled ? "active" : "revoked"}</Badge>
-                  </td>
-                  <td className="actions">
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => openEdit(k)}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => openTopUp(k)}
-                      disabled={!canWrite}
-                      title={readOnlyHint}
-                    >
-                      Top up
-                    </button>
-                    <button
-                      type="button"
-                      className="ghost"
-                      onClick={() => duplicate(k)}
-                      disabled={!canWrite}
-                      title={t("Create a new key with the same limits and a fresh secret")}
-                    >
-                      Copy
-                    </button>
-                    {k.enabled ? (
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => {
-                          setRevokeError(null);
-                          setPendingRevoke(k);
-                        }}
-                        disabled={!canWrite}
-                        title={readOnlyHint}
+          <div className="pb-1">
+            <Table>
+              <Table.ScrollContainer>
+                <Table.Content aria-label={t("Client keys")} className="min-w-[1080px]">
+                  <Table.Header className="bg-surface-secondary [&_th]:h-10 [&_th]:py-2 [&_th]:text-xs [&_th]:font-normal [&_th]:text-muted [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full">
+                    <Table.Column className="w-9 pe-0">
+                      <Checkbox
+                        slot="selection"
+                        aria-label={t("Select all active keys")}
+                        isSelected={allSelected}
+                        onChange={toggleAll}
+                        isDisabled={selectable.length === 0}
+                        variant="secondary"
                       >
-                        Revoke
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        <Checkbox.Content>
+                          <Checkbox.Control>
+                            <Checkbox.Indicator />
+                          </Checkbox.Control>
+                        </Checkbox.Content>
+                      </Checkbox>
+                    </Table.Column>
+                    <Table.Column isRowHeader>{t("Name")}</Table.Column>
+                    <Table.Column>{t("Secret")}</Table.Column>
+                    <Table.Column>{t("Credit burn")}</Table.Column>
+                    <Table.Column>{t("Limits")}</Table.Column>
+                    <Table.Column>{t("Last used")}</Table.Column>
+                    <Table.Column>{t("Status")}</Table.Column>
+                    <Table.Column className="w-[132px] text-right">{t("Actions")}</Table.Column>
+                  </Table.Header>
+                  <Table.Body>
+                    {pagedRows.map((k) => {
+                      const ratio = creditRatio(k.used_usd, k.credit_limit_usd);
+                      const hasCap = k.credit_limit_usd !== null && k.credit_limit_usd !== undefined && k.credit_limit_usd !== '' && Number(k.credit_limit_usd) > 0;
+                      const masked = k.masked_key ?? k.prefix ?? k.key_prefix ?? "—";
+                      return (
+                        <Table.Row
+                          key={k.id}
+                          id={k.id}
+                          className={selected.has(k.id) ? "bg-accent-soft" : undefined}
+                        >
+                          <Table.Cell className="pe-0">
+                            <Checkbox
+                              slot="selection"
+                              aria-label={t("Select {name}", { name: k.name })}
+                              isSelected={selected.has(k.id)}
+                              onChange={() => toggleOne(k.id)}
+                              isDisabled={!k.enabled}
+                              variant="secondary"
+                            >
+                              <Checkbox.Content>
+                                <Checkbox.Control>
+                                  <Checkbox.Indicator />
+                                </Checkbox.Control>
+                              </Checkbox.Content>
+                            </Checkbox>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Link
+                              to="/usage"
+                              search={{ keyId: String(k.id) }}
+                              className="block max-w-[170px] truncate text-[13px] font-medium text-foreground hover:text-accent"
+                            >
+                              {k.name}
+                            </Link>
+                            <span className="block text-xs leading-4 text-muted">
+                              {k.enabled
+                                ? `${t("created")} ${createdLabel(k.created_at)}`
+                                : `${t("revoked")} ${createdLabel(k.revoked_at ?? k.created_at)}`}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="font-mono text-xs text-foreground">{masked}</span>
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="ghost"
+                                className="size-6 min-w-6 rounded-md text-muted data-[hover=true]:text-foreground"
+                                aria-label={t("Copy secret for {name}", { name: k.name })}
+                                onPress={() => void copySecret(k)}
+                              >
+                                <CopyIcon size={13} />
+                              </Button>
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            {hasCap ? (
+                              <div className="w-[152px]">
+                                <div className="text-[13px] tabular-nums">
+                                  <span className={ratio !== null && ratio >= 1 ? "text-danger" : "text-foreground"}>
+                                    {usd(k.used_usd)}
+                                  </span>
+                                  <span className="text-muted"> / {usd(k.credit_limit_usd)}</span>
+                                </div>
+                                <span
+                                  className="mt-1.5 block h-1.5 w-[128px] overflow-hidden rounded-full bg-default-soft"
+                                  role="img"
+                                  aria-label={t("{pct}% of credit cap used", { pct: Math.round((ratio ?? 0) * 100) })}
+                                >
+                                  <span
+                                    className={`block h-full rounded-full ${
+                                      ratio !== null && ratio >= 1 ? "bg-danger" : "bg-accent"
+                                    }`}
+                                    style={{ width: `${Math.min(100, Math.max(0, (ratio ?? 0) * 100))}%` }}
+                                  />
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="text-[13px] leading-5">
+                                <div className="text-foreground">{t("unlimited")}</div>
+                                <div className="text-xs text-muted">{t("no credit cap")}</div>
+                              </div>
+                            )}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="whitespace-nowrap text-xs text-muted">
+                              {k.rpm_limit
+                                ? `${k.rpm_limit} rpm · ${k.max_output_tokens ? `${num(k.max_output_tokens)} out` : t("no cap")}`
+                                : t("gateway default")}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <span className="whitespace-nowrap text-xs text-muted">{when(k.last_used_at)}</span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Chip color={k.enabled ? "success" : "danger"} variant="soft" size="sm">
+                              <Chip.Label className="px-0 text-xs">
+                                {k.enabled ? t("Active") : t("Revoked")}
+                              </Chip.Label>
+                            </Chip>
+                          </Table.Cell>
+                          <Table.Cell className="whitespace-nowrap text-right">
+                            <div className="flex flex-nowrap items-center justify-end gap-0.5">
+                              <span className="inline-flex" title={readOnlyHint}>
+                                <Button
+                                  isIconOnly
+                                  size="sm"
+                                  variant="ghost"
+                                  className="size-7 min-w-7 rounded-lg text-muted data-[hover=true]:text-foreground"
+                                  aria-label={t("Edit {name}", { name: k.name })}
+                                  onPress={() => openEdit(k)}
+                                  isDisabled={!canWrite}
+                                >
+                                  <Pencil size={15} />
+                                </Button>
+                              </span>
+                              <span className="inline-flex" title={readOnlyHint}>
+                                <Button
+                                  isIconOnly
+                                  size="sm"
+                                  variant="ghost"
+                                  className="size-7 min-w-7 rounded-lg text-muted data-[hover=true]:text-foreground"
+                                  aria-label={t("Top up {name}", { name: k.name })}
+                                  onPress={() => openTopUp(k)}
+                                  isDisabled={!canWrite}
+                                >
+                                  <CircleDollarIcon size={15} />
+                                </Button>
+                              </span>
+                              <span
+                                className="inline-flex"
+                                title={t("Create a new key with the same limits and a fresh secret")}
+                              >
+                                <Button
+                                  isIconOnly
+                                  size="sm"
+                                  variant="ghost"
+                                  className="size-7 min-w-7 rounded-lg text-muted data-[hover=true]:text-foreground"
+                                  aria-label={t("Copy {name}", { name: k.name })}
+                                  onPress={() => duplicate(k)}
+                                  isDisabled={!canWrite}
+                                >
+                                  <CopyIcon size={15} />
+                                </Button>
+                              </span>
+                              {k.enabled ? (
+                                <span className="inline-flex" title={readOnlyHint}>
+                                  <Button
+                                    isIconOnly
+                                    size="sm"
+                                    variant="ghost"
+                                    className="size-7 min-w-7 rounded-lg text-danger data-[hover=true]:bg-danger-soft"
+                                    aria-label={t("Revoke {name}", { name: k.name })}
+                                    onPress={() => {
+                                      setRevokeError(null);
+                                      setPendingRevoke(k);
+                                    }}
+                                    isDisabled={!canWrite}
+                                  >
+                                    <BanKey size={15} />
+                                  </Button>
+                                </span>
+                              ) : null}
+                            </div>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
+            </Table>
+          </div>
         )}
-      </Panel>
+        {!(keys.loading && !keys.data) && !keys.error && rows.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-5 py-3.5">
+            <span className="text-xs text-muted">
+              {t("Showing {first}–{last} of {count} keys", {
+                first: firstRow,
+                last: lastRow,
+                count: rows.length,
+              })}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-8 rounded-lg px-2.5 text-xs text-muted data-[hover=true]:text-foreground"
+                isDisabled={currentPage === 0}
+                onPress={() => setPage(Math.max(0, currentPage - 1))}
+              >
+                {t("Previous")}
+              </Button>
+              {pageNumbers.length <= 8 ? (
+                pageNumbers.map((index) => (
+                  <Button
+                    key={index}
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("Page {page}", { page: index + 1 })}
+                    aria-current={currentPage === index ? "page" : undefined}
+                    className={
+                      currentPage === index
+                        ? "size-7 min-w-7 rounded-lg bg-accent p-0 text-xs font-medium text-accent-foreground"
+                        : "size-7 min-w-7 rounded-lg p-0 text-xs font-normal text-muted data-[hover=true]:bg-surface-secondary data-[hover=true]:text-foreground"
+                    }
+                    onPress={() => setPage(index)}
+                  >
+                    {index + 1}
+                  </Button>
+                ))
+              ) : (
+                <span className="px-2 text-xs tabular-nums text-muted">
+                  {currentPage + 1} / {pageCount}
+                </span>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-8 rounded-lg px-2.5 text-xs text-muted data-[hover=true]:text-foreground"
+                isDisabled={currentPage >= pageCount - 1}
+                onPress={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
+              >
+                {t("Next")}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Card>
 
       {creating ? (
         <Dialog
@@ -553,12 +895,12 @@ export function KeysPage() {
           error={form.error}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setCreating(false)}>
+              <Button type="button" variant="secondary" onPress={() => setCreating(false)}>
                 Cancel
-              </button>
-              <button type="submit" className="dlg-primary" disabled={form.busy}>
+              </Button>
+              <Button type="submit" isDisabled={form.busy}>
                 {form.busy ? "Creating…" : t("Create key")}
-              </button>
+              </Button>
             </>
           }
         >
@@ -588,48 +930,56 @@ export function KeysPage() {
           error={topUpError}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setTopUp(null)}>
+              <Button type="button" variant="secondary" onPress={() => setTopUp(null)}>
                 Cancel
-              </button>
-              <button type="submit" className="dlg-primary">
-                Add credit
-              </button>
+              </Button>
+              <Button type="submit">Add credit</Button>
             </>
           }
         >
           <DialogSection label={t("Amount")} note={t("current credit cap {cap}", { cap: usd(topUp.credit_limit_usd) })}>
-            <div className="dlg-field">
-              <label htmlFor="topup-amount">
-                Amount to add <em>*</em>
-              </label>
-              <span className="dlg-number">
-                <input
+            <TextField
+              name="amount"
+              className="flex max-w-md flex-col gap-1.5"
+              value={amount}
+              onChange={(value) => {
+                setAmount(value);
+                if (amountError) setAmountError(null);
+                if (topUpError) setTopUpError(null);
+              }}
+              isInvalid={Boolean(amountError)}
+              isRequired
+            >
+              <Label htmlFor="topup-amount" className="text-sm font-medium text-foreground">
+                Amount to add <span className="text-danger" aria-hidden="true">*</span>
+              </Label>
+              <InputGroup variant="secondary">
+                <InputGroup.Input
                   id="topup-amount"
-                  className="dlg-input"
                   inputMode="decimal"
-                  value={amount}
                   placeholder="10.00"
                   aria-invalid={amountError ? true : undefined}
                   aria-describedby={amountError ? "topup-amount-error" : "topup-amount-hint"}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    if (amountError) setAmountError(null);
-                    if (topUpError) setTopUpError(null);
-                  }}
                   autoComplete="off"
                 />
-                <span className="suffix" aria-hidden="true">
-                  USD
-                </span>
-              </span>
+                <InputGroup.Suffix>
+                  <span className="text-xs text-muted" aria-hidden="true">
+                    USD
+                  </span>
+                </InputGroup.Suffix>
+              </InputGroup>
               {amountError ? (
-                <small className="fld-error" id="topup-amount-error" role="alert">
-                  {amountError}
-                </small>
+                <div role="alert">
+                  <FieldError id="topup-amount-error" className="text-xs text-danger">
+                    {amountError}
+                  </FieldError>
+                </div>
               ) : (
-                <small id="topup-amount-hint">{t("added to the key's available credit")}</small>
+                <Description id="topup-amount-hint" className="text-xs text-muted">
+                  {t("added to the key's available credit")}
+                </Description>
               )}
-            </div>
+            </TextField>
           </DialogSection>
         </Dialog>
       ) : null}
@@ -652,12 +1002,12 @@ export function KeysPage() {
           error={editForm.error}
           actions={
             <>
-              <button type="button" className="dlg-secondary" onClick={() => setEditing(null)}>
+              <Button type="button" variant="secondary" onPress={() => setEditing(null)}>
                 Cancel
-              </button>
-              <button type="submit" className="dlg-primary" disabled={editForm.busy}>
+              </Button>
+              <Button type="submit" isDisabled={editForm.busy}>
                 {editForm.busy ? "Saving…" : t("Save changes")}
-              </button>
+              </Button>
             </>
           }
         >

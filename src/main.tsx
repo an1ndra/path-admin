@@ -1,5 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource/geist-sans/latin-400.css";
+import "@fontsource/geist-sans/latin-500.css";
+import "@fontsource/geist-sans/latin-600.css";
+import "@fontsource/geist-mono/latin-400.css";
+import "@fontsource/geist-mono/latin-500.css";
 import { Navigate, RouterProvider, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AuthProvider, useAuth } from "./auth";
 import { ThemeProvider } from "./theme";
@@ -25,8 +30,9 @@ import { EndUsersPage } from "./pages/EndUsersPage";
 import { UsersPage } from "./pages/UsersPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { consumeSessionFragment } from "./api";
+import { Button } from "@heroui/react";
 import { auditSearch, dashboardSearch, usageSearch } from "./lib/search";
-import "./styles.css";
+import "./styles/hero.css";
 
 // The GitHub callback lands here with #session=…; take it before the router snapshots
 // window.location, which would otherwise put the fragment back in the address bar.
@@ -46,15 +52,15 @@ function LoginRoute() {
 
 function NotFound() {
   return (
-    <div className="page-error">
-      <div className="page-error-head">
-        <h1>Page not found</h1>
-        <p className="page-sub">That address is not part of the console.</p>
+    <div className="flex flex-col gap-4 rounded-2xl border border-separator bg-surface p-6 text-surface-foreground">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="m-0 text-2xl font-semibold tracking-tight text-foreground">Page not found</h1>
+        <p className="m-0 text-sm text-muted">That address is not part of the console.</p>
       </div>
-      <div className="page-error-actions">
-        <button type="button" className="primary" onClick={() => window.location.assign("/")}>
+      <div>
+        <Button onPress={() => window.location.assign("/")}>
           Back to dashboard
-        </button>
+        </Button>
       </div>
     </div>
   );

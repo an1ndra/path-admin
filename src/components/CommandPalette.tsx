@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Kbd, cn } from "@heroui/react";
 import { useI18n } from "../i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { api } from "../api";
 import { NAV } from "../nav";
 import { num, usd } from "../format";
+import { Search } from "./icons";
 import type { EndUserRow, KeyRow, ProviderRow, RouteRow } from "../types";
 
 interface Entry {
@@ -182,27 +184,44 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="palette-backdrop"
+      className="fixed inset-0 z-40 grid place-items-start justify-center bg-backdrop px-4 pb-4 pt-[min(14vh,120px)] backdrop-blur-[2px]"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="palette" role="dialog" aria-modal="true" aria-label={t("Search the console")}>
-        <input
-          ref={input}
-          className="palette-input"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          placeholder={t("Search pages, keys, routes, providers, end users…")}
-          aria-label={t("Search")}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <ul className="palette-list" role="listbox" aria-label={t("Results")} ref={listRef}>
+      <div
+        className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-border bg-overlay text-overlay-foreground shadow-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Search the console")}
+      >
+        <div className="relative border-b border-separator">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            ref={input}
+            className="h-12 w-full border-0 bg-transparent pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-muted focus:outline-none focus-visible:outline-none"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            placeholder={t("Search pages, keys, routes, providers, end users…")}
+            aria-label={t("Search")}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+        <ul
+          className="m-0 max-h-[min(60vh,460px)] list-none overflow-y-auto p-1.5"
+          role="listbox"
+          aria-label={t("Results")}
+          ref={listRef}
+        >
           {results.length === 0 ? (
-            <li className="palette-empty">
+            <li className="px-3 py-[18px] text-[13px] text-muted">
               {loading ? t("Loading…") : t("Nothing matches “{q}”.", { q: query.trim() })}
             </li>
           ) : (
@@ -212,34 +231,46 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               return (
                 <li key={entry.id} role="presentation">
                   {group ? (
-                    <div className="palette-group" role="presentation">
+                    <div
+                      className="px-2.5 pb-1 pt-2 text-xs   text-muted"
+                      role="presentation"
+                    >
                       {group}
                     </div>
                   ) : null}
                   <div
                     role="option"
                     aria-selected={index === active}
-                    className="palette-item"
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-foreground",
+                      index === active && "bg-accent-soft",
+                    )}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(entry)}
                   >
                     <span>{entry.label}</span>
-                    {entry.hint ? <span className="palette-hint">{entry.hint}</span> : null}
+                    {entry.hint ? (
+                      <span className="ml-auto text-xs text-muted">{entry.hint}</span>
+                    ) : null}
                   </div>
                 </li>
               );
             })
           )}
         </ul>
-        <div className="palette-foot">
-          <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> to move
+        <div className="flex flex-wrap gap-3.5 border-t border-separator px-3.5 py-2 text-xs text-muted">
+          <span className="inline-flex items-center gap-1">
+            <Kbd className="h-5 rounded px-1 text-xs font-normal">↑</Kbd>
+            <Kbd className="h-5 rounded px-1 text-xs font-normal">↓</Kbd>
+            to move
           </span>
-          <span>
-            <kbd>↵</kbd> to open
+          <span className="inline-flex items-center gap-1">
+            <Kbd className="h-5 rounded px-1 text-xs font-normal">↵</Kbd>
+            to open
           </span>
-          <span>
-            <kbd>{t("esc")}</kbd> to close
+          <span className="inline-flex items-center gap-1">
+            <Kbd className="h-5 rounded px-1 text-xs font-normal">{t("esc")}</Kbd>
+            to close
           </span>
         </div>
       </div>

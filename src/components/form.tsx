@@ -1,4 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import {
+  Checkbox,
+  Input,
+  InputGroup,
+  Label,
+  ListBox,
+  Select,
+  TextArea,
+  TextField,
+  cn,
+} from "@heroui/react";
 import { useI18n } from "../i18n";
 
 export type FieldSpec = {
@@ -107,7 +118,22 @@ export type FormState = ReturnType<typeof useForm>;
  */
 export function focusFirstError(): void {
   requestAnimationFrame(() => {
-    const target = document.querySelector<HTMLElement>('.dialog [aria-invalid="true"]');
+    const root = document.querySelector<HTMLElement>('[data-slot="modal-dialog"]');
+    if (!root) return;
+    const target =
+      root.querySelector<HTMLElement>(
+        'input[aria-invalid="true"], ' +
+          'select[aria-invalid="true"], ' +
+          'textarea[aria-invalid="true"], ' +
+          '[role="combobox"][aria-invalid="true"], ' +
+          '[data-slot="select-trigger"][aria-invalid="true"]',
+      ) ??
+      root.querySelector<HTMLElement>(
+        '[data-invalid="true"] input, ' +
+          '[data-invalid="true"] select, ' +
+          '[data-invalid="true"] textarea, ' +
+          '[data-invalid="true"] [data-slot="select-trigger"]',
+      );
     target?.focus();
   });
 }
@@ -133,6 +159,8 @@ export function toPayload(spec: FieldSpec[], values: Values): Record<string, unk
   return out;
 }
 
+const EMPTY_OPTION = "__field_empty__";
+
 export function Fields({
   spec,
   form,
@@ -153,65 +181,117 @@ export function Fields({
   }
 
   return (
-    <div className={columns === 3 ? "fields three" : "fields"}>
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-3 sm:gap-x-3 sm:gap-y-3",
+        columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+      )}
+    >
       {spec.map((field) => {
         const id = `field-${field.name}`;
         const messageId = `${id}-msg`;
-        const message = form.errors[field.name] ?? field.hint ?? "";
+        const error = form.errors[field.name];
+        const message = error ?? field.hint ?? "";
 
         if (field.type === "checkbox") {
           return (
-            <label key={field.name} className="field check" htmlFor={id}>
-              <input
-                id={id}
-                type="checkbox"
-                checked={form.values[field.name] === "true"}
-                onChange={(e) => change(field, e.target.checked ? "true" : "false")}
-              />
-              <span className="check-text">
-                <strong>{t(field.label)}</strong>
-                {field.hint ? <small>{t(field.hint)}</small> : null}
-              </span>
-            </label>
+            <Checkbox
+              key={field.name}
+              id={id}
+              className="col-span-full items-start gap-2.5 rounded-lg border border-separator bg-field p-2.5 hover:border-border-secondary data-[selected=true]:border-accent/40 data-[selected=true]:bg-accent-soft"
+              variant="secondary"
+              isSelected={form.values[field.name] === "true"}
+              onChange={(selected) => change(field, selected ? "true" : "false")}
+            >
+              <Checkbox.Content className="items-start gap-2.5">
+                <Checkbox.Control className="mt-0.5">
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-xs font-medium text-foreground">{t(field.label)}</span>
+                  {field.hint ? (
+                    <span className="text-xs text-muted">{t(field.hint)}</span>
+                  ) : null}
+                </span>
+              </Checkbox.Content>
+            </Checkbox>
           );
         }
 
         return (
-          <div key={field.name} className={field.wide ? "field wide" : "field"}>
-            <label htmlFor={id}>
+          <TextField
+            key={field.name}
+            className={cn("flex min-w-0 flex-col gap-1.5", field.wide && "col-span-full")}
+            value={form.values[field.name] ?? ""}
+            onChange={(value) => change(field, value)}
+            isInvalid={Boolean(error)}
+            isRequired={field.required}
+            variant="secondary"
+          >
+            <Label htmlFor={id} className="text-xs font-medium text-foreground">
               {t(field.label)}
-              {field.required ? <em aria-hidden="true">*</em> : null}
-            </label>
+            </Label>
 
             {field.type === "textarea" ? (
-              <textarea
+              <TextArea
                 id={id}
                 rows={field.rows ?? 6}
-                className={field.mono ? "prompt-text" : undefined}
-                value={form.values[field.name] ?? ""}
-                aria-invalid={form.errors[field.name] ? true : undefined}
+                className={cn(
+                  "min-h-[132px] w-full resize-y",
+                  field.mono && "font-mono text-xs leading-relaxed",
+                )}
+                aria-invalid={error ? true : undefined}
                 aria-describedby={messageId}
-                onChange={(e) => change(field, e.target.value)}
                 spellCheck={false}
               />
             ) : field.type === "select" ? (
-              <select
-                id={id}
-                value={form.values[field.name] ?? ""}
-                aria-invalid={form.errors[field.name] ? true : undefined}
-                aria-describedby={messageId}
-                onChange={(e) => change(field, e.target.value)}
+              <Select
+                className="flex min-w-0 flex-col"
+                value={
+                  (form.values[field.name] ?? "") === ""
+                    ? field.placeholder
+                      ? EMPTY_OPTION
+                      : null
+                    : (form.values[field.name] ?? "")
+                }
+                onChange={(value) =>
+                  change(
+                    field,
+                    value == null || value === EMPTY_OPTION ? "" : String(value),
+                  )
+                }
+                isInvalid={Boolean(error)}
+                isRequired={field.required}
+                variant="secondary"
               >
-                {field.placeholder ? <option value="">{t(field.placeholder)}</option> : null}
-                {(field.options ?? []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {t(o.label)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className={field.suffix ? "with-suffix" : undefined}>
-                <input
+                <Select.Trigger
+                  id={id}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={messageId}
+                >
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    {field.placeholder ? (
+                      <ListBox.Item id={EMPTY_OPTION} textValue={t(field.placeholder)}>
+                        {t(field.placeholder)}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ) : null}
+                    {(field.options ?? []).map((option) => (
+                      <ListBox.Item key={option.value} id={option.value} textValue={t(option.label)}>
+                        {t(option.label)}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+            ) : field.suffix ? (
+              <InputGroup className="w-full" variant="secondary">
+                <InputGroup.Input
                   id={id}
                   type={field.type === "number" ? "text" : (field.type ?? "text")}
                   inputMode={
@@ -223,61 +303,48 @@ export function Fields({
                         : undefined)
                   }
                   placeholder={field.placeholder ? t(field.placeholder) : undefined}
-                  value={form.values[field.name] ?? ""}
-                  aria-invalid={form.errors[field.name] ? true : undefined}
+                  aria-invalid={error ? true : undefined}
                   aria-describedby={messageId}
-                  onChange={(e) => change(field, e.target.value)}
                   autoComplete={field.autoComplete ?? "off"}
                   spellCheck={false}
                 />
-                {field.suffix ? (
-                  <span className="suffix" aria-hidden="true">
-                    {field.suffix}
-                  </span>
-                ) : null}
-              </span>
+                <InputGroup.Suffix className="px-3 text-xs text-muted">
+                  {field.suffix}
+                </InputGroup.Suffix>
+              </InputGroup>
+            ) : (
+              <Input
+                id={id}
+                type={field.type === "number" ? "text" : (field.type ?? "text")}
+                inputMode={
+                  field.inputMode ??
+                  (field.type === "number"
+                    ? "decimal"
+                    : field.type === "email"
+                      ? "email"
+                      : undefined)
+                }
+                placeholder={field.placeholder ? t(field.placeholder) : undefined}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={messageId}
+                autoComplete={field.autoComplete ?? "off"}
+                spellCheck={false}
+              />
             )}
 
-            <small
+            <span
               id={messageId}
-              className={form.errors[field.name] ? "fld-error" : undefined}
+              className={cn(
+                "block min-h-[14px] truncate text-xs leading-[14px]",
+                error ? "text-danger" : "text-muted",
+              )}
               title={message || undefined}
             >
               {message}
-            </small>
-          </div>
+            </span>
+          </TextField>
         );
       })}
-    </div>
-  );
-}
-
-/** Legacy wrapper kept for pages that still mount a small confirmation modal. */
-export function Modal({
-  title,
-  children,
-  onClose,
-  wide,
-}: {
-  title: string;
-  children: ReactNode;
-  onClose: () => void;
-  wide?: boolean;
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className={wide ? "modal modal-wide" : "modal"} onClick={(e) => e.stopPropagation()}>
-        <header>
-          <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close dialog")} title={t("Close")}>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path d="M3.7 3.7a1 1 0 0 1 1.4 0L8 6.6l2.9-2.9a1 1 0 1 1 1.4 1.4L9.4 8l2.9 2.9a1 1 0 0 1-1.4 1.4L8 9.4l-2.9 2.9a1 1 0 0 1-1.4-1.4L6.6 8 3.7 5.1a1 1 0 0 1 0-1.4Z" fill="currentColor" />
-            </svg>
-          </button>
-        </header>
-        {children}
-      </div>
     </div>
   );
 }
